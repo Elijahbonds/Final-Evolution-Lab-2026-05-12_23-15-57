@@ -152,8 +152,11 @@ export const HIGH_CAM_UPRIGHT_LIFT = 0.28;
 export const HOOPS_CAM_2K_HIGH = 1;
 /** The 2K High view's swing toward the sideline (degrees): 0 = straight behind the play. */
 export const HIGH_2K_SIDE_DEG = 0;
-const cam2kHigh = (p: HighCamParams): HighCamParams => {
-  if (feel('hoops.cam2kHigh', HOOPS_CAM_2K_HIGH) >= 0.5) p.sideDeg = HIGH_2K_SIDE_DEG;
+/** `teamAspect` (3v3 passes its screen's shape): held UPRIGHT, a phone keeps the swing in 3v3. From behind, six bodies stand across the
+ *  narrow way of that screen and the eye backs away to 20 m: the player was drawn 6 % of the screen high instead of 10 % (drawn film,
+ *  2026-12-30). 1v1 gains there (15 % to 22 %), and a wide screen loses nothing in 3v3, so both take the view from behind. */
+const cam2kHigh = (p: HighCamParams, teamAspect?: number): HighCamParams => {
+  if (feel('hoops.cam2kHigh', HOOPS_CAM_2K_HIGH) >= 0.5) p.sideDeg = HIGH_2K_SIDE_DEG + (p.sideDeg - HIGH_2K_SIDE_DEG) * (teamAspect === undefined ? 0 : uprightShare(teamAspect));
   return p;
 };
 
@@ -165,9 +168,9 @@ export function uprightShare(aspect: number): number {
 /** The shipped parameters, each read through its feel knob (per frame: the panel's values take effect on the next frame). With an
  *  `aspect` (lane/cam-impact) and `hoops.highCamUprightPreset` on, an upright screen blends in the upright preset; without one, or with
  *  the switch off, the parameters are exactly as before. */
-export function highCamParams(aspect?: number): HighCamParams {
+export function highCamParams(aspect?: number, teamAspect?: number): HighCamParams {
   const p = highCamBase();
-  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return cam2kHigh(p);
+  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return cam2kHigh(p, teamAspect);
   const u = uprightShare(aspect);
   if (u <= 0) return cam2kHigh(p);
   const mix = (a: number, b: number): number => a + (b - a) * u;

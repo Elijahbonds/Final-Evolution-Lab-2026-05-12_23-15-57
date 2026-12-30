@@ -3536,7 +3536,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'hoops.cam2kHigh', label: 'Hoops high camera: behind the play, looking down the court at the rim (1) / swung to the sideline, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
     source: 'lib/babylon/core/HighSidelineCam.ts HOOPS_CAM_2K_HIGH',
-    hint: '1v1 and 3v3. The camera keeps its height, distance and fit; only its swing toward the sideline becomes 0.',
+    hint: '1v1, and 3v3 but on a phone held upright (six players would be drawn 41 % smaller there). The camera keeps its height, distance and fit; only its swing toward the sideline becomes 0.',
   },
   {
     id: 'hoops.bigPlaySlowMo', label: '1v1 big plays: slow motion (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',

@@ -30,7 +30,7 @@ looks or measures worse moves to C or D with its reason.
 | `hoops.apexRecheckOn` | 1v1: a defender who gets under the rim after your take-off is dunked on. |
 | `hoops.camFlipOn` | 1v1: the camera goes round to the new offence instead of cutting. Pair with the next one and with `hoops.cam2kHigh`. |
 | `hoops.camDunkHoldOn` | 1v1 and 3v3: the camera holds one framing through a dunk. |
-| `hoops.cam2kHigh` | The high camera stands behind the play instead of swung to the sideline. Pair with the upright one. |
+| `hoops.cam2kHigh` | The high camera stands behind the play instead of swung to the sideline. Pair with the upright one. In 3v3 a phone held upright keeps the swing: from behind, six players were drawn 41 % smaller. |
 | `hoops.highCamUprightPreset` | A closer, lower 1v1 camera on an upright phone. The owner asked for it "to try side by side". |
 | `hud.strayIconFix` | No basketball badge outside hoops, none without its ring. |
 | `hud.evoChipCompact` | The form chip as one small pill in play. |
@@ -80,6 +80,36 @@ The owner's own picks (question cards, `docs/OWNER-DECISIONS.md`).
 | `crew.card` | A squad seen as a crew. Squads need their table; without it nothing shows. |
 | `crew.identity` | A crew colour and emblem from fixed lists. |
 | `crew.rivalry` | The crew's rivals. Needs the reputation pair. |
+
+## New words players see
+
+Every line is ours. No health promise, no ad, no price that was not there before. The source file is named so a line is
+changed in one place.
+
+| Where | Words | Source |
+|---|---|---|
+| Bottom bar | "Me" for the profile tab | `components/shell/` |
+| Profile, first row | "Edit Profile", "Settings", "Accessibility" | the new row on Me |
+| Shop | the two doors "Store" and "Wallet" | `components/shop/unified-shop-door.tsx` |
+| Profile, a new player | "Your stats will show up here", "Finish your first game to unlock highlights, badges, and weekly progress on your profile.", "Play a game" | `components/profile-v2/` |
+| Play, signed out | "Play free", "Pick a game and play now", "Start playing right away with no account required. Sign in later if you want to save scores and progress.", "Play a free game now", "Free Quick Game", "Sign in to save progress" | `messages/en/shell.json`, `guestShelf` |
+| Play, an open family | "Action fighting games: wave battles, 1v1 duels, and tournaments." and one such line for each family | `lib/ui/phase7/plainWords.ts` |
+| Money words | "Lab Credits" for LC, "Total prize" for pot, "House fee" for rake, "Lab Credits entry" for stake, "Won (no-show win)" for forfeit, "Expired — missed deadline", "Your performance score & data rights" | the same file |
+| Your reputation | "New here", "Seen around", "Regular", "Known", "Local legend"; "A good start on the way to ..."; "Losing never costs you anything."; "Kept on this device. It changes what the city says, never your stats or what you earn." | `lib/reputation/lines.ts`, `ledger.ts` |
+| Rivals | Ace, Mako, Lux, Quill, Grit, Nyx, Halo, Dash, a line about each, the heat words "Just met" to "Red hot", 24 lines after a game, 12 rematch lines, 6 one-off lines | `lib/reputation/lines.ts`, `rivals.ts` |
+| Challenges | "Challenges", "This week"; six daily and five weekly lines such as "Make 5 clean jump shots in 1v1"; "For practice. They pay nothing." | `lib/progress/challenges.ts` |
+| Result card | "Teammate grade", "Form grade", "Helped", "To work on", "For you only. It pays nothing." | `lib/progress/focusGrade.ts` |
+| Player card | "Player card", "Only you can see this card. It stays on this device.", "Let me share this card", "Sharing is for adult accounts. Your card stays on this device.", "Make your build to fill this card." | `lib/progress/playerCard.ts` |
+| Your year of training | "Training hours a month", "Minutes trained today", "Next target": Tryout, Dunk showcase, Season opener; "12 days to your tryout"; "Your minutes and your target stay on this device." | `lib/progress/consistency.ts`, `components/progress/consistency-panel.tsx` |
+| How to earn each look | "Looks change how you look. They never change how you play." and one line for each of 85 looks | `lib/progress/unlockWords.ts` |
+| What you worked | the muscle names, "Worked hard", "Recovering", "Rested", "Log a workout", "Your workouts stay on this device." | `lib/mirror-loop/strainMap.ts`, `components/mirror-loop/strain-map.tsx` |
+| Your plan and your last check | "Your plan worked on this in ...", "Not in your plan yet. Your coach decides what changes.", "Training builds your rep streak and your look. It never changes your player's numbers in the game." | `lib/mirror-loop/planLinks.ts` |
+| Athlete Brain | "Your records, findings, notes and cues, and what each one is linked to.", "See it in 3D", "Best squat set: ...", "Built from what is saved on this device. Nothing is sent." | `lib/mirror-loop/athleteBrain.ts`, `brainPrs.ts` |
+| Crew card | "Crew", "Crew standing", "Crew rivals", "Crew look", "Pick a colour, an emblem and a home place. Nothing is typed.", "The crew look and standing are kept on this device only. Other members do not see them." | `lib/crews/lines.ts` |
+| Outfits | Tip-Off Set, Wayfarer Coat, First Form, After Hours, Starter Kit | `lib/outfits/registry.ts` |
+| 1v1 on an upright phone | "STAY IN FRONT · STEAL ON THE CROSSOVER · HOLD TO TAKE CHARGE" | `lib/ui/defenceHint.ts` |
+
+"Worked hard", "Recovering" and "Rested" describe how lately a muscle was trained in the player's own log; they promise nothing.
 
 ## A, wave 2, the rest: city, story and worlds (`lane/switch-on-world`)
 

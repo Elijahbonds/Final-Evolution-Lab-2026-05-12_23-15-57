@@ -660,6 +660,11 @@ describe('phase 8: the high view for 3v3 (`hoops.threeVThreeCam`, ships 1 since 
       expect(highFits(COURT, p, w, fr.must, fov, a), `aspect ${a.toFixed(2)} set ${SETS.indexOf(set)}`).toBe(true);
     }
   });
+  it('the view from behind (hoops.cam2kHigh) in 3v3: a wide screen takes it, a phone held upright keeps the swing (six bodies across a narrow screen were drawn 41 % smaller)', () => {
+    expect(highCamParams(undefined, 16 / 9).sideDeg).toBe(0); expect(highCamParams(undefined, 844 / 390).sideDeg).toBe(0);
+    expect(highCamParams(undefined, UPRIGHT).sideDeg).toBeCloseTo(HIGH_CAM_SIDE_DEG, 6);
+    expect(highCamParams(UPRIGHT).sideDeg).toBe(0);   // 1v1 takes it upright too
+  });
   function drive3(knob: number | null, armed: boolean) {
     if (knob !== null) knobs.set('hoops.threeVThreeCam', knob);
     const { engine, scene, cam, dir } = rig();

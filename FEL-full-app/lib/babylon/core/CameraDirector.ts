@@ -747,7 +747,7 @@ export class CameraDirector {
     const dt = Math.min(0.1, eng.getDeltaTime() / 1000);
     const aspect = Math.max(0.2, eng.getRenderWidth() / Math.max(1, eng.getRenderHeight()));
     // lane/cam-impact: the 1v1 view's upright preset (`hoops.highCamUprightPreset`, ships 0 = exactly as before); never the team view
-    const p = highCamParams(this.highTeam ? undefined : aspect);
+    const p = highCamParams(this.highTeam ? undefined : aspect, this.highTeam ? aspect : undefined);
     if (this.baseFov === null) this.baseFov = this.camera.fov;
     const fr = h.frame();
     // a body that TELEPORTED (a possession reset the mode made without a snapTo: the hero more than HIGH_TELEPORT_M in one frame) is
