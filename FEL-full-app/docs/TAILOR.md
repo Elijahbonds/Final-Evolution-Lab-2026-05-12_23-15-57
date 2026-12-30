@@ -16,6 +16,7 @@ $PY scripts/avatar/tailor/uniforms.py --who male                                
 $PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints                    the same clothes on the 24 rivals (after prints.mts)
 python3 scripts/avatar/tailor/keep.py <old sets> <new sets> <out> --new tee       after the ones above, when only one cloth was meant to change: all else as it was, byte for byte
 $PY scripts/avatar/tailor/arms.py --who male [--gi]                             what a raised arm does to the sleeve, one offset a point (after make.py, uniforms.py; --gi after gi.py). Prints how far the cloth hangs in poses it never saw
+$PY scripts/avatar/tailor/far.py                                                 the Coast townsfolk's shirts for a phone's light bodies (after carry.py): as many triangles as the old one or fewer, no heavier
 $PY scripts/avatar/tailor/gi.py --who male                                      the karate gi and its belt (5 minutes; --again 2; --pack only writes the files)
 $PY scripts/avatar/tailor/gi.py --rivals ~/fel-tailor/prints/wear.json             the same on the six rivals of the karate cast (2 minutes)
 ```
@@ -42,6 +43,7 @@ $PY scripts/avatar/tailor/gi.py --rivals ~/fel-tailor/prints/wear.json          
 - The drape, the bodies and their pictures live in `~/fel-tailor` and `~/fel-bodies`, outside the repo. No picture of an undressed body is saved in the repo, ever.
 - A number that falls is not a picture that is right. The raised sleeve came within 2 cm of the simulation on average and was torn to pieces in the game. Draw it, in poses it was not fitted to, before believing the number.
 - A material plugin that binds per draw (`hardBindForSubMesh`) must set `registerForExtraEvents = true`, or Babylon never calls it and says nothing (`pluginHardBind.test.ts`).
+- Changed a rival's shirt? The Coast's townsfolk have a thinned copy: run `far.py` again (after `carry.py`).
 - Change a garment's net and its raised-arm file is out of date: run `arms.py` again (`clothArms.test.ts` fails until you do).
 - Look at it in the game, not in the tailor's viewer: `probes/cloth-bar/shots.mts` (today beside new, one frozen moment; `ROLE=opponent RIVAL=colt` for a rival) and `walk.mts` (in motion, and the replays).
 

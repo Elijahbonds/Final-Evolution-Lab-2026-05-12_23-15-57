@@ -53,6 +53,16 @@ export function rivalSetUrl(url: string, phone: boolean): string | null {
   const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
   return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
 }
+/** art.clothFar: 1 = the Coast's townsfolk, met face to face, wear the tailor's shirt on the light bodies a phone gives them (scripts/avatar/tailor/far.py); 0 = as before (shipped: off until the owner has seen it). */
+export const CLOTH_FAR = 0;
+/** Who they are, and the one place: far bodies elsewhere are seen from afar, and stay as they are. */
+export const FAR_FOLK: ReadonlySet<string> = new Set(['quill', 'tusk', 'yara', 'lux']);
+export const FAR_MODES: ReadonlySet<string> = new Set(['coast_zone']);
+/** Pure apart from the switch: the shirt for one of their light bodies, or null. It is no heavier than the one in the body file. */
+export function farSetUrl(url: string, modeId: string | null | undefined): string | null {
+  const who = /^\/models\/rivals\/([a-z]+)\.lod2\.glb$/.exec(url)?.[1];
+  return who && FAR_FOLK.has(who) && !!modeId && FAR_MODES.has(modeId) && clothTailoredOn() && (urlLook('art.clothFar') ?? feel('art.clothFar', CLOTH_FAR)) >= 0.5 ? `/models/kits/sets/far/${who}.far.glb` : null;
+}
 /** Pure: is this set file a gi's? */
 export const isGiSet = (setUrl: string): boolean => setUrl.includes('.gi.');
 /** Pure: a rival's gi: the six of the karate cast have one (gi.py --rivals); a body without a set keeps its clothes. */
