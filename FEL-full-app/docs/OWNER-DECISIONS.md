@@ -3942,3 +3942,5 @@ Asked about the uniforms a new account never sees, and about the storm monsters,
 - **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
   `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest.
 - This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.
+- Set back beside it, by the coordinator and not by the owner: the soft shading on computers (`ui.stylizedShading` 1 to 0, `lane/feet-floor`). It still moved a skin too much in two places: 9 % lighter on the football
+  field, 1.8 degrees of hue on the duel stage (the limit is 2 % and 1 degree). The feet stay fixed (`ui.cleanRigging` 1).
