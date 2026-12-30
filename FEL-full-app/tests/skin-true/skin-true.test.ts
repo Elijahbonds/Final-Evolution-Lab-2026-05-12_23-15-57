@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Color3, Mesh, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 import { SKIN_DEEP_KEEP, SKIN_SOFT, skinDeep, skinShown, skinSofter } from '@/lib/closet/skinColour';
-import { applySkinForm, FORM_ALL, FORM_NONE, formShare, SKIN_FORM, SKIN_FORM_PLUGIN, type SkinFormPlugin } from '@/lib/babylon/core/skinForm';
+import { applySkinForm, FORM_NONE, formShare, SKIN_FORM, SKIN_FORM_PLUGIN, type SkinFormPlugin } from '@/lib/babylon/core/skinForm';
 import { applySkinOthers, SKIN_GLOW_PLUGIN, SKIN_OTHERS, skinOthersOn, STORY_PLACES } from '@/lib/babylon/core/skinOthers';
 import { COACH_BODY_URL, KIT_BODY_URL } from '@/lib/babylon/core/heroBody';
 import { SKIN_TONES } from '@/lib/closet/wearable-catalog';
@@ -83,11 +83,11 @@ describe('the second round (the owner, 2026-12-30, "Yes to both")', () => {
     setFeelOverride('ui.skinSoft', 0); for (const t of SKIN_TONES) { const c = linearOf(t); skinOwn(c).forEach((v, k) => expect(v, t).toBeCloseTo(skinDeep(c)[k], 9)); }
   });
   it('a colour nobody has as a skin stays what it was picked: green, blue, gray, white, a loud orange', () => { for (const t of ['#3CB043', '#3A6EA5', '#808080', '#FFFFFF', '#FF7A00', '#7C3AED']) { const c = linearOf(t); skinSofter(c).forEach((v, k) => expect(Math.abs(v - c[k]), t).toBeLessThan(0.004)); } });
-  it('ui.skinForm ships 1: all of it on the four deepest, none on the other eight, which get no plugin at all; it goes with the tone and with ui.skinTrue', () => {
-    expect(SKIN_FORM).toBe(1); expect(FEEL_KNOB_BY_ID.get('ui.skinForm')?.def).toBe(1); expect(formShare(FORM_NONE)).toBe(0); expect(formShare(FORM_ALL)).toBe(1);
+  it('ui.skinForm ships 1: more of it the deeper the tone, a little on #6F4321, none on the seven lighter ones, which get no plugin at all; it goes with the tone and with ui.skinTrue', () => {
+    expect(SKIN_FORM).toBe(1); expect(FEEL_KNOB_BY_ID.get('ui.skinForm')?.def).toBe(1); expect(formShare(FORM_NONE)).toBe(0); expect(formShare(0)).toBe(1);
     const plug = (m: PBRMaterial): SkinFormPlugin | null => m.pluginManager?.getPlugin<SkinFormPlugin>(SKIN_FORM_PLUGIN) ?? null;
-    SKIN_TONES.forEach((t, i) => { const m = new PBRMaterial('skin', scene); applySkinMap(m, Color3.FromHexString(t), scene, 'male'); if (i < 8) expect(plug(m), t).toBeNull(); else if (i === 8) { expect(plug(m)!.share, t).toBeGreaterThan(0.6); expect(plug(m)!.share, t).toBeLessThan(0.75); } else expect(plug(m)!.share, t).toBeGreaterThan(0.99); });
-    const m = new PBRMaterial('skin', scene), deep = Color3.FromHexString('#241509'); applySkinForm(m, deep, scene); expect(plug(m)!.share).toBe(1); applySkinForm(m, Color3.FromHexString('#C68642'), scene); expect(plug(m)!.share).toBe(0);
+    SKIN_TONES.forEach((t, i) => { const m = new PBRMaterial('skin', scene); applySkinMap(m, Color3.FromHexString(t), scene, 'male'); if (i < 7) expect(plug(m), t).toBeNull(); else { expect(plug(m)!.share, t).toBeGreaterThan(i === 7 ? 0.3 : 0.55); expect(plug(m)!.share, t).toBeGreaterThan(i === 7 ? 0 : formShare(lumOf(linearOf(SKIN_TONES[i - 1])))); } });
+    const m = new PBRMaterial('skin', scene), deep = Color3.FromHexString('#241509'); applySkinForm(m, deep, scene); expect(plug(m)!.share).toBeGreaterThan(0.9); applySkinForm(m, Color3.FromHexString('#C68642'), scene); expect(plug(m)!.share).toBe(0);
     setFeelOverride('ui.skinTrue', 0); applySkinForm(m, deep, scene); expect(plug(m)!.share).toBe(0); setFeelOverride('ui.skinTrue', 1); scene.metadata = { felModeId: 'karate' }; const k = new PBRMaterial('skin', scene); applySkinForm(k, deep, scene); expect(plug(k)).toBeNull();
   });
   it('ui.skinOthers ships 1: the coach and the opponents, the Dunk Contest and Duel by the same switch; not the story, an onlooker, a kit body, the Physics Arena or Karate Endless', () => {

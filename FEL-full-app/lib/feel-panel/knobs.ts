@@ -5782,7 +5782,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.skinForm', label: 'Light on a deep face in the dark: none (0) / a little (1)', def: 1, min: 0, max: 3, step: 0.1, unit: '×', group: 'Look',
     source: 'lib/babylon/core/skinForm.ts SKIN_FORM',
-    hint: 'A soft light from above and beside the camera on the four deepest skins, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. With the picked skin switch on.',
+    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. With the picked skin switch on.',
   },
   {
     id: 'ui.skinOthers', label: 'The coach and the opponents: the player’s new skin (1) / the skin of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
