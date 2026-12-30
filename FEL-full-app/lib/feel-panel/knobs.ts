@@ -5289,6 +5289,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/nature/natureOne.ts ART_NATURE_ONE',
     hint: 'The nature set: two palms, a shade tree, a flowering tree and a cypress, each with a near and a far shape, bushes, grass, wild flowers and stones, and a ground of sand, grass, dirt and paving that blends at its edges by the surfaces own height. Leaves move in the wind (a breath only with reduced motion). Warm late sun. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Today only the small test scene mounts it (scripts/probes/rich-nature); the city, the Coast and Venice do not read it, so 1 changes nothing on screen in the app. 0 = nothing of it is built.',
   },
+  // ── lane/rich-street (2026-12-30; the owner, on the nature set: "Let's do that for all components of the game"). Shown in its test scene only. ──
+  {
+    id: 'art.streetOne', label: 'Street: the code-made lamps, benches, bins, bollards, planters, fences, bike racks, bus shelter, signposts and hydrants, where a scene asks for them (1) / not built (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/visual/street/streetOne.ts ART_STREET_ONE',
+    hint: 'The street set: ten kinds of street furniture in painted metal, steel, wood and concrete, each with a near and a far shape. Metal shines in the late sun and the lamps glow. It shares the nature set light, so trees and furniture sit in one picture. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Nothing in the city, the Coast or Venice reads it yet: 1 changes only its test scene.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
