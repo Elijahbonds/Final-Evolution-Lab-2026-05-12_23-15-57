@@ -21,7 +21,7 @@ const PROF: Record<string, { width: number; height: number; dpr: number; phone: 
 // where each view stands: camera, looks at, field of view (the 1v1 rim is at 0, 3.05, -0.6; play runs to z 14.5)
 const EYES: Record<string, [number[], number[], number]> = {
   low: [[3.6, 0.75, 4.6], [-0.7, 1.75, -1.6], 0.95], wide: [[-9.5, 4.6, 15.5], [1.2, 0.9, 1.5], 0.95],
-  floor: [[2.2, 0.35, 5.2], [-0.4, 0.4, 0.4], 0.8], hoop: [[1.7, 2.3, 2.1], [0, 3.05, -1], 0.75], street: [[-3, 1.7, 9], [14, 1.6, 2], 0.95], sea: [[4, 1.8, 6], [-14, 1.4, -6], 0.95], end: [[0, 2.6, -4.5], [0, 1.2, 14], 0.95],
+  dunk: [[3.5, 1.1, 3.0], [-0.15, 2.25, -0.6], 0.95], floor: [[2.2, 0.35, 5.2], [-0.4, 0.4, 0.4], 0.8], hoop: [[1.7, 2.3, 2.1], [0, 3.05, -1], 0.75], street: [[-3, 1.7, 9], [14, 1.6, 2], 0.95], sea: [[4, 1.8, 6], [-14, 1.4, -6], 0.95], end: [[0, 2.6, -4.5], [0, 1.2, 14], 0.95],
 };
 if (process.env.EYES) Object.assign(EYES, JSON.parse(process.env.EYES));
 const INIT = `(() => {
@@ -50,11 +50,11 @@ const INIT = `(() => {
       if (!window.__dunk) { pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; press(0, (g % 1.5) < 0.12); if (g >= ${AT}) { window.__freeze = true; window.__held = window.__hold(sc); } return; }
       // the dunk: the rival out of the way, sprint held, straight at the ring, the shot button inside the dunk's range; then the replay's own frames
       const M = sc.metadata.onevone, h = dev.hero().getAbsolutePosition(), d = Math.hypot(h.x, h.z + 0.6), D = window.__dunk; D.f++;
-      if (dev.replaying && dev.replaying()) D.rep = 1;
+      
       const lb = sc.meshes.some((m) => /letterbox/i.test(m.name) && m.isEnabled()); const cam = sc.activeCamera.globalPosition, far = D.cam ? Math.hypot(cam.x - D.cam.x, cam.y - D.cam.y, cam.z - D.cam.z) : 0; D.cam = cam.clone();
-      if (D.up === undefined) { if (M.possession() === 'mine') { const f = M.foeRoot; if (D.f % 2 && d > 1.2) f.position.set(4.5, f.position.y, 7); pad.axes[0] = Math.max(-1, Math.min(1, -h.x * 0.6)); pad.axes[1] = -1; press(7, true); press(0, d < 2.5 && D.f % 12 < 6); } if (h.y > 0.45) { D.up = D.f; } }
-      else { press(0, false); press(7, false); pad.axes[1] = 0; pad.axes[0] = 0; }
-      D.log.push([D.f, +h.x.toFixed(2), +h.y.toFixed(2), +h.z.toFixed(2), +cam.x.toFixed(1), +cam.y.toFixed(1), +cam.z.toFixed(1), +far.toFixed(2)]);
+      if (D.up === undefined) { if (M.possession() === 'mine') { const f = M.foeRoot; if (D.f % 2 && d > 1.2) f.position.set(4.5, f.position.y, 7); { const fx = h.x - cam.x, fz = h.z - cam.z, fl = Math.hypot(fx, fz) || 1, wx = -h.x, wz = -0.6 - h.z, wl = Math.hypot(wx, wz) || 1; pad.axes[0] = (wx * fz - wz * fx) / fl / wl; pad.axes[1] = -(wx * fx + wz * fz) / fl / wl; } press(7, true); press(2, d < 3.2 && D.f % 24 < 8); } if (h.y > 0.45) { D.up = D.f; sc.metadata.felHoops.note('dunk'); /* the next dead ball replays it */ } }
+      else { press(2, false); press(7, false); pad.axes[1] = 0; pad.axes[0] = 0; }
+      D.log.push([D.f, +h.x.toFixed(2), +h.y.toFixed(2), +h.z.toFixed(2), +cam.x.toFixed(1), +cam.y.toFixed(1), +cam.z.toFixed(1), +far.toFixed(2), M.possession()]);
       if (D.want && D.up !== undefined && D.want(D, h, cam)) { window.__freeze = true; window.__held2 = window.__hold(sc); } });
   };
   Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { t = 7 >>> 0; window.__go(); } } });
@@ -69,7 +69,7 @@ async function open(tag: string, prof: string): Promise<{ p: Page; close: () => 
   await ctx.route('**/*', async (r) => { const f = r.request().url().startsWith('http://rl.local') ? fileFor(r.request().url()) : null; if (!f) return r.request().url().startsWith('http://rl.local') ? r.fulfill({ status: 404, body: '' }) : r.abort(); if (!/rl\.(js|html)$/.test(f)) got.set(path.relative(PUB, f), fs.statSync(f).size); return r.fulfill({ path: f, contentType: TYPE[path.extname(f).toLowerCase()] ?? 'application/octet-stream' }); });
   await ctx.addInitScript({ content: INIT });
   const p = await ctx.newPage(); p.setDefaultTimeout(Math.max(20000, LIMIT - Date.now())); let loud = 0;
-  p.on('console', (m) => { if (/FEL-RICH|1V1-MOVE\] .*dunk/.test(m.text()) || (/error/.test(m.type()) && !/404|GL Driver/.test(m.text()) && ++loud <= 12)) console.log(`  [${name}] ${m.text().slice(0, 700)}`); });
+  p.on('console', (m) => { if (/FEL-RICH|HOOPS-REPLAY|1V1-MOVE\] .*dunk/.test(m.text()) || (/error/.test(m.type()) && !/404|GL Driver/.test(m.text()) && ++loud <= 12)) console.log(`  [${name}] ${m.text().slice(0, 700)}`); });
   p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 300)}`));
   await p.goto(`http://rl.local/rl.html?mode=onevone&perf=off&seed=7&feel=${encodeURIComponent(JSON.stringify(TAGS[tag]))}${v.phone ? '' : '&tier=' + (process.env.TIER ?? 'desktop')}${Q}`, { waitUntil: 'domcontentloaded' });
   await until(p, '!!(window.__freeze === true || window.__err)', 'never reached AT'); const err = await p.evaluate('window.__err'); if (err) throw new Error(String(err));
@@ -105,9 +105,10 @@ if (COST) {
     if (process.env.SAY) console.log(`${name} said ${await p.evaluate(`(() => { const scene = window.__FEL_DEV__.scene; let said; { ${process.env.SAY} } return typeof said === 'string' ? said : JSON.stringify(said); })()`)}`);
     if (process.env.DUMP) fs.writeFileSync(`${OUT}/${name}-dump.json`, String(await p.evaluate(`JSON.stringify(window.__FEL_DEV__.scene.meshes.filter((m) => m.isEnabled() && m.isVisible && m.getTotalVertices() > 0).map((m) => { m.computeWorldMatrix(true); const b = m.getBoundingInfo().boundingBox, r = (v) => v.asArray().map((n) => +n.toFixed(2)), M = m.material; return [m.name, M && M.name, M && M.getClassName(), r(b.minimumWorld), r(b.maximumWorld), m.getTotalIndices() / 3, m.thinInstanceCount || 0, m.renderOutline ? 1 : 0, m.receiveShadows ? 1 : 0, M && M.albedoTexture ? M.albedoTexture.name.slice(-50) : '', M && M.roughness]; }), null, 0).replace(/\\],\\[/g, '],\\n[')`)));
     if (process.env.DUNK) {
-      await p.evaluate(`window.__look(); window.__wake(); (() => { const sc = window.__FEL_DEV__.scene; sc.onBeforeActiveMeshesEvaluationObservable.remove(window.__held); window.__dunk = { f: 0, log: [], want: (D, h, cam) => ${process.env.DUNK_WHEN ?? '(D.n = (D.n || 0) + (cam.y < 4 && D.f > D.up + 30 ? 1 : 0)) === 14'} }; window.__freeze = false; })()`);
+      await p.evaluate(`window.__look(); window.__wake(); (() => { const sc = window.__FEL_DEV__.scene; sc.onBeforeActiveMeshesEvaluationObservable.remove(window.__held); window.__dunk = { f: 0, log: [], rep: () => sc.metadata.felHoops.replays, want: (D, h, cam) => ${process.env.DUNK_WHEN ?? 'D.rep() > 0 && h.y > 1.02'} }; window.__freeze = false; })()`);
       await until(p, 'window.__freeze === true || window.__dunk.f > 1500', 'no dunk'); console.log(`${name} dunk ${sec()} ${JSON.stringify(await p.evaluate(process.env.DUNK_LOG ? 'window.__dunk.log.filter((r, i) => i % 6 === 0)' : 'window.__dunk.log.slice(-2)'))}`);
-      await p.evaluate('window.__rest()'); await p.evaluate('window.__settle()'); save(`${name}-dunk`, await p.evaluate('window.__snap()'));
+      await p.evaluate('window.__rest()'); await p.evaluate(`window.__look(...${JSON.stringify(EYES.dunk)})`);   // the replay picks one of several cameras: one fixed low one, so the two pictures compare
+      await p.evaluate('window.__settle()'); save(`${name}-dunk`, await p.evaluate('window.__snap()'));
     }
     fs.writeFileSync(`${OUT}/${name}-files.json`, JSON.stringify([...got].sort((x, y) => y[1] - x[1]), null, 0)); console.log(`${name} files ${got.size}, ${([...got.values()].reduce((x, y) => x + y, 0) / 1e6).toFixed(2)} MB (as on disk) ${sec()}`);
     await close();

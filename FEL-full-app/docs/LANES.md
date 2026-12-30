@@ -824,3 +824,7 @@ royale's mode and the coast's mode.
 | Lane | Branch | Worktree | Files |
 |---|---|---|---|
 | **cloth-bar** | `lane/cloth-bar` (from `origin/lane/finish-release` at `55284e756`; owner 2026-12-28: "The clothes still look not up to par, let's fix that issue or find a solution") | its own computer; port 4007 | New: `scripts/avatar/tailor/`, `docs/handoff/cloth-bar.md`. How every garment is cut, sewn, folded and shaded. It does not edit `scripts/avatar/hero-one/{garments,cloth,body,weights}.py` |
+
+| Lane | Branch | Worktree | Files |
+|---|---|---|---|
+| **rich-look** | `lane/rich-look` (from `origin/lane/finish-release` at `70db65468`; owner 2026-12-30: "the visuals should be rich") | `/home/user/wt/rich-look` | New: `lib/babylon/scene/showcase{Hook,Court,Level}.ts`, `scripts/art/showcase-court/`, `scripts/probes/rich-look/`, `public/art/showcase/`, `docs/RICH-LOOK.md`. Small hooks at 0: `NexusVenue.ts`, `LightRig.ts`, `SunShafts.ts`, `oneLookSurfaces.ts`, `AnimeInk.ts`. Not touched: the city, the Coast, the nature set, the locked modes |

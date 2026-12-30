@@ -32,7 +32,7 @@ export const SHOWCASE_SUN = [-0.80, 0.39, 0.32] as const;
 export const SHOWCASE_LMAX = 1.6, SHOWCASE_COLOUR = 2;
 /** The light of the evening on the game's own lamps. New look numbers (nobody has signed them off): the ratio of sun to sky is the bake's. */
 export const SHOWCASE_LIGHT = {
-  sun: '#ffb877', sunIntensity: 6.2, sky: '#b4c6e6', ground: '#8a6a55', hemi: 0.42, env: 0.55, exposure: 1.18, contrast: 1.36, vignette: 1.6, shadow: 0.12,
+  sun: '#ffc795', sunIntensity: 6.2, sky: '#b4c6e6', ground: '#8a6a55', hemi: 0.42, env: 0.55, exposure: 1.18, contrast: 1.36, vignette: 1.6, shadow: 0.12,
   skyLevel: 1.18, haze: '#e9bd98', hazeDensity: 0.0026, bloom: 0.18, bloomThreshold: 0.86,
 } as const;
 
@@ -166,7 +166,7 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
     const ip = L.pipeline.imageProcessing; const grade = { e: L.rest.exposure, v: L.rest.vignette, c: ip.contrast, bw: L.pipeline.bloomWeight, bt: L.pipeline.bloomThreshold, curves: ip.colorCurves as ColorCurves | null };
     L.rest.exposure = V.exposure; L.rest.vignette = V.vignette; ip.exposure = V.exposure; ip.vignetteWeight = V.vignette; ip.contrast = V.contrast; L.pipeline.bloomWeight = phone ? V.bloom * 0.7 : V.bloom; L.pipeline.bloomThreshold = V.bloomThreshold;
     const cc = ip.colorCurves as ColorCurves | null; const cv = cc ? { gs: cc.globalSaturation, hh: cc.highlightsHue, hd: cc.highlightsDensity, sh: cc.shadowsHue, sd: cc.shadowsDensity } : null;
-    if (cc) { cc.globalSaturation = 4; cc.highlightsHue = 32; cc.highlightsDensity = 24; cc.shadowsHue = 222; cc.shadowsDensity = 12; }
+    if (cc) { cc.globalSaturation = 4; cc.highlightsHue = 32; cc.highlightsDensity = 12; cc.shadowsHue = 222; cc.shadowsDensity = 12; }
     undo.push(() => {
       for (const m of hidden) if (!m.isDisposed()) m.setEnabled(true);
       scene.fogMode = was.mode; scene.fogDensity = was.d; scene.fogColor = was.c; scene.clearColor = was.clear; try { L.sun.intensity = was.sun; L.sun.diffuse = was.sc; L.sun.direction = was.dir; L.hemi.intensity = was.hemi; L.hemi.diffuse = was.hs; L.hemi.groundColor = was.hg; L.rest.exposure = grade.e; L.rest.vignette = grade.v; ip.contrast = grade.c; L.pipeline.bloomWeight = grade.bw; L.pipeline.bloomThreshold = grade.bt; if (cc && cv) { cc.globalSaturation = cv.gs; cc.highlightsHue = cv.hh; cc.highlightsDensity = cv.hd; cc.shadowsHue = cv.sh; cc.shadowsDensity = cv.sd; } } catch { /* the rig went first */ }

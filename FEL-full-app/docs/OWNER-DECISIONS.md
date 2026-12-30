@@ -4013,3 +4013,10 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 +1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
+
+## 2026-12-30, the graphics are to be rich (`lane/rich-look`)
+
+The owner: "Let's upgrade the graphics too ... the visuals should be rich." They named the biggest console titles as the bar. That bar is for quality
+only: no other game is named in code, docs or game text, and nothing of theirs is copied. First step, on `lane/rich-look`: one showpiece, the 1v1
+court at Venice, behind `art.showcaseCourt` (ships 0), realistic and warm, with no cartoon outline. The recipe and the order for the other places are in
+`docs/RICH-LOOK.md`. Waiting for them: whether the pilot goes on, and whether the look without the outline is the direction for the rest.
