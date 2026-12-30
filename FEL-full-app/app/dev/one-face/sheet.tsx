@@ -17,7 +17,7 @@ export function OneFaceSheet({ side }: { side: 'old' | 'new' }) {
   if (!ready) return null;
   return (
     <div data-sheet-ready className="mx-auto flex max-w-[680px] flex-col gap-6 text-white">
-      <h1 className="text-sm text-fel-dim">{side === 'new' ? 'The shared face (ui.oneFace 1)' : 'Today (ui.oneFace 0)'}</h1>
+      <p className="text-sm text-fel-dim">{side === 'new' ? 'The shared face (ui.oneFace 1)' : 'Today (ui.oneFace 0)'}</p>
       <RosterStrip roster={ROSTER} onOpen={() => {}} />
       <div><GroupTileGrid peers={PEERS} localPeerId="p1" spotlightPeerId={null} canCoachControl={false} /></div>
       <div className="flex items-end gap-4">
