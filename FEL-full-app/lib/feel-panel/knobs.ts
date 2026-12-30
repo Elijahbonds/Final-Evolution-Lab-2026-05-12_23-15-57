@@ -3435,7 +3435,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Owner 2026-12-04: off on heads in the sports modes. The contour line stays on the body and fades out up the neck; the party modes keep the full anime line. 0 = the line round the head again.',
   },
   {
-    id: 'art.storyInk', label: 'The story and the city: the line round people as before (0) / thin and dark (1) / none (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · players',
+    id: 'art.storyInk', label: 'The story and the city: the line round people as before (0) / thin and dark (1) / none (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts STORY_INK',
     hint: 'lane/story-people, for the owner to see first. In the story, the Coast, the Sanctuary, the hub and the city everybody wears the thick anime line, purple in the evening. 1 = the line of the sports: about a pixel, none on the head, nearly black. 2 = no line. A fight’s glowing edge stays. Read at mount.',
   },
@@ -5810,7 +5810,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.skinForm', label: 'Light on a deep face in the dark: none (0) / a little (1)', def: 1, min: 0, max: 3, step: 0.1, unit: '×', group: 'Look',
     source: 'lib/babylon/core/skinForm.ts SKIN_FORM',
-    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. With the picked skin switch on.',
+    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. The coach and the opponents with a deep skin get the same. With the picked skin switch on.',
   },
   {
     id: 'ui.skinOthers', label: 'The coach, the opponents and the story’s people: the player’s new skin (1) / the skin of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',

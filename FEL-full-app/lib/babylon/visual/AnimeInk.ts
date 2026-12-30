@@ -66,7 +66,7 @@ export function inkStyleFor(modeId: string, search: string | null = typeof windo
 // ── THE PEOPLE OF THE STORY AND THE CITY WITHOUT THE THICK PURPLE LINE (lane/story-people, for the owner to see first) ──
 // The story, the Coast, the Sanctuary, the hub and the city are in no table above, so everybody there wears the fixed 15 mm anime line, purple once the evening's light is on the screen. `art.storyInk`: 0 = as before;
 // 1 = the sports' line, about a pixel wide, none on the head, nearly black; 2 = no line. Read once, at mount. A glowing edge that a fight puts on a body (ChiRim.ts) is not this line and keeps its width.
-export const STORY_INK = 0;
+export const STORY_INK = 2;   // 0 -> 2: the owner, 2026-12-30, "Yes, whole game" to the court with no cartoon outline
 export const STORY_INK_MODES: ReadonlySet<string> = new Set(['adventure', 'coast_zone', 'sanctuary', 'venice_hub', 'city']);
 export const STORY_INK_HEX = '#0c0b0d';
 export const readStoryInk = (): number => urlLook('art.storyInk') ?? feel('art.storyInk', STORY_INK);

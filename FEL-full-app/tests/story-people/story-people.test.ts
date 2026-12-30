@@ -5,6 +5,7 @@ import { hull2, headLoop, bandFitOn, closeSeam, LOOP_CLOTH, HAIR_MAX, LOOP_HEIGH
 import { INK_HEX, inkStyleFor, installInkHeadMask, STORY_INK, STORY_INK_MODES, storyInkStyle } from '@/lib/babylon/visual/AnimeInk';
 import { EYES_CLEAR, keepEyesClear, PASS } from '@/lib/babylon/visual/inkEyes';
 import { setRunningMode } from '@/lib/babylon/core/runningMode';
+import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 
 const R = { x: 1, z: 0 }, F = { x: 0, z: 1 };
 /** A head: 15 cm across, 20 cm front to back, its crown at 1.8 m; `k` pushes it out (hair). */
@@ -40,8 +41,8 @@ describe('no red in the whites of the eyes', () => {
 });
 
 describe('the line round the people of the story and the city', () => {
-  it('ships as it was (the owner sees it first); 1 = thin, 2 = none, in those places only', () => {
-    expect(STORY_INK).toBe(0); expect(INK_HEX).toBe('#1a1230'); for (const m of STORY_INK_MODES) { expect(storyInkStyle(m), m).toBeNull(); expect(inkStyleFor(m, ''), m).toBe('anime'); expect(storyInkStyle(m, 1)).toBe('distance'); expect(storyInkStyle(m, 2)).toBe('off'); }
-    for (const m of ['karate', 'karate-vs', 'onevone', 'dance']) expect(storyInkStyle(m, 1), m).toBeNull();
+  it('ships 2, no line (the owner, 2026-12-30, “Yes, whole game”); 0 = as it was, 1 = thin, in those places only', () => {
+    expect(STORY_INK).toBe(2); expect(FEEL_KNOB_BY_ID.get('art.storyInk')?.def).toBe(2); expect(INK_HEX).toBe('#1a1230'); for (const m of STORY_INK_MODES) { expect(storyInkStyle(m, 0), m).toBeNull(); expect(inkStyleFor(m, ''), m).toBe('off'); expect(storyInkStyle(m, 1)).toBe('distance'); expect(storyInkStyle(m, 2)).toBe('off'); }
+    for (const m of ['karate', 'karate-vs', 'onevone', 'dance', 'dunk', 'dunkduel']) { expect(storyInkStyle(m), m).toBeNull(); expect(storyInkStyle(m, 1), m).toBeNull(); }
   });
 });

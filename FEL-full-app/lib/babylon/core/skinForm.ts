@@ -59,6 +59,10 @@ RegisterClass('BABYLON.SkinFormPlugin', SkinFormPlugin);   // Material.clone bui
 
 /** Give a skin its share of the light for the tone it wears (a screen colour). A skin that never was deep gets no plugin at all. */
 export function applySkinForm(mat: PBRMaterial, tone: Pick<Color3, 'r' | 'g' | 'b'>, scene: { metadata?: unknown }): void {
-  const share = formShare(0.2126 * light(tone.r) + 0.7152 * light(tone.g) + 0.0722 * light(tone.b)) * skinFormAsked(scene), has = mat.pluginManager?.getPlugin<SkinFormPlugin>(SKIN_FORM_PLUGIN) ?? null;
+  applySkinFormAt(mat, 0.2126 * light(tone.r) + 0.7152 * light(tone.g) + 0.0722 * light(tone.b), scene);
+}
+/** The same by the skin's own light (0 to 1), for a body that wears its own photograph (skinOthers.ts). */
+export function applySkinFormAt(mat: PBRMaterial, lum: number, scene: { metadata?: unknown }): void {
+  const share = formShare(lum) * skinFormAsked(scene), has = mat.pluginManager?.getPlugin<SkinFormPlugin>(SKIN_FORM_PLUGIN) ?? null;
   if (has) has.share = share; else if (share > 0) new SkinFormPlugin(mat).share = share;
 }

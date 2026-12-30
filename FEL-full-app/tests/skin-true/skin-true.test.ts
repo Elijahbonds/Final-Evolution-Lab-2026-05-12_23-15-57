@@ -1,13 +1,14 @@
 // ui.skinTrue (lane/skin-true): the skin a player picks is the skin the body has, for every swatch of the Closet, on him and on her.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Color3, Mesh, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
-import { SKIN_DEEP_KEEP, SKIN_SOFT, skinDeep, skinShown, skinSofter } from '@/lib/closet/skinColour';
+import { light, SKIN_DEEP_KEEP, SKIN_SOFT, skinDeep, skinShown, skinSofter } from '@/lib/closet/skinColour';
 import { applySkinForm, FORM_NONE, formShare, SKIN_FORM, SKIN_FORM_PLUGIN, type SkinFormPlugin } from '@/lib/babylon/core/skinForm';
-import { applySkinOthers, SKIN_GLOW_PLUGIN, SKIN_OTHERS, skinOthersOn } from '@/lib/babylon/core/skinOthers';
+import { applySkinOthers, DEEP_SKINS, deepSkinOf, SKIN_GLOW_PLUGIN, SKIN_OTHERS, skinOthersOn } from '@/lib/babylon/core/skinOthers';
 import { COACH_BODY_URL, KIT_BODY_URL } from '@/lib/babylon/core/heroBody';
 import { SKIN_TONES } from '@/lib/closet/wearable-catalog';
 import { applySkinMap, skinFor } from '@/lib/babylon/core/playerIdentity';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { linearOf } from '@/lib/babylon/core/heroOnePaint';
 import { SKIN_LIGHT, skinLightWay } from '@/lib/babylon/core/skinLight';
 import { SKIN_THROUGH_PLUGIN } from '@/lib/babylon/core/skinThrough';
@@ -25,6 +26,8 @@ const worn = (hex: string, sex: 'male' | 'female', matched = false): number => {
 
 beforeEach(() => { resetFeelForTests(); setFeelUser(true); setFeelSession(null); engine = new NullEngine(); scene = new Scene(engine); scene.metadata = { felModeId: 'onevone' }; });
 afterEach(() => { scene.dispose(); engine.dispose(); resetFeelForTests(); });
+const TO_LIGHT = Array.from({ length: 256 }, (_, i) => light(i / 255));
+
 describe('ui.skinTrue', () => {
   it('ships on, in the code and on the panel (the owner, 2026-12-30)', () => { expect(SKIN_TRUE).toBe(1); expect(FEEL_KNOB_BY_ID.get('ui.skinTrue')?.def).toBe(1); expect(SKIN_DEEP_KEEP).toBe(0.3); });
   it('on, every swatch is worn at its own lightness, on him and on her; the deepest four keep room for a face and stay apart', () => {
@@ -97,6 +100,21 @@ describe('the second round (the owner, 2026-12-30, "Yes to both")', () => {
     for (const m of ['karate', 'physics_arena', 'physics_arena_3v3']) { expect(at(m, rival), m).toBe(false); expect(at(m, coach), m).toBe(false); }
     setFeelOverride('ui.skinOthers', 0); expect(at('onevone', rival)).toBe(false);
   });
+  it('a deep opponent and the coach get the deep player’s light, by the same rule; a light one, an onlooker and Karate Endless get none', () => {
+    const share = (url: string, mode = 'onevone', onlooker = false): number | null => { const m = new Mesh('b', scene); m.material = new PBRMaterial('skin', scene); applySkinOthers([m], { metadata: { felModeId: mode } }, { url, onlooker }); return m.material.pluginManager?.getPlugin<SkinFormPlugin>(SKIN_FORM_PLUGIN)?.share ?? null; };
+    for (const k of Object.keys(DEEP_SKINS)) if (k !== 'coach') { expect(share(`/models/rivals/${k}.glb`), k).toBe(formShare(DEEP_SKINS[k]) * SKIN_FORM); expect(share(`/models/rivals/${k}.lod1.glb`), k).toBeGreaterThan(0.4); }
+    expect(share(COACH_BODY_URL)).toBeCloseTo(formShare(0.107)); expect(share('/models/rivals/bolt.glb')).toBeNull(); expect(share('/models/rivals/ace.glb', 'onevone', true)).toBeNull(); expect(share('/models/rivals/ace.glb', 'karate')).toBeNull(); expect(deepSkinOf('/models/rivals/constructor.glb')).toBeNull();
+    setFeelOverride('ui.skinForm', 0); expect(share('/models/rivals/ace.glb')).toBeNull();
+  });
+  it('how light each of them is, is what their file says, and nobody deep is left out', async () => {
+    const files = [...readdirSync('public/models/rivals').filter((f) => /^[a-z]+\.glb$/.test(f)).map((f) => `public/models/rivals/${f}`), 'public/models/coach/fel-elijah-coach.prep2.mobile.glb'];
+    for (const file of files) {
+      const b = readFileSync(file), n = b.readUInt32LE(12), j = JSON.parse(b.toString('utf8', 20, 20 + n)), t = j.textures[j.materials.find((m: { name: string }) => /^skin/i.test(m.name)).pbrMetallicRoughness.baseColorTexture.index];
+      const v = j.bufferViews[j.images[t.source ?? t.extensions.EXT_texture_webp.source].bufferView], at = 28 + n + (v.byteOffset ?? 0), px = await sharp(b.subarray(at, at + v.byteLength)).removeAlpha().raw().toBuffer(); let sum = 0;
+      for (let i = 0; i < px.length; i += 3) sum += 0.2126 * TO_LIGHT[px[i]] + 0.7152 * TO_LIGHT[px[i + 1]] + 0.0722 * TO_LIGHT[px[i + 2]];
+      const lum = sum / (px.length / 3), told = deepSkinOf('/' + file); if (told === null) expect(lum, file).toBeGreaterThan(FORM_NONE); else expect(told, file).toBeCloseTo(lum, 2);
+    }
+  }, 60000);
   it('it goes on the skin alone, once, and the bodies are asked where they arrive', () => {
     const body = (): Mesh[] => ['skin', 'skin.face', 'jersey', 'hair'].map((n) => { const m = new Mesh(n, scene); m.material = new PBRMaterial(n, scene); return m; }), ms = body(), who = { url: '/models/rivals/ace.glb'};
     expect(applySkinOthers(ms, scene, who)).toBe(2); expect(applySkinOthers(ms, scene, who)).toBe(2);
