@@ -8,6 +8,7 @@ import {
 } from './doc';
 import { DOOR_LEAF, PARTS, THINGS, isDoor, type ThingDef } from './catalog';
 import { KIT_COST } from './kitCost';
+import { blocksStairs, stairsWhy } from './upstairs';
 
 export interface Box { id: string; minX: number; maxX: number; minZ: number; maxZ: number; y0: number; y1: number }
 
@@ -56,15 +57,15 @@ export function insideBoxes(d: BuildDoc, level: Level = 0): Box[] {
 /** The house as it really stands, for walking in and out of it: every outer and inner wall a wall (its doorways left open), its things, and
  *  the yard's. A stool gives way: a row of them at a counter would pen you in. `WAY` is half the free width of a doorway: a little more than the frame shows, so a thumb finds it. [TUNE] */
 export const WAY = 0.88;
-export function walkBoxes(d: BuildDoc): Box[] {
-  const out: Box[] = [];
-  for (const p of d.parts) if ((PARTS[p.p].group === 'wall' && p.c[1] === 0) || (PARTS[p.p].group === 'yard' && PARTS[p.p].edge)) {
+export function walkBoxes(d: BuildDoc, level: Level = 0): Box[] {
+  const out: Box[] = [], y0 = level * LEVEL_H;
+  for (const p of d.parts) if ((PARTS[p.p].group === 'wall' && p.c[1] === level) || (level === 0 && PARTS[p.p].group === 'yard' && PARTS[p.p].edge)) {
     const def = PARTS[p.p];
     if (!isDoor(p.p) && !('open' in def && def.open)) { out.push(...edgeBoxes(d, p)); continue; }
-    const [x, z] = edgePoint(d, p.c, p.t), alongX = p.t % 2 === 0, y1 = PARTS[p.p].h;
-    for (const [a, b] of [[-1, -WAY], [WAY, 1]]) out.push(alongX ? { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x + a, maxX: x + b, minZ: z - 0.1, maxZ: z + 0.1, y0: 0, y1 } : { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x - 0.1, maxX: x + 0.1, minZ: z + a, maxZ: z + b, y0: 0, y1 });
+    const [x, z] = edgePoint(d, p.c, p.t), alongX = p.t % 2 === 0, y1 = y0 + PARTS[p.p].h;
+    for (const [a, b] of [[-1, -WAY], [WAY, 1]]) out.push(alongX ? { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x + a, maxX: x + b, minZ: z - 0.1, maxZ: z + 0.1, y0, y1 } : { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x - 0.1, maxX: x + 0.1, minZ: z + a, maxZ: z + b, y0, y1 });
   }
-  for (const i of d.items) if (!THINGS[i.k].flat && !i.on && i.k !== 'stool' && levelOf(i.at[1]) === 0) out.push(itemBox(i, true));
+  for (const i of d.items) if (!THINGS[i.k].flat && !i.on && i.k !== 'stool' && levelOf(i.at[1]) === level) out.push(itemBox(i, true));
   return out;
 }
 
@@ -148,6 +149,8 @@ export function whyNot(d: BuildDoc, i: BuildItem, cells: ReadonlySet<string> = f
     for (const x of [b.minX, i.at[0], b.maxX]) for (const z of [b.minZ, i.at[2], b.maxZ]) if (insideAt(d, cells, x, z, 0)) return 'The house is in the way.';
     for (const p of d.parts) if (PARTS[p.p].group === 'yard' && PARTS[p.p].edge && edgeBoxes(d, p, 0.06).some((w) => meet(w, itemBox(i, true)))) return 'The fence is in the way.';
   }
+  const st = i.k === 'stairs' ? stairsWhy(d, i, cells) : blocksStairs(d, i);
+  if (st) return st;
   if (def.flat) return null;
   if (i.on) {
     const under = d.items.find((o) => o.id === i.on);

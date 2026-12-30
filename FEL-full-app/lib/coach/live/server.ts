@@ -20,6 +20,7 @@
 import type { PrismaClient } from '@/lib/generated/prisma';
 import type { SignalStore } from '@/lib/controller-link/signalStore';
 import { readTeenGate, type TeenGateDb } from '@/lib/coach/teenGateServer';
+import { clientThreadState } from '@/lib/coach/threadConsent';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { adultByBirthday } from '@/lib/age/accountBirth';
 import { decideLiveRoom, roomIdOf, type LiveGate, type LiveRole, type LiveRoomRef } from './gate';
@@ -149,6 +150,10 @@ export async function postSummary(
     programId = p?.id ?? null;
   }
   if (!programId) return { ok: true, posted: false, text, programId: null };
+  // SAFETY FIX, second pass (2026-12-28): the door's decision is cached, and a consent can be withdrawn while a room is
+  // open. The summary (built here from counted reps, no typed words) is written to the thread only while the thread is
+  // open (lib/coach/threadConsent.ts); otherwise the coach still gets the text back and nothing is stored.
+  if ((await clientThreadState(db, door.clientId, now)) === 'closed') return { ok: true, posted: false, text, programId: null };
   if (posted.has(once)) return { ok: true, posted: true, text, programId };
   posted.set(once, now.getTime());
   try {

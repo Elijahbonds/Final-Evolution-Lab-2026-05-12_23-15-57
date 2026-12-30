@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MorphTarget, NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { applyFaceMorphs, morphNamesOf, resolveFaceWeightMap, FACE_MORPH_NAMES } from './faceMorphs';
+import { applyFaceMorphs, morphNamesOf, resolveFaceWeightMap, FACE_MORPH_NAMES, FACE_TRAVEL } from './faceMorphs';
 import { applyIdentity, type PlayerIdentity } from './playerIdentity';
 import type { SpawnedCharacter } from './CharacterLibrary';
 import { defaultFace } from '../../closet/wearable-catalog';
@@ -51,12 +51,12 @@ describe('the face sliders come from the body', () => {
     m.morphTargetManager!.addTarget(nose);
     expect(morphNamesOf(s.meshes)).toEqual([...FACE_MORPH_NAMES, 'noseWidth']);
     applyIdentity(s, ID({ face: { ...defaultFace(), faceShape: 'Round', sliders: { noseWidth: 0.6, jawOpen: 0.25 } } }));
-    expect(nose.influence).toBeCloseTo(0.6);
+    expect(nose.influence).toBeCloseTo(0.6 * FACE_TRAVEL.noseWidth);   // a slider carries its shape further than it was sculpted (lane/art-on)
     expect(target(m, 'jawOpen')!.influence).toBeCloseTo(0.25);
     expect(target(m, 'faceRound')!.influence).toBeCloseTo(0.85);
     // the doc's value wins, per morph, for the new one too
     applyIdentity(s, ID({ face: { ...defaultFace(), sliders: { noseWidth: 0.6 } }, creator: sanitizeCreatorDoc({ v: 1, shape: { face: { noseWidth: 0.1 }, body: {} } }) }));
-    expect(nose.influence).toBeCloseTo(0.1);
+    expect(nose.influence).toBeCloseTo(0.1 * FACE_TRAVEL.noseWidth);
     // nothing sets it: back to 0
     applyIdentity(s, ID());
     expect(nose.influence).toBe(0);

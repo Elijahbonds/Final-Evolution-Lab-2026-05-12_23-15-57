@@ -17,6 +17,7 @@
 
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene, type TransformNode } from '@babylonjs/core';
 import { SEA_Y, terrainY, zonePieces, type Piece } from './zoneLayout';
+import { throughSteps } from './steps';
 
 /** coast.oceanSurface: 1 = the living sea and the shore foam; 0 = the flat sheet as before. Ships per the look pass's bar. */
 export const COAST_OCEAN_SURFACE = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
@@ -44,14 +45,17 @@ export interface FoamGeometry { positions: number[]; colors: number[]; indices: 
  * The foam's geometry over the given pieces (pure): every grid cell whose corners straddle the foam band gets a quad at the
  * waterline, each corner's alpha its foam strength × a fixed noise. `height` is the terrain (zoneLayout.terrainY in the game).
  */
-export function shoreFoamGeometry(pieces: readonly Pick<Piece, 'rect' | 'lo' | 'hi'>[], height: (x: number, z: number) => number = terrainY): FoamGeometry {
+export function shoreFoamGeometry(pieces: readonly Pick<Piece, 'rect' | 'lo' | 'hi'>[], height: (x: number, z: number) => number = terrainY): FoamGeometry { return throughSteps(foamSteps(pieces, height)); }
+
+/** lane/travel (world.seams): the same, stopping after every few rows, for a zone built while another place is played. */
+export function* foamSteps(pieces: readonly Pick<Piece, 'rect' | 'lo' | 'hi'>[], height: (x: number, z: number) => number = terrainY): Generator<void, FoamGeometry> {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
   const s = FOAM.step, y = SEA_Y + 0.03;   // a hair over the water, so the sea never covers it
   let cells = 0;
   for (const p of pieces) {
     // a piece that never reaches the band has no shore (all sea floor, or all high ground)
     if (p.hi < SEA_Y - FOAM.peakUnder - FOAM.halfBand || p.lo > SEA_Y - FOAM.peakUnder + FOAM.halfBand) continue;
-    for (let x = p.rect.minX; x < p.rect.maxX - 1e-6; x += s) for (let z = p.rect.minZ; z < p.rect.maxZ - 1e-6; z += s) {
+    for (let x = p.rect.minX; x < p.rect.maxX - 1e-6; x += s) { if ((x - p.rect.minX) % (s * 8) === 0) yield; for (let z = p.rect.minZ; z < p.rect.maxZ - 1e-6; z += s) {
       const corners: [number, number][] = [[x, z], [x + s, z], [x + s, z + s], [x, z + s]];
       const a = corners.map(([cx, cz]) => foamAt(height(cx, cz)) * (0.45 + 0.55 * noise(cx * 0.35, cz * 0.35)));
       if (a.every((v) => v <= 0.02)) continue;
@@ -59,7 +63,7 @@ export function shoreFoamGeometry(pieces: readonly Pick<Piece, 'rect' | 'lo' | '
       corners.forEach(([cx, cz], k) => { positions.push(cx, y, cz); colors.push(1, 1, 1, Math.min(1, a[k])); });
       indices.push(base, base + 2, base + 1, base, base + 3, base + 2);   // facing up (Babylon's left-handed winding)
       cells++;
-    }
+    } }
   }
   return { positions, colors, indices, cells };
 }
@@ -69,11 +73,15 @@ export function foamAlpha(t: number): number {
   return 0.725 + 0.175 * Math.sin(t * 0.9);
 }
 
+/** lane/travel: the zone's foam worked out beforehand, in steps (it is the same every time: kept for the next build too). */
+let readyFoam: { of: readonly Piece[]; g: FoamGeometry } | null = null;
+export function* prepareShoreFoam(): Generator<void, void> { const of = zonePieces(); if (readyFoam?.of !== of) readyFoam = { of, g: yield* foamSteps(of.filter((p) => p.kind !== 'sea')) }; }
+
 export interface ShoreFoam { update(dt: number): void; dispose(): void; readonly mesh: Mesh | null }
 
 /** Build the shore foam over the zone's land pieces (one mesh, one material). `sea` is drawn first (its alphaIndex is set below). */
 export function mountShoreFoam(scene: Scene, parent: TransformNode | null, sea: Mesh | null): ShoreFoam {
-  const g = shoreFoamGeometry(zonePieces().filter((p) => p.kind !== 'sea'));
+  const g = readyFoam?.of === zonePieces() ? readyFoam.g : shoreFoamGeometry(zonePieces().filter((p) => p.kind !== 'sea'));
   if (!g.cells) return { mesh: null, update: () => {}, dispose: () => {} };
   const mesh = new Mesh('coast_foam', scene);
   const vd = new VertexData();

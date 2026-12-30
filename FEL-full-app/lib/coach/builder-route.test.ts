@@ -118,6 +118,14 @@ describe('save → load: a structured session round-trips through the builder ro
   it('the client loads the same tree (no builder warnings); a stranger gets 404; signed out gets 401', async () => {
     await buildPlan();
     const coach = await load();
+    // OWNER'S ANSWERS (2026-12-28 7:57 PM PT; this update approved 9:02 PM PT): a program's tree is the coach's words, so
+    // its client is sent it only when the coach thread is open (lib/coach/threadConsent.ts). This suite's client has no
+    // birth year on file by default: unknown age, no consent, so they are refused. "The client" here means any client,
+    // so they are made a verified adult for the load.
+    const unknownAge = await load('client-1');
+    expect(unknownAge.status).toBe(403);
+    expect(unknownAge.json.error).toBe('guardian_consent_required');
+    h.store.user = [{ id: 'client-1', dobYear: 1990 }];
     const client = await load('client-1');
     expect(client.status).toBe(200);
     expect(client.json.program.role).toBe('client');

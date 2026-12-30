@@ -1,5 +1,260 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+**For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
+
+## 2026-12-29, twenty-seventh entry: nine lifts whose weight used to pass through the body
+
+**What a player notices.** The kettlebell jerks (one and two), the double kettlebell snatch, the one-arm upright row, the one-arm kettlebell Arnold press, the one-arm preacher curl, the lying one-arm raise, the muscle snatch and the front raise with pullover
+hold their weight, and it goes round the body. 20 of the 335 approved exercises done with a weight are still empty-handed (31 before, 142 this morning).
+**How.** A row each in `exerciseHold.ts`. The two jerks and the snatch needed only that. Same switch as before (`library.heldGear`), not touched; no new one.
+**Numbers changed.** One-arm upright row: top of the pull at (0.23, 1.27, 0.29) m and further from the chest. One-arm Arnold press: starts 2 cm further out and 9 cm wider. One-arm preacher curl: starts 18 degrees bent, was 12 (two arms keep 12; seen on the screen at 24, then eased so the wrist still starts below the elbow, as an existing test asks).
+Lying raise: starts 11 cm higher (0.36 -> 0.47 m), over the hip. Front raise with pullover: starts 16 degrees up, was 8. Muscle snatch: hands on the floor bar at 0.20 m out, was 0.14.
+**Not solved:** Clean from Blocks. As the elbows whip under, either the fist turns 26 degrees off the bar (limit 25) or the forearm spins past its own limit. It keeps the loop it had, empty-handed; no limit was moved.
+**Lists:** form 297, contact pass 196, motion 57: unchanged; none of the nine is on them.
+**New test file:** `lib/library/weightsInHand.test.ts` (10). No existing test file edited.
+**Seen on the real library screen (phone size):** Double Kettlebell Jerk, One Arm Dumbbell Preacher Curl, Dumbbell One-Arm Upright Row, Lying One-Arm Lateral Raise, Muscle Snatch, Front Raise And Pullover. The other three in stills only.
+**Checks here:** types clean; near tests 2,129 passed; form 9, motion 14, gear 4, library 30/30.
+**Sha:** 4f329d8ce. **CI:** green, read on d1bdcdfa4.
+
+**Left of the 20:** a barbell where the loop holds something else (one-arm bar lifts, Jefferson squat, incline bar curl, bar rows on a bench, the kneeling jump, the bar glute bridge, a weighted sissy squat); a landmine; a plate; a roller; hands on dumbbells on the floor.
+
+## 2026-12-29, twenty-sixth entry: barbell loops of their own, and a trap bar
+
+**What a player notices.** The barbell shrug holds a bar in front of the thighs, the standing barbell calf raises and the weighted jump squat carry one across the upper back, and the trap bar deadlift lifts a real trap bar. 31 of the 335 approved exercises
+done with a weight are still empty-handed (36 before, 142 this morning).
+**New loops (3):** `ex_shrug_bar`, `ex_calf_raise_bar`, `ex_jump_bar`, picked in `demo.ts` when the exercise lists a barbell; with other gear the same exercises keep the loop they had. New drawn gear: `trapbar` (`frame` on a row of `exerciseHold.ts`).
+Same switch as before (`library.heldGear`); no new one.
+**Lists:** form 297, contact pass 196, motion 57: unchanged; the three new loops are on none of them.
+**New test file:** `lib/library/barDemos.test.ts` (6). No existing test file edited.
+**Seen on the real library screen (phone size):** Barbell Shrug, Standing Barbell Calf Raise, Weighted Jump Squat (its take-off was reworked after the picture; that part in measurements only), Trap Bar Deadlift, and the handstand push-up of the last entry.
+**Checks here:** types clean; near tests 2,118 passed and the one added after them; form 9, motion 14, gear 4, library 30/30.
+**Sha:** f3d18a3e9. **CI:** green, read on de1794a57.
+
+**Left of the 31:** weights that meet the body on their path (kettlebell jerks, double snatch, one-arm Arnold press, one-arm preacher curl, upright row, side-lying raise, muscle snatch, clean from blocks); one end of a long bar or a landmine; a plate; a roller;
+hands flat on the floor.
+
+## 2026-12-29, twenty-fifth entry: the five held repairs, and three test edits the owner allowed
+
+**Owner, 2026-12-29 (6:42 AM PT):** yes to the three edits of existing test files; Neck Press stays adults only (18+), which it is (`youthOk: false`, unchanged).
+**The edits.** `scripts/library-clip-form-tests.ts`: five loops named in `CALMER`. `exerciseTurn.test.ts` and `exerciseRun.test.ts`: the clip is paused while it is read. `emptyHands.test.ts`: at most 36 empty-handed, was 60. Nothing is loosened but the
+five named loops' "still travels half as far" rule, each with its reason beside it.
+**What a player notices.** In the handstand push-up the hands stay on the floor (they hung 17 cm over it at the top). In the hamstring and quad rolls the hands stay planted while the body rolls; in the upper back roll the feet do. The single-leg bridge's
+palms stay put.
+**Numbers changed.** Handstand push-up 16 cm lower at the top, hands 3 cm wider and nearer the wall.
+**Lists:** form 301 -> 297; contact pass left out 197 -> 196; motion 57. **Seen** in stills only.
+**Checks here:** types clean; near tests with the library's folder 2,113 passed; form 9, motion 14, gear 4, library 30/30.
+**Sha:** caf74bc62. **CI:** green, read on 9bbba4955.
+
+## 2026-12-29, twenty-fourth entry: one weight in both hands, and a bar that lies on the body
+
+**What a player notices.** 24 more approved exercises show their weight; of 335 done with one, 36 are still empty-handed (142 this morning). A goblet squat, a halo, a pullover, a plié squat and a two-hand swing hold ONE weight between the hands. A front squat's
+bar lies on the shoulders, a Zercher squat's in the crooks of the elbows. The hip thrust's bar lies across the hips under the hands, and the ab rollouts roll a real bar. A Zottman curl and a seated Arnold press keep turning their dumbbells.
+
+**How.** Four new words on a row in `exerciseHold.ts`: `one` (one weight, half-way between the hands), `stands` (a dumbbell on end, a kettlebell bell up), `rest` (the bar on the shoulders or elbows), `asKeyed` (the hands stay as the loop keys them).
+`heldGear.ts` draws them. Same switch as before (`library.heldGear`); no new one. The probe `gear.ts` no longer asks the fists to point along a bar that lies on the body (they do not hold it); the check and its list are unchanged.
+
+**Still empty, and why (`bare.ts`).** The weight meets the body on its path (kettlebell jerks, double snatch, one-arm Arnold press, one-arm preacher curl, upright row, side-lying raise); a barbell where the loop holds dumbbells (shrug, calf raise, one-arm bar lifts);
+a landmine, trap bar or roller that is not drawn; hands flat on the floor.
+
+**Numbers changed.** Hands: hip thrust 9 cm higher and 3 wider; ab rollouts 13 to 16 cm up, on the bar over its plates (they were on the floor); halo circle 3 to 4 cm wider; high pull 12 cm further out; Arnold press 8 to 9 cm further out;
+seated calf 3.5 cm higher; pistol squat 11 cm higher; vertical swing's catch lower and further out. `assumption:` a halo is held bell up.
+
+**Lists:** form 302 -> 301; motion 57; contact pass 197. Nothing raised, nothing added.
+**New test file:** `lib/babylon/library/oneWeight.test.ts` (10). No existing test file edited.
+**Seen on the real library screen (phone size):** Goblet Squat, Kettlebell Halo, Zercher Squats, Front Barbell Squat, Barbell Hip Thrust, Straight-Arm Dumbbell Pullover, Kettlebell Sumo High Pull, Barbell Ab Rollout. The first Zercher bar ran through the shirt
+there though the check passed (it reads the body as capsules); moved forward and seen again. The rest in stills only.
+**Checks here:** types clean; near tests 2,077 passed, the library's own folder 36 passed; form 9, motion 14, gear 4, library 30/30. The arm-length guard caught rollouts whose arms had shortened; the bar rolls 8 to 12 cm further out for it.
+`emptyHands.test.ts` (from the twenty-second entry) still allows 60: its limit should come down to 36, and it is an existing test file now.
+**Sha:** 45a943187. **CI:** 0719fba23 green (types, lint, unit tests, headless suites, production build; read 2026-12-29 13:32Z).
+
+## 2026-12-29, twenty-third entry: four floor loops
+
+The spider crawl's planted hand and foot stay down while the body passes over them (the foot slid 43 cm, now 9; nothing goes through the floor). The tuck crunch's arms lie across the chest, not 9 cm into the floor. The groin
+stretch's leg lifts clear before it opens. The seated calf stretch folds the resting hip less (40 -> 21 degrees past a person's range).
+**Numbers changed.** Spider crawl 0.6 -> 0.9 s a step, both feet on one line 30 cm out (40 in front, 16 behind before).
+**Lists:** form 304 -> 302; motion 58 -> 57; contact pass 197. Nothing raised, nothing added. **Seen** in stills only.
+**Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
+**Sha:** dd382d321. **CI:** 85774ae6a green (read 2026-12-29).
+
+**What is left on this lane, buildable without the owner:** 40-odd loops shown by approved exercises are still a little over one limit (`rank.ts`), most by 1 to 4 cm; 60 weighted exercises still show empty hands (`bare.ts`), most needing one weight
+drawn in both hands or a bar across the body. **Waiting for a yes:** the five `CALMER` names (twentieth entry), the `g.pause()` line in two tests (nineteenth), merging `lane/finish-release` once #965 is in.
+
+## 2026-12-29, twenty-second entry: the weights in the hands of 82 more exercises
+
+**What a player notices.** 142 of the 335 approved exercises done with a barbell, dumbbells or a kettlebell were shown with empty, open hands: nearly every clean and snatch, the one-arm lifts, the good mornings, the reverse raises. Now 60 are.
+The hands close round the weight and turn with it. A kettlebell travels a little further out from the body, and a snatched bar comes down in front of the face, not through it.
+
+**What still shows none, and why:** one weight in both hands (goblet, halo, plié, single-dumbbell raise); a bar across the hips, knees or elbow crease (hip thrust, seated calf, Zercher); a bar run front to back or on a landmine; a hand flat on the
+floor; lifts whose weight would touch the body or flick the arm (the two kettlebell jerks, double kettlebell snatch, clean from blocks, muscle snatch, one-arm upright row, front squats not tried). `scripts/probes/workout-moves/bare.ts` lists them.
+This uses the switch the owner already said yes to (`library.heldGear`); no new switch.
+
+**Numbers changed.** Kettlebell path 7 to 9 cm further out in the drive and the pull. Snatch hang and knee 4 to 8 cm higher and further out. Clean turnover's last elbow angle 86 -> 78 to 84 degrees in the power cleans. Palms-down bench
+wrist curl +20/-40 -> -4/-68 degrees (the weight met the bench). `assumption:` the hand each weight is held with, read from which hand moves.
+
+**Lists:** form 307 -> 304; motion 58; the gear check's own list unchanged, 237 loops and weights read (166 before). Nothing raised, nothing added.
+**New test file:** `lib/babylon/library/emptyHands.test.ts` (2): at most 60 empty-handed, and that only goes down. This lane's own `exerciseStill.test.ts` caught a wrist curl made too short on the way.
+**Seen on the real library screen (phone size):** Power Clean, Snatch, One-Arm Kettlebell Swings, Good Morning, One-Arm Dumbbell Row, Concentration Curls. The rest in stills only.
+**Checks here:** types clean; near tests 2,076 passed, 1 failed (the known stall in `exerciseTurn.test.ts`, frame 127; passes alone); form 9, motion 14, gear 4, library 30/30. No existing test file edited.
+**Sha:** dc4491c3d. **CI:** afd555198 green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
+
+## 2026-12-29, twenty-first entry: limbs out of the bench and the box, small foot drags
+
+**What a player notices.** 25 loops, each shown by approved exercises. The free foot goes round the box, not through its corner (lateral box jump, stride jump crossover, single-leg push-off); arms and hands hang beside the bench, not in it
+(incline front raise, lying dumbbell curl, wrist curls over a bench, kneeling triceps, bench leg raises and tucks, rollout from a bench, leg curl). Hops, butt kicks, knee and hip circles and the side long jump's walk back lift their feet.
+Elbows and wrists that bent past a person's range are eased (elbow circles, dancer's stretch, lying machine squat).
+
+**Lists:** form 318 -> 307, twelve of the rest milder; contact pass left out 197; motion 58. Nothing raised, nothing added.
+**Numbers changed.** Supine one-arm throw 0.23 -> 0.30 s from the middle to the release; side long jump's way back in three side steps of 27 cm; lying machine squat's top 3 cm lower.
+**New probe:** `scripts/probes/workout-moves/names.ts` (which approved exercises show a loop).
+**Seen on the real library screen (phone size):** stride jump crossover, lateral box jump, incline front raise, lying dumbbell curl, wrist curl over a bench, rollout from a bench, kneeling triceps. The rest in stills only.
+**Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
+**Sha:** 8014c0926. **CI:** dbf3a617a green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
+
+## 2026-12-29, twentieth entry: split lifts, jumps, sleds, crawls and standing hip work
+
+**What a player notices.** Lifters come up out of a split one foot at a time (split clean, split snatch, clean and jerk, the two kettlebell split lifts). Jumps leave the floor cleanly (tuck, star, split jump, dumbbell vertical swing, kneeling
+jump squat, clock push-up). The backward sled walks and the bear, leopard and crab crawls travel, each hand and foot set down once (they slid up to 34 cm on the spot, and the crawling hands went 10 to 15 cm into the floor).
+The standing hip machines, the quad stretch and the thigh machines no longer scrape a foot along the floor. The upper back lies ON its roller (it hung about 20 cm over it).
+
+**Numbers changed.** Split recovery 0.6 to 0.9 s -> 0.95 to 1.0 s. Sleds 1.4 s on the spot -> 4.8 s, four steps back and four forward. Crawls 1.4 s -> 4.9 s, two steps out and two back; leopard step 24 -> 20 cm, crab 20 -> 13.
+Clock push-up 1.25 -> 1.2 s a rep. Kneeling jump squat landing 40 -> 34 cm wide. Thigh machines: feet 9 cm off the floor.
+`assumption:` the thigh machine's feet ride on its foot rests (not drawn).
+
+**Lists:** form 335 -> 318; contact pass left out 200 -> 197; motion 58. Nothing raised, nothing added.
+**New:** test file `exerciseGround.test.ts` (10; 8 fail on the code before), probe `scripts/probes/workout-moves/rank.ts` (the loops with a fault, most-shown first).
+
+**Held back, needs a yes (an existing test file would change).** Five repairs work but make planted hands or feet travel less than half of what they did, which the form check refuses unless the loop is named in its `CALMER` list, inside
+`scripts/library-clip-form-tests.ts`: `ex_handstand_pushup` (its hands hang 17 cm over the floor at the top), `ex_hamstring_smr`, `ex_quad_smr`, `ex_upper_back_smr` (the feet), `ex_bridge_sl`. The loops are as they were.
+Exact question: **may those five names be added to the `CALMER` list, so that planted hands and feet can stay planted?**
+**Seen on the real library screen (phone size):** bear crawl, backward drag, clean and jerk, kneeling jump squat, thigh abductor, rhomboid roll. The rest in stills only.
+**Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. Two existing tests caught pops in the sprint and the kettlebell split jerk: the sprint is as it was, the split step back to its height.
+**Sha:** 1c928172e. **CI:** 5a85a0cfc: 1 of 39,109 unit tests failed, not from this lane: `lib/reminders/send.test.ts`, "off unless the switch is on and all three key settings are sound". It makes a random key each run, and about 1 in 300 comes out 31 bytes long,
+which `lib/reminders/config.ts` refuses (66 of 20,000 measured here). For the reminders lane: pad a short key there as 4b295f849 did where it is used, or fix the key in the test. The next commits run the same code.
+
+## 2026-12-29, overlap with #965 (`claude/bold-mayer-in5glq`, "Exercise clips round 2"), read at 27a9b0f08
+
+Open, not merged into `lane/finish-release` yet. It is not merged here either: the user's standing rule for this lane is no merge, so that step waits for their yes.
+- **Left to #965, not to be redone here:** its 16 loops, and every flow that goes through the squat, spider lunge or cossack poses (its form list changes there too). The "most-used flows" phase is dropped from this lane.
+- **Changed by both:** one loop, `ex_lateral_skip`. The two versions have not been measured against each other yet.
+- **A trial merge (nothing written) clashes in three files:** `exerciseSignature.ts`, `library-clip-form-allowlist.ts`, `library-clip-quality-allowlist.ts`. The code clash is to be settled by measuring the lateral skip; the form list by its own `--write`.
+  The motion list has no `--write`: take off it every line either branch took off, lower the ceiling to the count, and run the check. Neither list is raised.
+
+## 2026-12-29, nineteenth entry: the carries walk, two frozen wrist curls, jumps that leave the floor
+
+**What a player notices.** The Farmer's Walk, the Rickshaw Carry and the Yoke Walk really walk: four short steps forward and four back, each foot put down once. Before, the farmer's walk slid its feet 40 cm a step on the spot, and
+the **yoke walk stood dead still**. The seated barbell wrist curls (palms up and palms down, six approved exercises) **bend the wrist again**: they had been frozen since the hands were turned round the bar (this lane's own fault,
+from the weights-in-the-hands work). Palms down, the pause is now at the top of the lift. The bench dip's heels stay on the floor.
+Also cleaner, though no approved exercise shows them yet: squat thrust, burpee, power layup, catch-and-shoot hop, pull-up jumper, double broad jump and the other carries (feet leave and meet the floor over their own spot).
+
+**How two frozen loops got past the checks.** The form and motion checks look for slides, sinks and jumps, and a body that stands still has none. New probe `scripts/probes/workout-moves/still.ts <0..2>` lists every loop that does not move
+(1,052 looked at: only holds, a balance and the stomach vacuum are left). New test file `lib/babylon/anim/authored/exerciseStill.test.ts` (14): against the code before this entry 9 of the 14 fail. No existing test file was edited.
+
+**Numbers changed.** Carries: 1.2 to 1.4 s on the spot -> 4.8 s, steps of 34 cm, half a second each. Bench dip feet 66 -> 62 cm out. Squat thrust and burpee: feet back in 0.47 s (was 0.41). Power layup stance 44 -> 38 cm wide.
+`assumption:` a carry walks back the way it came, backwards, as the walking lunge already does here; a turn would need its own loop.
+
+**Lists:** form 345 -> 335 loops, two of the rest milder; contact pass left out 201 -> 200; motion 58. Nothing raised, nothing added.
+**Seen on the real library screen (phone size):** Farmer's Walk, Yoke Walk, Rickshaw Carry, both barbell wrist curls, Bench Dips. The rest in stills only.
+**Not done:** the farmer's walk, yoke and rickshaw show no load in the hands.
+**Checks here:** types clean; form 9, motion 14, gear 4, library 30/30; near tests 2,066 passed, 1 failed (see next line; it passes alone, 3 of 3). An existing test caught the first squat-thrust repair (the knee at 6.3 m/s, limit 6): the loop was slowed.
+**A test that can fail on a busy machine:** `exerciseTurn.test.ts` and `exerciseRun.test.ts` (this lane's, already pushed) read a clip that is still playing, so a stall of a quarter second moves the pose on past the frame asked for and one
+frame can fail (reproduced with a 250 ms stall; with the clip paused it passes). The cure is one `g.pause()` in each and loosens nothing. Not done: existing test files are not to be edited without a yes.
+**Sha:** a344f1687. **CI:** 4fc997e99 green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
+
+## 2026-12-29, eighteenth entry: the direction-change drills
+
+**What a player notices.** The 5-10-5 shuttle and the slide-run-slide really run now: real steps off the pushing foot, the arms turned with the body (they reached across the trunk, because the body was turned and the arms were not), the hand
+straight down to the line and up off it, and a squared-up moment in the middle of the turn instead of a knee bent sideways. In the T drill every short step leaves the floor.
+Shuttle: feet 39 -> 18 cm of slide, no sideways knee (25 degrees before). Slide-run-slide 24 -> 20, nothing through the floor. T drill 68 -> 33.
+
+**Lists:** form 345 loops, three of them milder; motion 60 -> 58 (both running drills are off it); contact pass left out 202 -> 201. Nothing raised, nothing added.
+**New test file:** `lib/babylon/anim/authored/exerciseTurn.test.ts` (2). It fails when the arms are not turned with the body. No existing test file was edited.
+**Tuned numbers, from -> to (flag):** the shuttle takes 4.0 -> 6.5 s and the slide-run-slide about a second longer: a stride is 0.30 s, it was 0.20.
+
+**Sha:** 145b53358. **CI:** 424daa765 green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
+
+## 2026-12-29, seventeenth entry: the stops, and arms that swing across from the legs
+
+**What a player notices.** In the sprint start and the decel to stick the arm in front was on the same side as the leg in front; nobody runs like that. Now it is the arm across from it, in the jump stop too. The steps of all three push off
+their own spots: decel to stick 16 -> 8 cm of slide, jump stop 16 -> 5. The three-step decel carries the planting foot out and sets it down: 46 -> 12 cm, nothing through the floor (18 cm before), no sideways knee, no arm whip.
+
+**How.** One shared running step in two keys (`exerciseSignature.ts` stepDown, stepOff). The three-step decel is back on the floor-contact pass (`exerciseKeep.ts` 203 -> 202).
+**Lists:** form 345 (three lines down), motion 61 -> 60. Nothing raised, nothing added.
+**New test file:** `lib/babylon/anim/authored/exerciseRun.test.ts` (3): the hand in front is across from the foot in front. It fails with the old arms. No existing test file was edited.
+**Tuned numbers, from -> to (flag):** decel to stick lands at 1.15 -> 1.46 s, jump stop 1.08 -> 1.48 s, the three-step decel's plant 0.70 -> 0.74 s.
+**Rules from here (owner's coordinator, 2026-12-29):** no merges into this branch either; new features ship off; existing test files stay as they are.
+
+**Sha:** e2fc8b3c7. **CI:** all green on 0632917b8, the build included.
+
+## 2026-12-29, sixteenth entry: the sprint start, the approach jumps, and 21 loops back on the floor-contact pass
+
+**What a player notices.** The two-point start's drive steps push off their own spots (a foot was dragged 57 cm and went 14 cm through the floor: 7 cm and none now). The two-step approach jump: 29 -> 8 cm of slide, no jerk; the three-step
+24 -> 6. The sled push 32 -> 6. The barbell cleans, snatches and the clean and press, and the wall drive, are clean. The lateral bound is framed as a travelling loop, wide enough to keep the head in.
+
+**How.** 21 loops no longer need to be left out of the contact pass (`exerciseKeep.ts` 224 -> 203): the two-point start by its new steps, the other 20 as they are. Each was compared with itself fault by fault: none worse, eight better.
+**Lists:** form 351 -> 345, motion 61. Nothing raised, nothing added.
+**Tuned numbers, from -> to (flag):** the two-point start's last drive step lands at 1.35 -> 1.46 s.
+
+**Sha:** d673ae881. **CI:** all green on 08e0b6fb2, the build included.
+
+## 2026-12-29, fifteenth entry: Neck Press lights the neck and is for adults only; Leg Lift lights the abs
+
+Owner, 2026-12-29: both muscle labels, and Neck Press adults only (18+). In `scripts/library/ownerEntries.ts` and the two seed files. Neck Press: chest, shoulders, triceps -> neck. Leg Lift: glutes, hamstrings -> abs, still open
+to everyone. Under 18, or with no birth year, Neck Press is not in the search, the library page, today's plan, an import or a built program (the library's own `youthOk` rule, as for the other neck exercises).
+New test file `lib/library/ownerEntries.test.ts`. On this branch only.
+
+**Sha:** 1a4fa5c12. **CI:** all green on 4f68f2e24, the build included.
+
+## 2026-12-29, fourteenth entry: jumps leave the floor and land where they stand
+
+**What a player notices.** In the jumps the pushing foot leaves from its spot and the landing foot comes down on its own; before, both were dragged along the floor. Lateral bound 67 -> 5 cm, split jump 15 -> 9, tuck jump 15 -> 11, star jump
+12 -> 9, single-leg hop and stick 19 -> 10, lateral skip 21 -> 13. The single-leg jump and the open book are clean. In the standing hip lifts the free foot hangs clear of the floor: flexion clean, extension 38 -> 18,
+adduction 30 -> 15, abduction 24 -> 22.
+
+**Lists:** form 354 -> 351, motion 62 -> 61 (the lateral skip). Nothing raised, nothing added.
+**Tuned numbers, from -> to (flag):** the lateral bound's hips at the top of the flight 6 -> 26 cm over standing (it was a slide, now it is a bound); the lateral skip's 10 -> 14 cm.
+
+**Sha:** 0b8d97133. **CI:** all green on 84968687b, the build included.
+
+## 2026-12-29, thirteenth entry: 13 demos repaired, 10 much better
+
+**What a player notices.** Feet, hands and benches where they belong in demos people see often. Now clean on both bodies: the vertical jump and the single-leg RDL (the free toe scraped the floor), the supported single-leg RDL,
+the box jump (a jerk stepping down), the drop landing (the foot went 11 cm through the box), the single-leg pogo, the lateral step and stick, the hands-elevated pike push-up (the hands were 15 cm in the bench), the hack
+squat, the standing leg curl, the calf and piriformis rolls, lying face down. Much less, still listed: the split jump's slide 53 -> 15 cm, the prone Y-T's hands 91 -> 16 cm, the pogos and lateral hops 9-22 -> 4-6 cm, the dot
+drill 30 -> 10 cm, the Copenhagen raise.
+
+**Lists:** form 367 -> 354 loops; motion 62; contact pass left out 224. Nothing raised, nothing added.
+**Tuned numbers, from -> to (flag):** box jump 3.6 -> 3.82 s to the last step down; the Copenhagen's bench 46 -> 41 cm; the wrist curl's bench is its own, 26 cm deep instead of 34.
+**Changed guard (flag).** The calf roll is on the guard's list of loops that move less on purpose: the hands stay planted and the body rolls over them; they slid 14 cm along the floor.
+
+**Sha:** c28a74e71. **CI:** all green on faf600018, the build included.
+
+## 2026-12-29, twelfth entry: 11 more have a demo (93 -> 82), and why the rest keep the cue card
+
+**What a player notices.** Ring dips, skating, sledgehammer swings, the lying bent-leg groin stretch, the side-lying floor stretch, the chest stretch and the balance on the ball, the ball torso rotation (and the
+medicine-ball full twist), the lying quad stretch, the bench sprint. 8 new loops in `exerciseGymRest.ts`; three entries use a loop already here.
+
+**Checked.** The 8 loops are clean on both bodies in both loop guards, no list grew, the weights guard passes, all 8 seen on the real screen at phone size. The ring dip's head was out of the picture there: it now has the bar dip's camera.
+**assumption:** the lying quad stretch is done alone (the seed's has a partner); the bench sprint is the stride jump crossover; the medicine-ball full twist is shown without its partner.
+
+**The 82 left** are, by what they lack: a partner (seated and lying glute, groin, hamstring and shoulder stretches); a machine or ball that has to move with the body (elliptical, stairs, ball pull-in, ball leg curl,
+suspension straps, sled harness, tire, rope); one bell passed or held in ways no loop has yet (figure 8, get-ups, windmill variants, open-palm cleans); running and jumping drills over a distance (carioca, starts, bounds).
+The cue card is the honest answer for the first two until the stage can move what it draws.
+**Found, not touched:** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
+
+**Sha:** d2a73eb53. **CI:** all green on 64e7b966a, the build included.
+
+## 2026-12-29, eleventh entry: 20 more approved exercises have a demo (113 -> 93 without one)
+
+**What a player notices.** The glute-ham raise, the bodyweight triceps press on a bar, the depth jump (two entries), the jerk balance, the decline pullover, the decline press to skull crusher, the high-bench curl, the lying
+two-arm throw, foam rolling for the shins, the foot and the neck, hugging the ball, the back raise over the ball, the stomach vacuum and the seated biceps stretch. 15 new loops (`exerciseGymRest.ts`; the jerk balance in
+`exerciseOly.ts`, the depth jump in `exerciseSignature.ts`). Five more are a loop already here: the cable incline triceps extension, the calf-machine shrug, the leverage deadlift, the log lift, the plate hand squeeze.
+
+**Checked.** All 15 clean on both bodies in both loop guards, no list grew, the weights guard passes; 15 of the 20 looked at on the real screen (7 at phone size, 8 at computer size).
+**assumption:** the depth jump leap is the depth jump; the log lift is the clean and press; the leverage deadlift is the trap-bar one (the handles at the sides).
+**Not drawn:** the thrown ball, the log, the plates.
+
+**Sha:** c0df46110. **CI:** all green on 1bcd2c5ae, the build included.
+
 ## 2026-12-29, tenth entry: Neck Press and Leg Lift are what the owner says they are
 
 Owner, 2026-12-29: **Neck Press** is standing, an upright isometric press with the hand against the head and the neck neutral. **Leg Lift** is lying on the back, a straight-leg raise with the lower back flat on the
@@ -12,13 +267,13 @@ crunch's words; it now lies down and raises both straight legs (new loop `ex_leg
 and lost its barbell, so no plan or search offers it as a press. The seed's photo link is dropped on both: it shows the other movement.
 
 **assumption:** the hand goes to the side of the head, one side at a time, 2 x 10 s (was 4 x 6-8 with a bar); the leg lift raises both legs together.
-**For the owner to decide (not changed, the muscles are the owner's):** Neck Press still lights the chest, shoulders and triceps, and Leg Lift the glutes and hamstrings. The like exercises already approved light the
+**Answered 2026-12-29, see the fifteenth entry.** Was: Neck Press still lights the chest, shoulders and triceps, and Leg Lift the glutes and hamstrings. The like exercises already approved light the
 neck, and the abs. Neck Press is also still open to young players, where the other neck exercises are adults only.
 
 **Changed tests (flag).** `search.test.ts` used Decline Reverse Crunch as its exercise with no demo (red on e8fb49948: it has one since the ninth entry); now Suspended Reverse Crunch, with one more check. `generator.test.ts`
 lets these two entries carry the owner's words.
 
-**Sha:** cc7a1150d. **CI:** running; result to follow here.
+**Sha:** cc7a1150d. **CI:** all green on 9e8ab51df, the build included.
 
 ## 2026-12-29, ninth entry: 31 more approved exercises have a demo (146 -> 115 without one)
 

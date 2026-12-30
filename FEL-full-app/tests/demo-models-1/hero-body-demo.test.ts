@@ -17,6 +17,7 @@ import { demoBodyUrl, demoStageBodyUrl, unscaledBodyUrl } from '@/lib/library/de
 import { COACH_BODY_MOBILE_URL, COACH_BODY_URL } from '@/lib/babylon/core/heroBody';
 import { newSpyDb, seedUser, spyPrisma } from '@/tests/helpers/writeSpyDb';
 import { defaultFace } from '@/lib/closet/wearable-catalog';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
 
 const ENV = Object.values(DEMO_MODEL_FLAG_ENV);
 function signedIn(email = 'dm1@fel.test') {
@@ -84,8 +85,15 @@ describe('the demo stage\'s early fetch (demoWarm) asks for the file the spawn l
     for (const body of ['kit-male', 'kit-female', undefined] as const)
       for (const tier of ['desktop', 'mobile']) expect(demoStageBodyUrl({ body, demo }, tier)).toBe(demoBodyUrl(body, tier));
   });
-  it('v2: setting 1 changes only the scan owner\'s own demo body (coach file, its phone file on a phone); unscaledBodyUrl maps it back', () => {
+  it('the coach copies the quality switches pick (lane/art-on): the fetch and the spawn read the same rule, and a phone keeps the light file', () => {
     const demo = { ...NO_DEMO_MODEL_FLAGS, coachBody: true };
+    onlyPhase2('ui.clothingFabric', 'ui.anatomicalSculpt');
+    expect(demoStageBodyUrl({ body: 'scan', demo }, 'desktop')).toBe(COACH_BODY_URL.replace('.glb', '.fabric.sculpt.glb'));
+    expect(demoStageBodyUrl({ body: 'scan', demo }, 'mobile')).toBe(COACH_BODY_MOBILE_URL);
+    onlyPhase2();
+  });
+  it('v2: setting 1 changes only the scan owner\'s own demo body (coach file, its phone file on a phone); unscaledBodyUrl maps it back', () => {
+    onlyPhase2(); const demo = { ...NO_DEMO_MODEL_FLAGS, coachBody: true };
     expect(demoStageBodyUrl({ body: 'scan', demo }, 'desktop')).toBe(COACH_BODY_URL);
     expect(demoStageBodyUrl({ body: 'scan', demo }, 'mobile')).toBe(COACH_BODY_MOBILE_URL);
     expect(demoStageBodyUrl({ body: 'kit-female', demo }, 'desktop')).toBe(demoBodyUrl('kit-female', 'desktop'));

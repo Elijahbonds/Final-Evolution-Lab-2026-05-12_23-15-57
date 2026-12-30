@@ -19,8 +19,8 @@ export interface Motion { x: number; y: number; z: number; vx: number; vy: numbe
 /** assumption: every distance is a first cut. [TUNE] near 280 m: 7 s in a cruise, 20 s flying gently. `lift` in m/s. */
 export const CROSS = { near: 280, veil: 120, full: 60, line: 45, arrive: 55, floorY: 34, lift: 18 } as const;
 
-interface Exit { side: Side; to: PlaceId; into: Side; /** the stretch of the far side you may arrive on */ span: readonly [number, number] }
-export interface Place { id: PlaceId; name: string; route: string; rect: Rect; exits: readonly Exit[]; /** the air you fly out of and into */ air: readonly [number, number, number] }
+export interface Exit<P extends string = PlaceId> { side: Side; to: P; into: Side; /** the stretch of the far side you may arrive on */ span: readonly [number, number] }
+export interface Place<P extends string = PlaceId> { id: P; name: string; route: string; rect: Rect; exits: readonly Exit<P>[]; /** the air you fly out of and into */ air: readonly [number, number, number] }
 
 /** The rectangles are cityLayout's CITY_RECT and the Coast's bounds (crossings.test.ts holds them to those). */
 export const PLACES: Record<PlaceId, Place> = {
@@ -37,12 +37,21 @@ export const PLACES: Record<PlaceId, Place> = {
 const toSide = (r: Rect, s: Side, x: number, z: number): number => (s === 'w' ? x - r.minX : s === 'e' ? r.maxX - x : s === 'n' ? z - r.minZ : r.maxZ - z);
 const outward = (s: Side, m: Pick<Motion, 'vx' | 'vz'>): number => (s === 'w' ? -m.vx : s === 'e' ? m.vx : s === 'n' ? -m.vz : m.vz);
 
-export interface Approach { exit: Exit; /** metres to the side */ d: number; /** 0 clear air .. 1 nothing but cloud */ veil: number; near: boolean; cross: boolean }
+/** The places and the ways between them. Asked for none, these two (./islands has more). */
+export type Places<P extends string> = Readonly<Record<P, Place<P>>>;
+const two = <P extends string>(): Places<P> => PLACES as unknown as Places<P>;
+
+export interface Approach<P extends string = PlaceId> { exit: Exit<P>; /** metres to the side */ d: number; /** 0 clear air .. 1 nothing but cloud */ veil: number; near: boolean; cross: boolean }
 /** The nearest crossing side for a flyer at `m`, or null when none is within reach. */
-export function approach(place: PlaceId, m: Motion): Approach | null {
-  const p = PLACES[place];
-  let best: Exit | null = null, d = Infinity;
-  for (const e of p.exits) { const q = toSide(p.rect, e.side, m.x, m.z); if (q < d) { d = q; best = e; } }
+export function approach<P extends string = PlaceId>(place: P, m: Motion, places: Places<P> = two<P>()): Approach<P> | null {
+  const p = places[place];
+  let best: Exit<P> | null = null, d = Infinity;
+  // the nearest side, but a side you are flying out of right now comes first (in a corner the nearer one may be the one you only pass along)
+  let heading = false;
+  for (const e of p.exits) {
+    const q = toSide(p.rect, e.side, m.x, m.z), h = q <= CROSS.line && outward(e.side, m) > 0.5;
+    if (h === heading ? q < d : h) { d = q; best = e; heading = h; }
+  }
   if (!best || d > CROSS.near) return null;
   const out = outward(best.side, m);
   const k = Math.min(1, Math.max(0, (CROSS.veil - d) / (CROSS.veil - CROSS.full)));
@@ -50,14 +59,14 @@ export function approach(place: PlaceId, m: Motion): Approach | null {
 }
 
 /** Held in the cloud until the next place stands: you keep your pace and the world waits (metres back inside the line; 0 = none). */
-export function heldBack(place: PlaceId, e: Exit, m: { x: number; z: number }): { x: number; z: number } {
-  const r = PLACES[place].rect, d = toSide(r, e.side, m.x, m.z), back = d < CROSS.line - 5 ? CROSS.line - 5 - d : 0;
+export function heldBack<P extends string = PlaceId>(place: P, e: Exit<P>, m: { x: number; z: number }, places: Places<P> = two<P>()): { x: number; z: number } {
+  const r = places[place].rect, d = toSide(r, e.side, m.x, m.z), back = d < CROSS.line - 5 ? CROSS.line - 5 - d : 0;
   return { x: m.x + (e.side === 'w' ? back : e.side === 'e' ? -back : 0), z: m.z + (e.side === 'n' ? back : e.side === 's' ? -back : 0) };
 }
 
 /** Where you come out: the same height (never under `floorY`), pace and heading, just inside the far place's side. */
-export function comeOut(from: PlaceId, e: Exit, m: Motion): Motion {
-  const a = PLACES[from].rect, b = PLACES[e.to].rect, along = e.side === 'w' || e.side === 'e';
+export function comeOut<P extends string = PlaceId>(from: P, e: Exit<P>, m: Motion, places: Places<P> = two<P>()): Motion {
+  const a = places[from].rect, b = places[e.to].rect, along = e.side === 'w' || e.side === 'e';
   const lo = along ? a.minZ : a.minX, hi = along ? a.maxZ : a.maxX, t = Math.min(1, Math.max(0, ((along ? m.z : m.x) - lo) / (hi - lo)));
   const at = e.span[0] + (e.span[1] - e.span[0]) * t, i = CROSS.arrive;
   return {

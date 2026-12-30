@@ -10,6 +10,8 @@ const INIT = `(() => { window.__name = (f) => f; const rn = performance.now.bind
   const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; window.__PAD = pad; navigator.getGamepads = () => [pad]; })()`;
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone })).newPage(); await p.addInitScript({ content: INIT }); p.setDefaultTimeout(240000); fs.mkdirSync(OUT, { recursive: true });
+// RIVAL=nyx: every rival is that one, with their own clothes and gi
+if (process.env.RIVAL) for (const dir of ['models/rivals', 'models/kits/sets/rivals']) await p.route(new RegExp(`/${dir}/[a-z]+\\.[a-z0-9.]*glb`), (r) => { const f = `public/${dir}/${new URL(r.request().url()).pathname.split('/').pop()!.replace(/^[a-z]+/, process.env.RIVAL!)}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'model/gltf-binary' }) : r.continue(); });
 const errors: string[] = []; p.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
 await p.goto(`${PAGE}?mode=${MODE}&perf=off${phone ? '&tier=mobile' : ''}${QUERY}${FEEL ? `&feel=${encodeURIComponent(FEEL)}` : ''}`, { waitUntil: 'domcontentloaded' });
 await p.waitForFunction(() => (window as unknown as { __phase?: string }).__phase === 'playing', null, { polling: 300 }); await p.waitForTimeout(2500);
@@ -20,12 +22,18 @@ if (process.env.DUMP) {
   await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, r = window.__LODAB.recs.find((q) => q.body.__fel.role === 'player'), B = r.body.skeleton.bones.map((b) => [b.name, b.getTransformNode()]), o = window.__dump = {}; let last = -1; s.onAfterRenderObservable.add(() => { const g = window.__g || 0; if (g < last + .125) return; last = g; o['live_${MODE}@' + g.toFixed(2)] = Object.fromEntries(B.map(([k, n]) => [k, (n.rotationQuaternion ?? n.rotation.toQuaternion()).asArray().map((x) => Math.round(x * 1e4) / 1e4)])); }); })()`);
   await p.waitForFunction((n) => ((window as any).__g ?? 0) > n, N, { polling: 1000, timeout: 1200000 }); fs.writeFileSync(process.env.DUMP, JSON.stringify(await p.evaluate('JSON.stringify(window.__dump)')) + '\n'); console.log('errors', errors); await b.close(); process.exit(0);
 }
+const REPLAY = Number(process.env.REPLAY ?? 0); let asked = false;   // REPLAY=<game s>: ask the mode's own replay director for the last three seconds then, and picture that
 const pics: Buffer[] = []; let next = 1, said = 0;
 for (let i = 0; pics.length < N && i < 4000; i++) {
   const [g, replay] = await p.evaluate(() => [(window as any).__g ?? 0, !!(window as any).__FEL_DEV__?.scene?.metadata?.felReplay?.director?.playing] as [number, boolean]);
-  if (g >= next || (replay && g > said + 0.7)) {
+  if (REPLAY && !asked && g >= REPLAY) { asked = true; next = g + 1e6; await p.evaluate('void window.__FEL_DEV__.scene.metadata.felReplay.director.play({ lastSeconds: 3 })'); continue; }
+  if (REPLAY && asked && !replay && said) break;
+  if (g >= next || (replay && g > said + (REPLAY ? 0.35 : 0.7))) {
     if (replay) said = g; next = Math.max(next, g) + (g >= next ? EVERY : 0);
-    const url = await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), c = e.getRenderingCanvas(), h = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw); e.beginFrame(); s.render(); e.endFrame(); const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/jpeg', .9); e.setHardwareScalingLevel(h); return u; })()`) as string;
+    const snap = (): Promise<string> => p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), c = e.getRenderingCanvas(), h = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw); e.beginFrame(); s.render(); e.endFrame(); const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/jpeg', .9); e.setHardwareScalingLevel(h); return u; })()`) as Promise<string>;
+    const url = await snap();
+    // ALTS='{"name":"js on M, the materials of every gi"}' (ALTJS=<file>): the same moment again, once for each, for a fault that must be pinned to one cause
+    if (process.env.ALTJS && !replay) for (const [name, js] of Object.entries(JSON.parse(fs.readFileSync(process.env.ALTJS, 'utf8')) as Record<string, string>)) { await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, M = [...new Set(s.meshes.filter((m) => m.metadata && m.metadata.felTailored && m.material).map((m) => m.material))]; ${js} })()`); await p.waitForTimeout(900); fs.writeFileSync(`${OUT}/${String(pics.length).padStart(2, '0')}-${name}.jpg`, Buffer.from((await snap()).split(',')[1], 'base64')); }
     const img = Buffer.from(url.split(',')[1], 'base64'); fs.writeFileSync(`${OUT}/${MODE}-${PROFILE}-${String(pics.length).padStart(2, '0')}${replay ? '-replay' : ''}.jpg`, img); pics.push(img); console.log(MODE, PROFILE, pics.length, 'game s', g.toFixed(1), replay ? 'REPLAY' : '');
   } else await p.waitForTimeout(120);
 }

@@ -22,6 +22,8 @@
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Bone, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
+import { courtGame } from './clipScope';
+import { kneePoleToRef, legReachOn } from './legSink';   // lane/motion-3v3-3
 import { localAfterWorldDelta, solveChainInFrame } from './TwoBoneIK';
 import { feel } from '../../feel-panel/feel';
 
@@ -220,9 +222,9 @@ export function releaseLeg(skeleton: Skeleton, side: Side): void { legClaims.get
  * lane/motion-3v3: THE CUT GAVE THE FOOT BACK TWICE. The plant-and-cut lock fades its pin onto the clip's own ankle before it lets go (hoops.plantReleaseFadeSec),
  * but the claim still named the place where the lock had TAKEN the foot, so on the next frame this layer picked the foot up from there: a foot that had
  * already caught up with the running body jumped back to the cut and let go again. A lock that has faded out says so, and the layer starts from the clip.
- * Knob `anim.plantHandBackOn` (0 = as it was).
+ * Knob `anim.plantHandBackOn` (0 = as it was), 1v1 and 3v3 only. The Physics Arena is frozen and keeps the old hand-over, whatever the knob says.
  */
-export const PLANT_HAND_BACK_ON = 0;
+export const PLANT_HAND_BACK_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
 const legLetGo = new WeakMap<Skeleton, Set<Side>>();
 export function legFadedOut(skeleton: Skeleton, side: Side): void { let s = legLetGo.get(skeleton); if (!s) { s = new Set(); legLetGo.set(skeleton, s); } s.add(side); }
 export function legClaimed(skeleton: Skeleton, side: Side): boolean { return !!legClaims.get(skeleton)?.has(side); }
@@ -305,6 +307,8 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
     prevClip: Vector3 | null; prevRoot: Vector3 | null; fadeLeft: number; fadeW: number; fadeTarget: Vector3; claimPin: Vector3 | null;
     /** P3: the solve's engage weight (stepEngage). */
     engage: number;
+    /** lane/motion-3v3-3 (anim.legReachOn): the leg's own knee direction last frame, for a leg that passes through straight. */
+    own?: Vector3;
     /** P4: the hip / knee rotations the layer wrote last (and on which frame), and a rotation release in flight (held pose, time left). */
     outHip: Quaternion; outKnee: Quaternion; outFrame: number; relHip: Quaternion; relKnee: Quaternion; relLeft: number };
   const legs: Leg[] = [];
@@ -366,7 +370,7 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
       const claim = legClaims.get(skeleton)?.get(leg.side);
       if (claim) { (leg.claimPin ??= new Vector3()).copyFrom(claim); leg.fadeLeft = 0; leg.engage = 1; leg.relLeft = 0; continue; }   // (the claimant solves the leg, its knee to the forward: the hand-over carries on from there)
       let handover = false;
-      if (leg.claimPin && legLetGo.get(skeleton)?.delete(leg.side) && feel('anim.plantHandBackOn', PLANT_HAND_BACK_ON) >= 0.5) {   // the lock has already let the foot go to the clip
+      if (leg.claimPin && legLetGo.get(skeleton)?.delete(leg.side) && feel('anim.plantHandBackOn', PLANT_HAND_BACK_ON) >= 0.5 && courtGame(skeleton.getScene())) {   // the lock has already let the foot go to the clip
         leg.claimPin = null; handover = true; if (feel('anim.polishKnee', 0) >= 0.5) leg.engage = 0;
         if (next.planted) { leg.rootAtPlant.copyFrom(rootPos); ankle.subtractToRef(rootPos, rel).applyRotationQuaternionToRef(Quaternion.InverseToRef(rootRot, rootInv), leg.pinLocal); }
       }
@@ -434,11 +438,16 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
    *  ever); what blends is where the solve throws the knee: from the clip's own knee (engage 0 — a solve toward the clip's ankle
    *  with the clip's knee IS the clip's pose: nothing moves) to the root's forward (engage 1, the layer as it was). Not solving
    *  while the engage runs out: toward the clip's ankle, the knee easing back to the clip's. Nothing once the engage is spent. */
+  const ownK = new Vector3(), ownA = new Vector3();
   function solveEngaged(leg: Leg, to: Vector3, solving: boolean, dt: number, engageSec: number): void {
     leg.engage = stepEngage(leg.engage, solving, dt, engageSec);
     if (leg.engage <= 0.001) return;
     if (to !== target) target.copyFrom(to);
-    plantLeg(leg.hip, leg.knee, leg.ankle, target, engagePole(leg, opts.root.forward, leg.engage, pole), 1);
+    if (legReachOn(scene)) {   // lane/motion-3v3-3: the leg's own knee, never turned to the body's front
+      leg.hip.computeWorldMatrix(true); leg.knee.computeWorldMatrix(true); leg.ankle.computeWorldMatrix(true); const h = leg.hip.getAbsolutePosition(), k = leg.knee.getAbsolutePosition().subtractToRef(h, ownK), a = leg.ankle.getAbsolutePosition().subtractToRef(h, ownA);
+      k.subtractInPlace(a.scaleInPlace(Vector3.Dot(k, a) / Math.max(1e-8, a.lengthSquared()))); kneePoleToRef(k, leg.own, opts.root.forward, pole); (leg.own ??= new Vector3()).copyFrom(pole);
+    } else engagePole(leg, opts.root.forward, leg.engage, pole);
+    plantLeg(leg.hip, leg.knee, leg.ankle, target, pole, 1);
     leg.outHip.copyFrom(leg.hip.rotationQuaternion!); leg.outKnee.copyFrom(leg.knee.rotationQuaternion!); leg.outFrame = frameNo;   // P4: what a release holds
   }
   return {

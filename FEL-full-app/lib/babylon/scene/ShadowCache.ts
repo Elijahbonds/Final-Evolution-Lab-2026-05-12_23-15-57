@@ -36,6 +36,7 @@
 import type { AbstractMesh, DirectionalLight, Matrix, RenderTargetTexture, Scene, ShadowGenerator } from '@babylonjs/core';
 import { Mesh, Vector3 } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { asleepIn } from '../core/placeSleep';
 
 // ── the ledger: pure ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -155,7 +156,7 @@ export const MAX_PLACEMENTS = 1;
  */
 export const MAX_TOGGLES = 2;
 
-interface Entry { m: CasterLike; pose: Pose; on: boolean; still: number; stillSince: number; mover: boolean; placed: number; shifted: boolean; toggles: number }
+interface Entry { m: CasterLike; pose: Pose; on: boolean; still: number; stillSince: number; mover: boolean; placed: number; shifted: boolean; toggles: number; slept?: boolean }
 
 /**
  * How long a late-added caster must hold still before it joins the baked statics: SETTLE_MS of wall time AND at least
@@ -191,6 +192,8 @@ export const shadowBakeAtStartOn = (): boolean => feel('perf.shadowBakeAtStart',
 export const SHADOW_ADD_BAKE = 1;
 /** The modes it runs in (scene.metadata.felModeId): measured there. */
 export const SHADOW_ADD_BAKE_ROWS: readonly string[] = ['dunk'];
+
+const AWAKE: ReadonlySet<object> = new Set();
 
 export type DirtyReason = 'moved' | 'removed' | 'toggled' | 'settled' | '';
 
@@ -243,15 +246,27 @@ export class CasterLedger {
   /**
    * One frame of watching. Returns why the cache no longer matches the scene, or '' when it still does. Statics that
    * moved become movers for good; late casters that held still long enough become statics.
+   *
+   * `asleep` (lane/world-on, core/placeSleep): the casters of a place in this scene that was put away whole. They are not looked at while it is.
+   * Going to sleep and waking re-bake once each, like any showing, but are not counted as blinking or as being placed: counted, the second flight
+   * out would have made a mover of every caster the city has.
    */
-  frame(now = this.now): DirtyReason {
+  frame(now = this.now, asleep: ReadonlySet<object> = AWAKE): DirtyReason {
     this.now = now; this.settledNow.length = 0;
     let why: DirtyReason = '';
     for (let i = this.statics.length - 1; i >= 0; i--) {
       const m = this.statics[i];
       const e = this.st.get(m)!;
       if (m.isDisposed()) { this.st.delete(m); this.statics.splice(i, 1); this.version++; why ||= 'removed'; this.lastWho = m.name; continue; }
+      if (asleep.size && asleep.has(m)) { if (e.on) { e.on = false; e.slept = true; if (!why) this.lastWho = m.name; why ||= 'toggled'; } continue; }
       const on = shown(m);
+      if (e.slept) {
+        if (!on) continue;   // awake again but not shown yet: it is on its way back
+        e.slept = false; e.on = true; e.pose.moved(freshPose(m)); e.pose.thinMoved(m);
+        if (!why) this.lastWho = m.name;
+        why ||= 'toggled';
+        continue;
+      }
       if (!on || !e.on) {
         // hidden at one of the two looks: follow the pose, do not judge it (PLACED WHILE HIDDEN); both records update
         const a = e.pose.moved(on && !e.on ? freshPose(m) : m.getWorldMatrix()), b = e.pose.thinMoved(m);
@@ -277,6 +292,7 @@ export class CasterLedger {
       const m = this.moving[i];
       const e = this.mv.get(m)!;
       if (m.isDisposed()) { this.mv.delete(m); this.moving.splice(i, 1); this.version++; continue; }
+      if (asleep.size && asleep.has(m)) continue;
       // a late caster's copies replaced (its thin buffer set, as VenueProps does on the re-park) are motion like its matrix:
       // the settle count restarts and the record follows — else it settled on the old buffer, and the statics' first look
       // read the new one as motion (measured on the dunk, kits imported after the bake: 22 per-frame casters, 100 -> 134 draws)
@@ -658,7 +674,7 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
       return;
     }
     // cached: does the bake still match the scene?
-    const why = ledger.frame(clock());
+    const why = ledger.frame(clock(), asleepIn(scene));
     if (why === 'settled' && !dirty && baked && !lightMoved() && addBakeOn() && bakeOnto(ledger.settledNow as AbstractMesh[])) return;   // `settled` is the last reason frame() gives: nothing else changed
     if (why) dirty ||= why;
     if (!dirty && lightMoved()) dirty = 'light or camera depth range changed';

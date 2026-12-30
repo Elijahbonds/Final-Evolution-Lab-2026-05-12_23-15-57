@@ -4,6 +4,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { ATHLETE_ROSTER } from './athleteRoster';
 import { colourChosen, accentChosen } from './heroOneWho';
 import { HAIR_STYLE_NODE } from './hairStyles';
+import { LOCKED_MODES as NO_FINISHED_BODY } from './playerBody';
+import { LOCKED_DUNK_MODES } from './cleanRiggingSwitch';
+import { LOCKED_MODES } from '../scene/lookPolicy';
 import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';
 
 const built = Object.keys(RIVAL_LOOKS), DIR = 'public/models/rivals-one';
@@ -12,6 +15,9 @@ const docOf = (f: string): Doc => { const b = readFileSync(f); return JSON.parse
 const tris = (g: Doc): number => g.meshes.reduce((s, m) => s + m.primitives.reduce((a, p) => a + g.accessors[p.indices].count / 3, 0), 0);
 
 describe('art.rivalsOne', () => {
+  it('no finished body goes where the owner locked a mode: the one list of locked modes and the two dunk contests', () => {
+    expect([...NO_FINISHED_BODY].sort()).toEqual([...LOCKED_DUNK_MODES, ...LOCKED_MODES].sort());
+  });
   it('ships 0, and at 0 names no file for anyone anywhere', () => {
     expect(RIVALS_ONE).toBe(0);
     for (const a of ATHLETE_ROSTER) for (const m of [...RIVALS_ONE_MODES, 'karate', null]) for (const t of ['mobile', 'desktop']) expect(rivalOneUrl(a.url, m, t, RIVALS_ONE)).toBeNull();

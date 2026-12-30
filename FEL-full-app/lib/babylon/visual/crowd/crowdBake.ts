@@ -25,8 +25,10 @@ import { gateContainerRig } from '../../anim/rigNormalize';
 import { boneNode } from '../../anim/boneLookup';
 import { buildCrowdClip, seatDropFor, seatTuningFor, type SeatTuning } from './crowdClips';
 import { CROWD_FRONT_KEYS, CROWD_FRONT_URLS, crowdBackBodyUrls, forgeFrontOn } from './crowdFront';
+import { phoneFullBodiesOn } from '../../core/clothingFabricSwitch';
 import { anatomicalSculptLoadUrl, anatomicalSculptOn } from '../../core/anatomicalSculptSwitch';
 import { createMuscleDeformationDriver } from '../../core/muscleDeformation';
+import { movesLocked } from '../../core/cleanRiggingSwitch';
 import { muscleDeformationOn } from '../../core/muscleDeformationSwitch';
 import { FRONT_CHEER_SLOT, FRONT_CHEER_URLS, frontClipSpecs, frontLayout, loadFrontCheer, type FrontCheer } from './crowdFrontClips';
 import { frontSetLayout, frontSetSpecs, loadFrontSet } from './crowdFrontSet';
@@ -89,6 +91,8 @@ export function canBake(scene: Scene): boolean {
 async function buildBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | null> {
   if (!canBake(scene)) return null;
   const containers: AssetContainer[] = [];
+  // lane/art-on (ui.phoneFullBodies 0): the sculpted figures are about 1 MB more each to download, and nobody sees it from a phone's stands
+  const sculpt = !movesLocked(scene) && (phoneFullBodiesOn() || (scene.metadata as { felTier?: string } | null)?.felTier !== 'mobile');
   try {
     const backUrls = crowdBackBodyUrls(CROWD_BODY_URLS);   // DEMO-MODELS-1: the back-row hook (the Meshy five until forge ones land)
     const limit = maxBodies !== undefined && Number.isFinite(maxBodies) ? Math.max(1, Math.floor(maxBodies)) : Infinity;   // lane/watchers
@@ -96,7 +100,7 @@ async function buildBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | 
       const url = backUrls[i];
       if (i >= limit) break;   // lane/watchers: only the bodies the watchers wear
       // eslint-disable-next-line no-await-in-loop
-      const c = await LoadAssetContainerAsync(anatomicalSculptLoadUrl(url), scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
+      const c = await LoadAssetContainerAsync(sculpt ? anatomicalSculptLoadUrl(url) : url, scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
       gateContainerRig(c, url);
       // '__' before the meshes reach the scene: never registered as shadow casters (crowdStands.CROWD_MESH)
       for (const m of c.meshes) m.name = `__crowd_body_${i}_${m.name}`;
@@ -119,7 +123,7 @@ async function buildBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | 
     const mesh = c.meshes.find((m) => !!m.skeleton) as Mesh | undefined;
     const sk = c.skeletons[0];
     if (!mesh || !sk) continue;
-    if (!material) material = adoptMaterial(mesh.material as PBRMaterial | null);
+    if (!material) material = adoptMaterial(mesh.material as PBRMaterial | null, sculpt);
     const data = bakeBody(scene, sk, mesh, ranges, rows);
     const tex = RawTexture.CreateRGBATexture(data, (sk.bones.length + 1) * 4, rows, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
     tex.name = `crowd_vat_${bodies.length}`;
@@ -217,10 +221,11 @@ async function bakeFront(scene: Scene, ranges: Record<CrowdClipName, ClipRange>,
 }
 
 /** The shared look: the base colour only (the emissive map is black, the normal map flat, the metal-rough map unused). */
-function adoptMaterial(mat: PBRMaterial | null): PBRMaterial | null {
+function adoptMaterial(mat: PBRMaterial | null, sculpted: boolean): PBRMaterial | null {
   if (!mat) return null;
   mat.name = 'crowd_body_mat';
-  const dropKeys = anatomicalSculptOn()
+  // (the plain figures' normal map is flat: a phone and a locked mode kept it for nothing, 2 MB and a look-up a pixel, while the sculpt was on for computers)
+  const dropKeys = sculpted && anatomicalSculptOn()
     ? (['emissiveTexture', 'metallicTexture'] as const)
     : (['emissiveTexture', 'bumpTexture', 'metallicTexture'] as const);
   for (const k of dropKeys) {

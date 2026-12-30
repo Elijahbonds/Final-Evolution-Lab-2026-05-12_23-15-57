@@ -9,6 +9,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Sprout } from 'lucide-react';
 import { coastGateUi, COAST_GATE_LABEL } from './coastGate';
 import { SANCTUARY_DOOR_WORDS, sanctuaryHrefFrom } from './door';
+import { sailTo } from '@/lib/adventure/world/sail';   // lane/travel (world.seams): there without a page, when the world can
 
 function GateSign() {
   const ref = useRef<HTMLDivElement>(null);
@@ -39,7 +40,7 @@ export function CoastGateCard({ show }: { show: boolean }) {
         <div data-testid="coast-sanctuary-gate" className="absolute inset-x-4 top-[7.25rem] mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur">
           <p className="text-base font-bold">{COAST_GATE_LABEL}</p>
           <p className="mt-1 text-base text-white/85">Your partner&apos;s home garden.</p>
-          <a href={sanctuaryHrefFrom('coast')} data-testid="coast-to-sanctuary"
+          <a href={sanctuaryHrefFrom('coast')} data-testid="coast-to-sanctuary" onClick={(e) => { if (sailTo('sanctuary')) e.preventDefault(); }}
             className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#a3e635] px-4 text-base font-bold text-black">
             <Sprout aria-hidden className="h-4 w-4" /> {SANCTUARY_DOOR_WORDS}
           </a>

@@ -1,5 +1,107 @@
 # Hand-off: world-change
 
+## 2026-12-29, night: what the plan promised and the code did not yet do (`world.changeReact`, 0 = off)
+
+The table named results that did nothing: "wakes", "swept", "dim: foes lose sight of you", water on fire. Built, behind one switch:
+- **Five old lamps on Palm Key** (slice 4's dark machines). They stand dark; light wakes one, and so does lightning, also through a puddle that touches it.
+  25 energy at once, and 8 a second to whoever stands within 5 m. Lit until you leave and come back. Nothing locked, nothing saved. One draw, 240
+  triangles; the worst place in sight of them is 73 of 75 draws and 42,042 of 42,900 triangles.
+- **Changes act on each other:** water puts out scorch and saves a burning bush, fire dries a puddle, wind sweeps loose marks, lightning runs through puddles
+  that touch. Only flat marks come and go, never a hole, stone or ice. In a party it goes for everyone.
+- **The dark hides you, in the story:** a foe 5 m off or more neither comes, strikes nor throws while you stand in the dark patch (12 s).
+- `assumption:` that the lamps are there, where, and what they give. The Coast lends ice, earth, fire and light only, so water, wind, lightning and shadow
+  are for players whose own spells reach a place (the story, and the city with `world.changeSoft`).
+
+Also run now: two real pages of one party in the city (the same ground, no difference).
+**This lane has nothing left to build that does not wait for the owner.** The switch-ons, `world.showMoves` and the party server are theirs.
+
+## 2026-12-29, later: the gaps closed (every switch still OFF)
+
+- **Your partner goes round stone** (`world.changeStory`). Before, it waited behind a wall (8 s run); now it is beside you within 5 s. It never breaks a
+  stone: shut out on all sides, it waits until one goes. With no stone up its walk is the same, tick for tick. New: `AdventureWorld.roundStone` (optional).
+- **A cone and a ring blast stop at stone too**, as swings and bolts do.
+- **Soft marks seen in a browser.** The first pictures found a fault: on a city street the marks lay under the paving and only flowers showed. They now lie
+  6.2 cm over the ground (2.6 before; the story keeps 2.6), over every street layer; a test reads those heights from the city's own source.
+- **Two real pages of one party on the Coast**, through this tree's own party server on this machine: each sees the other's wall and flowers; over 1,517
+  points the ground differs by 3 mm at most. The same server without `NETD_GROUND_ON`: each plays alone, no error. Nothing was deployed.
+- netd's own socket tests ran here with the repo's stand-in for its missing package: 15 of 15 (13 before, 2 new in `ground.socket.test.ts`). With
+  `NETD_GROUND_ON=1` three of the old ones ask for the exact feature list and refuse the extra name: whoever starts netd that way keeps that in mind.
+- `scripts/probes/hoops-online/ws-shim.mjs` (probe only) had fallen behind netd, whose `/healthz` reads the open sockets: added, and it can now act as a client too.
+
+Still not checked: a real phone, and a party over the internet.
+Run it: `npx tsx scripts/probes/world-change/party.mts <new folder> --job=soft|coast|city|off|lamps`.
+
+## 2026-12-29: the last three phases are built, all three OFF
+
+| Switch | 1 gives the player | What it waits for |
+|---|---|---|
+| `world.changeStory` 0 | between chapters, their own spells change World 1's field and last arena | the owner's look; a hand on a pad in a real fight |
+| `world.changeSoft` 0 | flowers, frost, puddles and chalk in Venice and Lanternside, for seconds | `world.showMoves` (0, lane/open-fire): magic is not cast there without it. On a phone (value 2): a row with a free draw |
+| `world.changeShared` 0 | the party stands on the same changed ground on the Coast (and in the city) | a party server built from this branch and started with `NETD_GROUND_ON=1`: the owner's to do. Nothing was deployed |
+
+**The story.** Earth raises a wall, a ramp when running, a pillar in the air, for 20 s; the other spells leave their mark. Only on the two wide floors, never
+while a chapter runs (a chapter starts on clean ground), never on a spawn, a gate, a challenge's circle or a cover. No craters: the arena is the old court.
+HEAVY stays the heavy strike. Nothing lent, nothing saved.
+
+**Foes and stone, on the real host**
+| | before (nothing bent) | now |
+|---|---|---|
+| a foe with a wall between you | held at it for good (12 s run) | in reach within 5 s (swarm, skitter, brute) |
+| shut in by four walls | would be safe | the stone cracks after 2 s of pressing; at you within 8 s |
+| on a pillar | out of reach | they bring it down |
+| 80 s of scripted fights | took 220, gave 1,460 | hiding behind walls: took 180, gave 1,260 |
+
+No swing goes through a wall, theirs or yours, and what a foe throws breaks on it.
+
+**The shared ground.** Three pages on netd's own party rules (loopback, no socket): the same ground to 2 mm within a quarter of a second, whatever each
+page's clock; when there are too many changes every page drops the same ones; a late friend is told what is there. Party only, blocks kept, nothing
+recorded, every change checked again on arrival. What you break and the colour you bring back stay your own.
+
+**Files of other lanes touched (small, and answering as before with the switches at 0):** `contracts.ts` and `hostWorld.ts` (`walled`, `indoors`, both optional),
+`monsters/brain.ts` and `combat/index.ts` (three lines: no swing through stone), `storyMap.ts`, `showMoves.ts`, `cityRooms.ts`, `AdventureMode.ts`,
+`party/social/client.ts` (one frame name), `server/netd/src/{party,partyRules,partyServer}.ts` and two new files there.
+
+**Not done or not checked**
+- (The partner, the wide spells, the soft marks' pictures and two pages of one party: done later the same day, above.)
+- Seen in a browser: the story, phone size and computer size, on a machine without a graphics card. Nothing timed on a real phone.
+- (netd's own suite: run later the same day, above.)
+- `assumption:` the numbers in `OPEN`, `WAY`, `AT_FOE` and `STREET`, and the marks' colours, are first cuts nobody has played.
+
+Film: `npx tsx scripts/probes/world-change/story-film.mts <new folder> --size=phone|desk`.
+
+## 2026-12-29: `world.restore` is finished behind its switch, and OFF (ready to merge)
+
+The owner decides the player switch-ons in one review (asked for on 2026-12-29). To switch it on: `WORLD_RESTORE` in `zoneGrey.ts`, `def` in its knob row
+and the FEEL-PANEL line, 0 > 1. Nothing else depends on it, and no budget number changes.
+
+**What a player gets, switched on.** Three places on the Coast have lost their colour: the southern dunes, Reef Rock and Gull Key. The land, the palms
+and the rocks are grey, and no brush grows. The first time you walk in, a note says "The colour is gone here. Try Bloom." One light spell and the colour
+runs out from where it lands over three seconds; palms and rocks take their colour as it passes, bushes spring up, flowers open. "Colour is back: 1 of 3."
+It stays for good. Films: sheets 6 (computer) and 7 (phone).
+
+**New since the first version**
+- Palms and rocks go grey too (before, only the land did). No draw added.
+- A bush the grey has taken cannot burn or stop a spell.
+- The note that says what helps.
+- The painting: only the grey is worked out again, not the land's own colours. In a test run without a graphics card, 95 of 100 frames under 2 ms and the
+  worst 9 ms. Not timed on a phone.
+
+**Repairs that players get now, because `world.change` is on (all of them picture or aim, no land moved)**
+| Fault | before | now |
+|---|---|---|
+| A spell thrown from a hilltop flew off level and did nothing | Reef Rock: always | meets the ground up or down hill |
+| Where two near 64 m pieces meet, the ground was drawn below the feet | up to 1.11 m (Reef Rock) | the true ground; no crack (tested on a walk there and back) |
+| Flowers or scorch changed the shape of a steep hill | up to 1.5 m | a mark is colour only |
+
+**Tested:** `zoneRestore.test.ts` mounts it as the game does: a light spell in each hollow, every ground colour back to the last vertex, the save told once,
+still there after a reload, and with the switch off nothing is painted. The random players are now sixty, a third of them with grey land about: none shut in.
+
+**Not mine, for whoever owns it**
+- Reef Rock's top has creases up to 1.5 m deep that the 2 m picture smooths over, so feet sink to the waist near the summit (2.5% of the island; Gull Key
+  0.5 m). `coastGround.test.ts` records the pinch as "a finding, not a fix". Fading the shore's wobble out inland cures it (1.51 > 0.26 m) but makes the
+  `palmkey-reefrock` walking line step 0.51 m at (-119, 67), over its 0.45: the line's points would need to move with it. I tried it and took it back.
+- On an upright phone the hint "JUMP twice to fly" lies over the Quests button.
+
 ## Switched on: `world.change` 0 > 1 and `world.breaks` 0 > 1 (owner's approval, 2026-12-28)
 
 `world.restore` stays 0: it was not in the approval. GitHub was green on `52cb5634a`, the last code before this. With both on, the full suites ran

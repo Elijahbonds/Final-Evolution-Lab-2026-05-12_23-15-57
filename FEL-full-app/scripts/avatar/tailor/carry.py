@@ -56,9 +56,9 @@ if __name__ == '__main__':
         for i in (0, 1):
             for k in nets_: off_the_skin(r, nets_[k][i], *((.0028, .009) if i == 0 else (.0055, .020)))
             room_for_arms(r, nets_[top][i])
-            lie_over(r, nets_['shorts'][i], [nets_[top][i]])
+            nets_['shorts'][i].pop('tuck', None); lie_over(r, nets_['shorts'][i], [nets_[top][i]]); tuck(nets_['shorts'][i], [nets_[top][i]])
         for k, node, slot, item in kinds:
             for i, tier in enumerate(('', '.mobile')):
                 m = nets_[k][i]; base_net = G[sex, k][1][0 if i == 0 else 2]; uv, pic, sh = dressed(d, G[sex, k][0], k, base_net, 768 if i == 1 and k not in LEGS else 1024, w, {q: f'{P_}/{who}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{P_}/{who}-{q}.png')} if k not in LEGS else {}, i == 1); inner_last(m)
-                sets[tier].append(dict(name=node, target=node, slot=slot, items=[item], P=m['P'], N=m['N'], W=m['W'], uv=uv, uv2=None, F=m['F'], base=pic, note=dict(side=round(sh.side, 4), tris=len(m['F']), inner=m['inner'], cloth=k, **({'share': [f"/models/kits/sets/fel-kit-{sex}.tailored.glb", ITEMS[k][0]]} if i == 0 else {}))))
+                sets[tier].append(dict(name=node, target=node, slot=slot, items=[item], P=m['P'], N=m['N'], W=m['W'], uv=uv, uv2=None, F=m['F'], base=pic, note=dict(side=round(sh.side, 4), tris=len(m['F']), inner=m['inner'], cloth=k, **({'armsOut': True} if k in SPORTS else {}), **({'tuck': m['tuck']} if 'tuck' in m else {}), **({'share': [f"/models/kits/sets/fel-kit-{sex}.tailored.glb", ITEMS[k][0]]} if i == 0 else {}))))
         print(who, sex, top, [write_set(f'{out}/{who}.tailored{t}.glb', f, s) // 1024 for t, s in sets.items()], 'kB', round(time.time() - t0), 's', flush=True)

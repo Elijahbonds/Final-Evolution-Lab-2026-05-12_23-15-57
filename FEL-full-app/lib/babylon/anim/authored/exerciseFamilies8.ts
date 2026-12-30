@@ -6,11 +6,12 @@
 // floor and the closed seam exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import {
-  ANKLE, ELBOWS_BACK, ELBOWS_OUT, HANG, HANG_POLES, SEATED, SEAT_Y, STAND, STANCE, UPPER, both, bothDir, lie, loop, rep, repOf, seat,
+  ANKLE, ELBOWS_BACK, ELBOWS_OUT, HANG, HANG_POLES, SEATED, SEAT_Y, STAND, STANCE, UPPER, both, bothDir, lie, loop, mix, rep, repOf, seat,
   type Deg3, type ExKey, type Pair, type RepPair, type V3,
 } from './exerciseKit';
 import { alternating, kneel, oneArm } from './exerciseMore';
 import { run, at, other, sx } from './exerciseBody';
+import { carry } from './exerciseAthletic';
 import { LIE_BACK, POSITIONS, QUAD_HANDS, QUAD_POSE } from './exerciseFloor';
 import { PAD_ELBOW, padElbowRep } from './exerciseProps';
 
@@ -147,13 +148,13 @@ const handTurn = (palm: number): Record<string, Deg3> => ({ LeftHand: [0, 75 * p
  *  the top and lower that way, turning back palms in at the bottom. */
 const zottman: Builder = (scene, sk) => {
   const C = UPPER.curl;
-  const p = (top: boolean, palm: number): Pose => ({ ...(top ? C.b : C.a), bones: { ...STAND, ...handTurn(palm) } });
+  const p = (top: boolean, palm: number): Pose => ({ ...(top ? { ...C.b, hands: both(0.22, 1.29, 0.25) } : { ...C.a, hands: both(0.29, 0.875, 0.14) }), bones: { ...STAND, ...handTurn(palm) } });
   return loop(scene, sk, 'ex_zottman', 4.0, [at(p(false, 0), 0, true), at(p(true, 1), 0.9, true), at(p(true, 1), 1.2, true), at(p(true, -1), 1.6, true), at(p(false, -1), 2.9, true), at(p(false, 0), 3.4, true)]);
 };
 /** ex_cross_hammer — palms in, the right dumbbell curls up across the body toward the left shoulder and lowers the same
  *  way; then the left. */
 const crossHammer: Builder = (scene, sk) => alternating(scene, sk, 'ex_cross_hammer', {
-  a: UPPER.curl.a, b: { ...UPPER.curl.b, hands: both(-0.04, 1.32, 0.24), poles: bothDir(0.7, -0.6, -0.3) }, t: [0.9, 0.3, 1.0, 0.3],
+  a: { ...UPPER.curl.a, hands: both(0.34, 0.86, 0.14) }, b: { ...UPPER.curl.b, hands: both(-0.04, 1.32, 0.24), poles: bothDir(0.7, -0.6, -0.3) }, t: [0.9, 0.3, 1.0, 0.3],
 });
 /** ex_drag_curl — the bar curls up dragged against the front of the body, the elbows travelling back behind it, the
  *  shoulders down. */
@@ -179,7 +180,7 @@ const lyingCableCurl: Builder = (scene, sk) => {
 /** ex_lying_db_curl — lying face up on a flat bench, the arms hanging straight down beside it, palms in: the dumbbells
  *  curl up as the palms turn up, the upper arms still. */
 const lyingDbCurl: Builder = (scene, sk) => rep(scene, sk, 'ex_lying_db_curl',
-  lie({ bones: handTurn(0), hands: both(0.34, 0.14, -0.40), poles: bothDir(0.3, -0.2, 1) }),
+  lie({ bones: handTurn(0), hands: both(0.38, 0.19, -0.40), poles: bothDir(1, -0.2, 0.6) }),
   lie({ bones: handTurn(1), hands: both(0.32, 0.46, -0.34), poles: bothDir(0.3, -1, 0.3) }), 1.0, 0.3, 1.1, 0.3);
 
 // ── flyes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -226,7 +227,7 @@ const svendPress: Builder = (scene, sk) => rep(scene, sk, 'ex_svend_press',
 const raisePullover: Builder = (scene, sk) => {
   const zs = -0.44, ys = 0.50, R = 0.58;
   const p = (deg: number): Pose => { const a = (deg * Math.PI) / 180; return lie({ hands: both(0.16, ys + R * Math.sin(a), zs + R * Math.cos(a)), poles: bothDir(0.6, deg < 90 ? -0.6 : 0.6, 0) }); };
-  return run(scene, sk, 'ex_raise_pullover', 5.2, [at(p(8), 0, true), at(p(55), 0.6), at(p(100), 1.2), at(p(140), 1.7), at(p(172), 2.2, true), at(p(172), 2.5, true), at(p(140), 3.0), at(p(100), 3.5), at(p(55), 4.1), at(p(8), 4.7, true)]);
+  return run(scene, sk, 'ex_raise_pullover', 5.2, [at(p(16), 0, true), at(p(55), 0.6), at(p(100), 1.2), at(p(140), 1.7), at(p(172), 2.2, true), at(p(172), 2.5, true), at(p(140), 3.0), at(p(100), 3.5), at(p(55), 4.1), at(p(16), 4.7, true)]);
 };
 
 // ── triceps ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -270,11 +271,12 @@ const heelKickJump: Builder = (scene, sk) => {
   const off: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, feet: both(0.13, ANKLE + 0.14, 0.06), kneePoles: bothDir(0.1, 0, 1), hands: both(0.20, 2.15, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 };
   const kick: Pose = { bones: { Hips: [2, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-8, 0, 4], RightUpLeg: [-8, 0, -4], LeftLeg: [124, 0, 0], RightLeg: [124, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, hands: both(0.24, 1.70, 0.22), poles: bothDir(0.6, -0.2, -0.6), hipsY: 0.30 };
   const unfold: Pose = { bones: { Hips: [4, 0, 0], Spine: [2, 0, 0], LeftUpLeg: [-14, 0, 2], RightUpLeg: [-14, 0, -2], LeftLeg: [44, 0, 0], RightLeg: [44, 0, 0], LeftFoot: [4, 0, 0], RightFoot: [4, 0, 0] }, hands: both(0.24, 1.40, 0.24), poles: bothDir(0.5, -0.4, -0.6), hipsY: 0.28 };
-  const touch: Pose = { bones: { Hips: [8, 0, 0], Spine: [4, 0, 0], LeftFoot: [-4, 0, 0], RightFoot: [-4, 0, 0] }, feet: both(0.13, ANKLE + 0.03, 0.08), kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.90, 0.30), poles: HANG_POLES, hipsY: 0.0 };
+  const touch: Pose = { bones: { Hips: [8, 0, 0], Spine: [4, 0, 0], LeftFoot: [-4, 0, 0], RightFoot: [-4, 0, 0] }, feet: both(0.13, ANKLE + 0.05, 0.08), kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.90, 0.30), poles: HANG_POLES, hipsY: 0.0 };
   const land: Pose = { ...dip, bones: { ...dip.bones, Hips: [20, 0, 0], Spine: [10, 0, 0] }, hands: both(0.26, 0.70, 0.34), poles: HANG_POLES, hipsY: -0.22 };
   // (half way down the dip the shins tilt before the ankles have flexed: a key there keeps the toes up off the floor)
   const sink: Pose = { ...dip, bones: { Hips: [12, 0, 0], Spine: [6, 0, 0], Neck: [-7, 0, 0], LeftFoot: [-18, 0, 0], RightFoot: [-18, 0, 0] }, hands: both(0.26, 0.74, -0.10), hipsY: -0.13 };
-  return loop(scene, sk, 'ex_heel_kick_jump', 2.3, [at(stand, 0, true), at(sink, 0.22), at(dip, 0.45, true), at(off, 0.66), at(kick, 0.88, true), at(unfold, 1.06), at(touch, 1.2), at(land, 1.42, true), at(stand, 1.9)]);
+  const heels: Pose = { ...mix(dip, off, 0.55), bones: { ...mix(dip, off, 0.55).bones, LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.13, ANKLE + 0.045, 0.085), hands: both(0.30, 1.30, 0.42) };   // (up over the toes first: they slid as they left)
+  return loop(scene, sk, 'ex_heel_kick_jump', 2.3, [at(stand, 0, true), at(sink, 0.22), at(dip, 0.45, true), at(heels, 0.585), at(off, 0.68), at(kick, 0.88, true), at(unfold, 1.06), at(touch, 1.2), at(land, 1.42, true), at(stand, 1.9)]);
 };
 /** ex_sled_push — leaning into the sled's handles at about 45°, the arms long: short, hard alternating drives of the knees,
  *  each foot striking down and back under the hips (in place). */
@@ -285,15 +287,12 @@ const sledPush: Builder = (scene, sk) => {
   const toeOff = (s: 'Left' | 'Right'): Pose => { const o = other(s); return { ...base, bones: { ...base.bones, [`${s}UpLeg`]: [-18, 0, 0], [`${s}Leg`]: [76, 0, 0], [`${s}Foot`]: [30, 0, 0] } as Record<string, Deg3>, feet: { [o]: base.feet![o] } as Pair, kneePoles: { [o]: [sx(o, 0), 0, 1] } as Pair }; };
   return run(scene, sk, 'ex_sled_push', 1.6, [at(base, 0), at(toeOff('Left'), 0.12), at(drive('Left'), 0.3), at(base, 0.8), at(toeOff('Right'), 0.92), at(drive('Right'), 1.1)]);
 };
-/** ex_sled_drag_back — facing the sled, leaning back, the rope or handles in the hands, arms long and low in front: short
- *  quick steps backward, each foot reaching back and pushing through (in place). `overhead`: the hands held up straight
- *  over the head (the overhead backward walk), tall. */
+/** ex_sled_drag_back — facing the sled, leaning back, the rope or handles in the hands, arms long and low in front: four short steps backward, each foot
+ *  reaching back, and four forward again (the sled is not drawn). `overhead`: the hands held up straight over the head (the overhead backward walk), tall.
+ *  CLIP-FIX (2026-12-29): it was a walk on the spot, the feet sliding 17 to 30 cm a step; it shares the loaded carry's steps now (exerciseAthletic.ts). */
 const sledDragBack = (name: string, overhead: boolean): Builder => (scene, sk) => {
   const arms: Pose = overhead ? { rel: { Left: [0.04, 0.60, 0.04], Right: [-0.04, 0.60, 0.04] }, poles: bothDir(1, 0.1, -0.1) } : { hands: both(0.16, 0.92, 0.52), poles: bothDir(0.3, -0.6, -0.6) };
-  const lean = overhead ? -4 : -12;
-  const stand = (fwd: 'Left' | 'Right'): Pose => { const b = other(fwd); return { ...arms, bones: { Hips: [lean, 0, 0], Spine: [0, 0, 0], Neck: [6, 0, 0], [`${b}Foot`]: [12, 0, 0] } as Record<string, Deg3>, feet: { [fwd]: [sx(fwd, 0.12), ANKLE, 0.16], [b]: [sx(b, 0.12), ANKLE + 0.06, -0.20] } as Pair, kneePoles: bothDir(0.05, 0, 1), hipsY: -0.08, hipsZ: 0.02 }; };
-  const pass = (moving: 'Left' | 'Right'): Pose => { const o = other(moving); return { ...arms, bones: { Hips: [lean, 0, 0], Spine: [0, 0, 0], Neck: [6, 0, 0], [`${moving}UpLeg`]: [-22, 0, 0], [`${moving}Leg`]: [58, 0, 0], [`${moving}Foot`]: [-4, 0, 0] } as Record<string, Deg3>, feet: { [o]: [sx(o, 0.12), ANKLE, -0.02] } as Pair, kneePoles: { [o]: [sx(o, 0.05), 0, 1] } as Pair, hipsY: -0.04, hipsZ: 0.0 }; };
-  return run(scene, sk, name, 1.4, [at(stand('Left'), 0), at(pass('Left'), 0.35), at(stand('Right'), 0.7), at(pass('Right'), 1.05)]);
+  return carry(scene, sk, name, { ...arms, bones: { Hips: [overhead ? -4 : -12, 0, 0], Neck: [6, 0, 0] } }, { back: true, low: 0.06 });
 };
 
 // ── upper-body stretches ──────────────────────────────────────────────────────────────────────────────────────────
@@ -334,7 +333,7 @@ const chairChestStretch: Builder = (scene, sk) => {
 const dancerStretch: Builder = (scene, sk) => {
   const base: Pose = {
     bones: { Hips: [-6, 0, 0], Spine: [0, 0, 0], Neck: [0, 0, 0], LeftUpLeg: [-86, 0, 0], LeftLeg: [4, 0, 0], LeftFoot: [20, 0, 0] },
-    feet: { Right: [-0.10, ANKLE, 0.40] }, kneePoles: { Right: [0.1, 1, 0.4] }, hands: { Left: [0.04, 0.40, 0.30], Right: [0.20, 0.05, -0.22] }, poles: { Left: [-0.4, -0.6, 0.6], Right: [0.4, 0, -1] }, hipsY: -0.80,
+    feet: { Right: [-0.10, ANKLE, 0.40] }, kneePoles: { Right: [0.1, 1, 0.4] }, hands: { Left: [0.04, 0.40, 0.30], Right: [0.26, 0.05, -0.15] }, poles: { Left: [-0.4, -0.6, 0.6], Right: [0.4, 0, -1] }, hipsY: -0.80,
   };
   const turned: Pose = { ...base, bones: { ...base.bones, Spine: [0, -14, 0], Spine1: [0, -12, 0], Neck: [0, -24, 0] } };
   return run(scene, sk, 'ex_dancer_stretch', 6.0, [at(base, 0, true), at(base, 0.6, true), at(turned, 2.0, true), at(turned, 4.8, true)], true);

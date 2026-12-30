@@ -1,14 +1,16 @@
 // stylizedShading — Quality Phase 2 item #11 (lane/fel-quality-phase2-shading):
 // Option B stylized character shading behind ui.stylizedShading (default 0 = today's shading, byte-identical).
-// Rides the existing PBR materials on builder and coach bodies (+0 meshes, +0 materials, +0 draws, never touches surfaceAlbedo):
+// Rides the existing PBR materials on builder bodies (+0 meshes, +0 materials, +0 draws, never touches surfaceAlbedo):
 //   - Skin: smooth soft shadow shapes (wide 3-step smoothstep diffuse ramp + warm subsurface shadow-edge lift), soft matte skin roughness, subtle rim separation.
 //   - Hair: soft specular highlight sheen and gentle rim separation so dark hair reads cleanly without turning flat black.
 //   - Fabric: matte cloth response (no plastic shine on clothes, clearcoat off, high roughness floor, soft diffuse roll-off, subtle background-separation rim).
 // Adapts rim tint to scene lighting (warm golden-hour rim vs clean neutral-cool gym rim).
-import { Color3, MaterialPluginBase, ShaderLanguage, Vector3 } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, PBRMaterial, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
-import { isBuilderBodyUrl, isCoachBodyUrl } from './heightSilhouetteSwitch';
+import { isBuilderBodyUrl } from './heightSilhouetteSwitch';
 import { stylizedShadingOn } from './stylizedShadingSwitch';
+import { phoneLightOn } from './phoneLight';
+import { looksLocked } from './cleanRiggingSwitch';
 
 export type ShadingSurfaceKind = 'skin' | 'hair' | 'fabric' | 'other';
 export type ShadingLightingMood = 'golden' | 'gym';
@@ -24,24 +26,38 @@ export interface SurfaceShadingProfile {
   readonly hairHighlight: number;
   readonly rimStrength: number;
   readonly rimPower: number;
+  /** The rim is an amount of light, and the same amount shows far more on a deep skin than on a light one. Over this share of a surface's own brightness (0 = never) it is
+   *  held back: a middle skin (the Closet's #C68642) and everything lighter keep the whole rim, #4A2C17 about a tenth of it. assumption: 3.5. */
+  readonly rimOwn: number;
   readonly rimMask: readonly [number, number];
   readonly rimFadeNear: number;
   readonly rimFadeFar: number;
+  /** The whole soft ramp's brightness. The ramp is lighter than plain light, so without this it changed the colour a player picked. */
+  readonly level: number;
 }
+
+export const RIM_OWN = 3.5;
+/** Pure: how much of the rim a surface of this brightness (linear, 0..1) gets. Mirrors GLSL/WGSL. */
+export const rimShare = (luminance: number, own = RIM_OWN): number => (own > 0 ? Math.min(1, Math.max(0, luminance) * own) : 1);
 
 export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'other'>, SurfaceShadingProfile> = {
   skin: {
     tones: [0.66, 0.88, 1.0],
     steps: [0.28, 0.62],
     softness: 0.22,
-    rampStrength: 0.78,
-    warmShadowLift: 0.085,
+    // lane/art-on: 0.78 -> 0.55, part plain light, part the soft ramp
+    rampStrength: 0.55,
+    warmShadowLift: 0.015,   // lane/art-on: 0.085 -> 0.04 -> 0.015: of the 2.3 to 3.1 % a light or middle skin still gained at sunset, 1.5 to 2.6 were this (art-on/tones.py; limit 2)
     hairHighlight: 0.0,
     rimStrength: 0.2,
     rimPower: 3.1,
+    rimOwn: RIM_OWN,
     rimMask: [-0.35, 0.18],
     rimFadeNear: 6,
     rimFadeFar: 22,
+    // lane/art-on (2026-12-28), the coordinator: the shading may change the shape of the light, never the tone picked. One frozen frame of the 1v1, the
+    // shading off and on: a middle skin was 15 % lighter and turned 3 degrees, hair 30 %, cloth 12 % (scripts/probes/art-on/tone.py)
+    level: 0.55,
   },
   hair: {
     tones: [0.58, 0.84, 1.0],
@@ -49,12 +65,14 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     softness: 0.2,
     rampStrength: 0.65,
     warmShadowLift: 0.0,
-    hairHighlight: 0.24,
-    rimStrength: 0.24,
+    hairHighlight: 0.0,     // lane/art-on: 0.24 -> 0, light added to black hair turned it grey
+    rimStrength: 0.05,     // lane/art-on: 0.24 -> 0.05, the same
     rimPower: 2.6,
+    rimOwn: RIM_OWN,
     rimMask: [-0.4, 0.2],
     rimFadeNear: 6,
     rimFadeFar: 22,
+    level: 0.6,
   },
   fabric: {
     tones: [0.64, 0.87, 1.0],
@@ -65,9 +83,11 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     hairHighlight: 0.0,
     rimStrength: 0.075,
     rimPower: 4.6,
+    rimOwn: RIM_OWN,
     rimMask: [-0.45, 0.05],
     rimFadeNear: 6,
     rimFadeFar: 22,
+    level: 0.6,
   },
 };
 
@@ -123,18 +143,20 @@ export function detectLightingMood(diffuse?: { r: number; g: number; b: number }
   return diffuse.r - diffuse.b >= 0.08 ? 'golden' : 'gym';
 }
 
+// lane/art-on (2026-12-26): the warm lift and the hair highlight take the surface's OWN colour. They were fixed amounts of light, so the deeper a skin or
+// the blacker the hair, the more they paled it: a black cut came out streaked white. A medium brown skin gets the same lift as before, less grey.
 export const STYLIZED_SHADING_PLUGIN_NAME = 'FELStylizedShading';
 
 export class FelStylizedShadingPlugin extends MaterialPluginBase {
-  readonly surface: Exclude<ShadingSurfaceKind, 'other'>;
-  readonly profile: SurfaceShadingProfile;
+  surface: Exclude<ShadingSurfaceKind, 'other'>;
+  profile: SurfaceShadingProfile;
   /** Direction TOWARD the scene's key light (world space). */
   keyToward = new Vector3(0.45, 0.78, 0.42);
   rimColor = Color3.FromHexString(STYLIZED_RIM_COLORS.golden);
   private _enabled = false;
 
-  constructor(material: Material, surface: Exclude<ShadingSurfaceKind, 'other'>) {
-    super(material, STYLIZED_SHADING_PLUGIN_NAME, 285, { FEL_STYLIZED_SHADING: false });
+  constructor(material: Material, surface: Exclude<ShadingSurfaceKind, 'other'> = 'skin') {
+    super(material, STYLIZED_SHADING_PLUGIN_NAME, 285, { FEL_STYLIZED_SHADING: false, FEL_STYLE_HIGHLIGHT: false });
     this.surface = surface;
     this.profile = STYLIZED_SHADING_PROFILES[surface];
   }
@@ -147,8 +169,17 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
     this._enable(value);
   }
 
+  /** A copied material (the player's look is put on copies, after the spawn: characterPipeline.ts) is shaded as its source is: the same surface,
+   *  the same key light (one vector, so whoever aims the source aims the copy) and the same rim. */
+  copyTo(to: MaterialPluginBase): void {
+    super.copyTo(to);
+    const t = to as FelStylizedShadingPlugin;
+    t.surface = this.surface; t.profile = this.profile; t.keyToward = this.keyToward; t.rimColor = this.rimColor; t.isEnabled = this._enabled;
+  }
+
   prepareDefines(defines: Record<string, unknown>): void {
     defines.FEL_STYLIZED_SHADING = this._enabled;
+    defines.FEL_STYLE_HIGHLIGHT = this._enabled && this.profile.hairHighlight > 0;   // 0 on every surface since the tones were set: a power a pixel for nothing
   }
 
   getClassName(): string { return 'FelStylizedShadingPlugin'; }
@@ -184,9 +215,9 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
     const P = this.profile;
     uniformBuffer.updateFloat3('felStyleKey', this.keyToward.x, this.keyToward.y, this.keyToward.z);
     uniformBuffer.updateColor3('felStyleRim', this.rimColor);
-    uniformBuffer.updateFloat4('felStyleTones', P.tones[0], P.tones[1], P.tones[2], P.rampStrength);
+    uniformBuffer.updateFloat4('felStyleTones', P.tones[0] * P.level, P.tones[1] * P.level, P.tones[2] * P.level, P.rampStrength);
     uniformBuffer.updateFloat4('felStyleSteps', P.steps[0], P.steps[1], P.softness, P.warmShadowLift);
-    uniformBuffer.updateFloat4('felStyleRimCfg', P.rimStrength, P.rimPower, P.hairHighlight, 0);
+    uniformBuffer.updateFloat4('felStyleRimCfg', P.rimStrength, P.rimPower, P.hairHighlight, P.rimOwn);
     uniformBuffer.updateFloat4('felStyleMask', P.rimMask[0], P.rimMask[1], P.rimFadeNear, P.rimFadeFar);
   }
 
@@ -205,16 +236,19 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
               + (uniforms.felStyleTones.z - uniforms.felStyleTones.y) * smoothstep(uniforms.felStyleSteps.y - uniforms.felStyleSteps.z, uniforms.felStyleSteps.y + uniforms.felStyleSteps.z, felSW);
             finalDiffuse = finalDiffuse * mix(1.0, felSTone / max(felSW, 0.36), uniforms.felStyleTones.w);
             var felWarmBand: f32 = smoothstep(0.18, 0.48, felSW) * (1.0 - smoothstep(0.48, 0.78, felSW));
-            finalDiffuse = finalDiffuse + vec3f(0.95, 0.42, 0.24) * (uniforms.felStyleSteps.w * felWarmBand);
+            finalDiffuse = finalDiffuse + surfaceAlbedo.rgb * vec3f(1.7, 1.5, 1.3) * (uniforms.felStyleSteps.w * felWarmBand);
+            #ifdef FEL_STYLE_HIGHLIGHT
             var felHalf: vec3f = normalize(normalize(uniforms.felStyleKey) + viewDirectionW);
             var felHSpec: f32 = pow(clamp(dot(felSN, felHalf), 0.0, 1.0), 18.0) * smoothstep(0.0, 0.35, felSKeyDot);
-            finalDiffuse = finalDiffuse + uniforms.felStyleRim * (uniforms.felStyleRimCfg.z * felHSpec);
+            finalDiffuse = finalDiffuse + uniforms.felStyleRim * (surfaceAlbedo.rgb * 2.0 + 0.05) * (uniforms.felStyleRimCfg.z * felHSpec);
+            #endif
             var felSNV: f32 = clamp(dot(felSN, viewDirectionW), 0.0, 1.0);
             var felSDist: f32 = length(scene.vEyePosition.xyz - fragmentInputs.vPositionW);
             var felSRim: f32 = uniforms.felStyleRimCfg.x * pow(1.0 - felSNV, uniforms.felStyleRimCfg.y)
               * (1.0 - smoothstep(uniforms.felStyleMask.x, uniforms.felStyleMask.y, felSKeyDot))
               * (1.0 - smoothstep(uniforms.felStyleMask.z, uniforms.felStyleMask.w, felSDist));
-            finalDiffuse = finalDiffuse + uniforms.felStyleRim * felSRim;
+            let felSOwn: f32 = select(1.0, min(1.0, dot(surfaceAlbedo.rgb, vec3f(0.2126, 0.7152, 0.0722)) * uniforms.felStyleRimCfg.w), uniforms.felStyleRimCfg.w > 0.0);
+            finalDiffuse = finalDiffuse + uniforms.felStyleRim * (felSRim * felSOwn);
           #endif
         `,
       };
@@ -231,21 +265,26 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
             + (felStyleTones.z - felStyleTones.y) * smoothstep(felStyleSteps.y - felStyleSteps.z, felStyleSteps.y + felStyleSteps.z, felSW);
           finalDiffuse *= mix(1.0, felSTone / max(felSW, 0.36), felStyleTones.w);
           float felWarmBand = smoothstep(0.18, 0.48, felSW) * (1.0 - smoothstep(0.48, 0.78, felSW));
-          finalDiffuse += vec3(0.95, 0.42, 0.24) * (felStyleSteps.w * felWarmBand);
+          finalDiffuse += surfaceAlbedo.rgb * vec3(1.7, 1.5, 1.3) * (felStyleSteps.w * felWarmBand);
+          #ifdef FEL_STYLE_HIGHLIGHT
           vec3 felHalf = normalize(normalize(felStyleKey) + viewDirectionW);
           float felHSpec = pow(clamp(dot(felSN, felHalf), 0.0, 1.0), 18.0) * smoothstep(0.0, 0.35, felSKeyDot);
-          finalDiffuse += felStyleRim * (felStyleRimCfg.z * felHSpec);
+          finalDiffuse += felStyleRim * (surfaceAlbedo.rgb * 2.0 + 0.05) * (felStyleRimCfg.z * felHSpec);
+          #endif
           float felSNV = clamp(dot(felSN, viewDirectionW), 0.0, 1.0);
           float felSDist = length(vEyePosition.xyz - vPositionW);
           float felSRim = felStyleRimCfg.x * pow(1.0 - felSNV, felStyleRimCfg.y)
             * (1.0 - smoothstep(felStyleMask.x, felStyleMask.y, felSKeyDot))
             * (1.0 - smoothstep(felStyleMask.z, felStyleMask.w, felSDist));
-          finalDiffuse += felStyleRim * felSRim;
+          float felSOwn = felStyleRimCfg.w > 0.0 ? min(1.0, dot(surfaceAlbedo.rgb, vec3(0.2126, 0.7152, 0.0722)) * felStyleRimCfg.w) : 1.0;
+          finalDiffuse += felStyleRim * (felSRim * felSOwn);
         #endif
       `,
     };
   }
 }
+
+RegisterClass('BABYLON.FelStylizedShadingPlugin', FelStylizedShadingPlugin);   // Material.clone builds plugins by this name: without it the player's own look was lost (lane/art-on)
 
 interface SavedPbrState {
   mat: PBRMaterial;
@@ -304,16 +343,21 @@ function applyPbrTuning(mat: PBRMaterial, surface: Exclude<ShadingSurfaceKind, '
 }
 
 /**
- * Mount Option B stylized shading on a spawned builder or coach body when ui.stylizedShading is on.
- * Returns null without touching any material when the switch is off or the body is not a builder/coach body.
+ * Mount Option B stylized shading on a spawned builder body when ui.stylizedShading is on.
+ * Returns null without touching any material when the switch is off or the body is not a builder body.
  */
 export function mountStylizedShading(
   scene: Scene,
   meshes: readonly AbstractMesh[],
   bodyUrl: string,
+  onPhone = phoneLightOn(),
 ): StylizedShadingHandle | null {
-  if (!stylizedShadingOn()) return null;
-  if (!isBuilderBodyUrl(bodyUrl) && !isCoachBodyUrl(bodyUrl)) return null;
+  if (!stylizedShadingOn() || looksLocked(scene)) return null;   // the Physics Arena and Karate Endless keep their look (the owner)
+  // Computers only (ui.phoneLight 0; phoneLight.ts): its script costs a phone next to nothing (3v3: 0.7 percent of a frame, between -0.9 and 3.0; swap-in/flip.sh), but its price for every pixel is paid on the graphics chip, which only a real phone can tell
+  if ((scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && !onPhone) return null;
+  // Never the coach (2026-12-29): he is a scan of a real man, his own colours and light are in the picture he wears. This one made his cheek 8 percent and his neck 15 percent
+  // lighter and drew a bright edge round his locs; a skin's tone is not ours to change
+  if (!isBuilderBodyUrl(bodyUrl)) return null;
 
   const key = findKeyLight(scene);
   const mood = detectLightingMood(key?.diffuse ?? null);
@@ -348,7 +392,7 @@ export function mountStylizedShading(
         sharedPbrState.set(mat, entry);
       }
 
-      entry.plugin.rimColor = rimColor.clone();
+      entry.plugin.rimColor.copyFrom(rimColor);
       if (key?.direction) entry.plugin.keyToward.set(-key.direction.x, -key.direction.y, -key.direction.z);
       entry.plugin.isEnabled = true;
       plugins.push(entry.plugin);

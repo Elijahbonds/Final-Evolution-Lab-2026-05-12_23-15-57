@@ -5,6 +5,7 @@
  */
 import { LIMITS, TURN_DX, TURN_DZ, cellKey, cloneBuild, edgeKey, floorCells, inPlot, insideAt, levelOf, type BuildDoc, type BuildItem, type BuildPart, type Level, type Turn } from './doc';
 import { PARTS, THINGS, isDoor, type PartKind } from './catalog';
+import { placeStairs, stairsProblem, storeys } from './upstairs';
 import { homeProblems, rimEdges, roofsFor, roomUsed, turnXZ, whyNot } from './plan';
 
 export type Edit =
@@ -20,6 +21,8 @@ export type Edit =
   | { do: 'roof'; kind?: 'gable' | 'hip' | 'flat'; col?: number }
   | { do: 'trim'; col: number }
   | { do: 'name'; name: [number, number] }
+  /** A second floor over the whole house, with stairs where they fit; or without it again, and all that stood there. */
+  | { do: 'storey'; on: boolean }
   | { do: 'all'; doc: BuildDoc };
 
 export type EditResult = { ok: true; doc: BuildDoc } | { ok: false; why: string };
@@ -91,6 +94,7 @@ function change(d: BuildDoc, e: Edit): EditResult {
       return { ok: true, doc: n };
     }
     case 'take': {
+      if (n.items.some((x) => x.id === e.id && x.k === 'stairs')) return no('The stairs are the only way up.');
       if (n.items.some((x) => x.id === e.id)) { n.items = n.items.filter((x) => x.id !== e.id && x.on !== e.id); return { ok: true, doc: n }; }
       const p = n.parts.find((x) => x.id === e.id);
       if (!p) return no('It is gone.');
@@ -109,6 +113,7 @@ function change(d: BuildDoc, e: Edit): EditResult {
       if (e.on === before.has(key)) return no(e.on ? 'There is floor already.' : 'There is no floor there.');
       if (e.on) {
         if (x === 0 || z === 0 || x === n.size[0] - 1 || z >= n.size[1] - 2) return no('Leave a little yard round the house.');
+        if (level > 0 && storeys(d) <= level && before.has(cellKey(x, level - 1, z)) && d.use === 'home') return no('Add the second floor first.');
         if (level > 0 && !before.has(cellKey(x, level - 1, z))) return no('A second floor needs a room under it.');
         if (before.size && level === 0 && ![0, 1, 2, 3].some((t) => before.has(cellKey(x + TURN_DX[t], 0, z + TURN_DZ[t])))) return no('Start next to the house.');
         const like = n.parts.find((p) => p.p === 'floor' && p.c[1] === level) ?? n.parts.find((p) => p.p === 'floor');
@@ -134,6 +139,7 @@ function change(d: BuildDoc, e: Edit): EditResult {
       if (!inPlot(n, x, z)) return no('That is over your fence.');
       const here = n.parts.find((p) => PARTS[p.p].edge && edgeKey(p.c, p.t) === key);
       if (def.group === 'wall') {
+        if (isDoor(e.p) && level > 0 && a !== b) return no('A door up here would open on the air.');
         if (!a && !b) return no('A wall stands on the edge of a floor.');
         const out = a !== b;
         if (out && 'open' in def && def.open) return no('That goes between two rooms.');
@@ -164,6 +170,25 @@ function change(d: BuildDoc, e: Edit): EditResult {
     case 'walls': for (const p of n.parts) if (PARTS[p.p].group === 'wall') { if (e.col !== undefined && !isDoor(p.p)) p.col = e.col; if (e.m !== undefined) p.m = e.m; } return { ok: true, doc: n };
     case 'floors': for (const p of n.parts) if (p.p === 'floor') { if (e.col !== undefined) p.col = e.col; if (e.m !== undefined) p.m = e.m; } return { ok: true, doc: n };
     case 'roof': for (const r of n.roofs) { if (e.kind) r.kind = e.kind; if (e.col !== undefined) r.col = e.col; } return { ok: true, doc: n };
+    case 'storey': {
+      if (!e.on) {
+        if (storeys(n) < 2) return no('There is no second floor.');
+        n.parts = n.parts.filter((p) => p.c[1] === 0); n.items = n.items.filter((i) => levelOf(i.at[1]) === 0 && i.k !== 'stairs'); n.roofs = roofsFor(n);
+        return { ok: true, doc: n };
+      }
+      if (storeys(n) > 1) return no('There is a second floor already.');
+      const ground = n.parts.filter((p) => p.p === 'floor'), rim = new Map(n.parts.filter((p) => PARTS[p.p].group === 'wall').map((p) => [edgeKey(p.c, p.t), p]));
+      if (!ground.length) return no('It has no floor yet.');
+      for (const p of ground) n.parts.push({ ...p, id: freshId(n, 'f'), c: [p.c[0], 1, p.c[2]] });
+      for (const r of rimEdges(n, 1)) {   // its windows stand over yours; over a door, a window
+        const u = rim.get(edgeKey([r.c[0], 0, r.c[2]], r.t)), k: PartKind = !u ? 'wall' : isDoor(u.p) ? 'wall_window' : u.p;
+        n.parts.push({ id: freshId(n, 'w'), p: k, c: r.c, t: r.t, ...(u && !isDoor(u.p) ? { m: u.m, col: u.col } : wallLike(n, r.c)) });
+      }
+      const s = placeStairs(n, 0, freshId(n, 'i'), (i) => whyNot(n, i) ?? stairsProblem({ ...n, items: [...n.items, i] }));
+      if (!s) return no('The stairs need a clear strip about 2 by 6 metres. Move something, then try again.');
+      n.items.push(s); n.roofs = roofsFor(n);
+      return { ok: true, doc: n };
+    }
     case 'trim': n.trim = e.col; return { ok: true, doc: n };
     case 'name': n.name = [...e.name]; return { ok: true, doc: n };
     case 'all': return { ok: true, doc: cloneBuild(e.doc) };
@@ -177,6 +202,8 @@ export function applyEdit(d: BuildDoc, e: Edit): EditResult {
   if (roomUsed(r.doc) > 1 && roomUsed(r.doc) > roomUsed(d)) return no(FULL);
   const had = new Set(homeProblems(d)), added = homeProblems(r.doc).find((p) => !had.has(p));
   if (added && !had.has('It has no floor yet.')) return no(added);
+  const st = stairsProblem(r.doc);   // you can always get upstairs, once you could
+  if (st && storeys(d) > 1 && !stairsProblem(d)) return no(st);
   return r;
 }
 

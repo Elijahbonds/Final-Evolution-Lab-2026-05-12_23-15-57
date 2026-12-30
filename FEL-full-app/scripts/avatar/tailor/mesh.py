@@ -35,13 +35,29 @@ def learn(d, g, even_pose=8, sweeps=120, rounds=6, keep=2e-4):
             gr = np.einsum('nbc,nc->nb', G, V) + (keep + hold) * (V - W0); u = np.where(use, V - gr / L[:, None], -9); s = -np.sort(-u, 1); c = (np.cumsum(s, 1) - 1) / np.arange(1, 23); k = (s > c).sum(1) - 1; Wn = np.maximum(u - c[np.arange(len(u)), k][:, None], 0); tn = (1 + math.sqrt(1 + 4 * t_ * t_)) / 2; V = Wn + (t_ - 1) / tn * (Wn - W); W, t_ = Wn, tn
         W = smooth(W, A, 5 if r < rounds - 1 else 3, .5); j4, w4 = top4(W); W4 = dense_w(j4, w4); W = W4 if r == rounds - 1 else W
         T = np.einsum('nb,mbij->nmij', W, M); R, t = T[..., :3, :3], T[..., :3, 3]; N = np.einsum('m,nmij,nmik->njk', wt, R, R); rhs = np.einsum('m,nmij,nmi->nj', wt, R, Y.transpose(1, 0, 2) - t); P = np.linalg.solve(N, rhs[..., None])[..., 0]
-    if sleeve.any() or g['kind'] == 'joggers':      # below the arm hole a sleeve turns with the arm inside it, exactly: the captured runs turn the arm in its socket by 60 degrees and more, and a sleeve that shares a little of that with the chest is cut through by the arm. A trouser leg likewise
+    if sleeve.any() or g['kind'] in LONG_LEGS:      # below the arm hole a sleeve turns with the arm inside it, exactly: the captured runs turn the arm in its socket by 60 degrees and more, and a sleeve that shares a little of that with the chest is cut through by the arm. A trouser leg likewise
         legs = not sleeve.any(); t = smoothstep(.80, .66, g['X'][:, 4]) if legs else smoothstep(.185, .240, np.abs(g['X'][:, 3])) * (sleeve > 0); Wa = np.zeros_like(W)
         for S_, k in (('Left', 1), ('Right', -1)):
             c = np.flatnonzero((g['X'][:, 3] * k > 0) & (t > 0)); b = np.flatnonzero(d.W[:, [B[S_ + q] for q in (('UpLeg', 'Leg') if legs else ('Arm', 'ForeArm'))]].sum(1) > .55); dd, j = cKDTree(b0[b]).query(Y[i0][c], k=12); q = np.exp(-(dd / (dd[:, :1] + .010)) ** 2); Wa[c] = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), d.W[b][j])
-        if g['kind'] in RIBBED: Wa = smooth(Wa, A, 10, .5); Wa /= np.maximum(Wa.sum(1, keepdims=True), 1e-9)      # a long sleeve and a leg bend over a hand's breadth, not in a crease
+        if g['kind'] in RIBBED or g['kind'] in ('gi', 'gipants'): Wa = smooth(Wa, A, 10, .5); Wa /= np.maximum(Wa.sum(1, keepdims=True), 1e-9)      # a long sleeve and a leg bend over a hand's breadth, not in a crease
         t = t[:, None]; W = dense_w(*top4(W * (1 - t) + Wa * t)); P = unskin(Y[i0], W, M[i0]) * (t > 0) + P * (t <= 0)
     e1 = err(); print(f"  weights: off the simulation, mean / p95 mm, {', '.join(f'{k} {a.mean() * 1000:.0f}/{np.quantile(a, .95) * 1000:.0f}>{b.mean() * 1000:.0f}/{np.quantile(b, .95) * 1000:.0f}' for k, a, b in zip(names, e0, e1))}", flush=True); g['Wl'] = W; g['Pl'] = P; g['sleeve'] = smooth(sleeve[:, None], A, 14, .5); return W
+
+def yoke(d, g, x=(.03, .10), y=(1.02, 1.20), soft=.3, gap=.007, room=.013, end=None, rounds=2):
+    """The shoulder, the arm pit and the sleeve, set with the arms OUT. Read off the hanging arm, a point under the arm is as near the ribs as the arm, and it went with the wrong one: fine for every hoops
+    pose, torn open by a bat, a golf club or a punch across the chest. Here the cloth starts from the taut surface it was cut over (there nothing touches), takes a share of the drape, stands clear of the
+    skin, and goes with the skin that then lies under it. Whole there, it is whole wherever the arm goes. (x, y: where it begins, metres of the kit male; soft: the drape's share; room: how much further off it stands under the arm; both by eye; end: where along the arm a wide sleeve is left as it was cut)"""
+    from sim import STAND
+    X = g['X']; A = adjacency(g['Fw'], g['n']); K = key_poses(); Mi = posed(d.b['rig'], K['idle']); k = smooth((smoothstep(*x, np.abs(X[:, 3])) * smoothstep(*y, X[:, 4]) * (1 if end is None else smoothstep(end[1], end[0], np.abs(X[:, 3]))))[:, None], A, 10, .5); side = np.sign(X[:, 3])
+    def own(W):      # each half goes with its own arm
+        W = W.copy(); [W.__setitem__(np.ix_(side * s < 0, [B[S_ + b] for b in ('Arm', 'ForeArm', 'Hand', 'Shoulder')]), 0) for S_, s in (('Left', 1), ('Right', -1))]; W[:, [B['LeftHand'], B['RightHand']]] = 0; return W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+    Wc = own(X[:, 6:28]); P0 = unskin(X[:, :3], Wc, posed(d.b['rig'], STAND)); Bp, Bf, Bw = subdivide(d.R, d.F, d.W); Bw = Bw / Bw.sum(1, keepdims=True); Bn = vnormals(Bp, Bf); tr = cKDTree(Bp); names = list(g['poses']); M = np.stack([posed(d.b['rig'], K[q]) for q in names]); Y = np.stack([smooth(g['poses'][q], A, 8, .5) for q in names]); wt = np.ones(len(names)); wt[names.index('idle')] = 3; W = dense_w(*top4(g['Wl'] * (1 - k) + Wc * k))
+    near = lambda P, n, r: (lambda dd, i: (lambda w: (w / w.sum(1, keepdims=True), i))(np.exp(-(dd / (dd[:, :1] + r)) ** 2)))(*tr.query(P, k=n))
+    for _ in range(rounds):
+        T = np.einsum('nb,mbij->nmij', W, M); R, t = T[..., :3, :3], T[..., :3, 3]; P = np.linalg.solve(np.einsum('m,nmij,nmik->njk', wt, R, R), np.einsum('m,nmij,nmi->nj', wt, R, Y.transpose(1, 0, 2) - t)[..., None])[..., 0]; dv = smooth(P - P0, A, 6, .5); P = P0 + dv * np.minimum(1, .045 / np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-9)) * soft
+        for _ in range(6): w, i = near(P, 8, .006); q = (w[..., None] * Bp[i]).sum(1); n = (w[..., None] * Bn[i]).sum(1); n /= np.linalg.norm(n, axis=1, keepdims=True); push = np.clip(gap + room * smoothstep(.35, -.25, n[:, 1]) * smoothstep(.10, .17, np.abs(q[:, 0])) - ((P - q) * n).sum(1), 0, .05); P = P + n * np.maximum(smooth(push[:, None], A, 3, .5)[:, 0], push * .7)[:, None]
+        P = smooth(P, A, 2, .5); w, i = near(P, 12, .012); W = dense_w(*top4(g['Wl'] * (1 - k) + smooth(own(np.einsum('nk,nkb->nb', w, Bw[i])), A, 4, .5) * k))
+    on = k > 1e-4; g['Wl'] = W; g['Pl'] = np.where(on, unskin(skin(P, W, Mi) * k + g['poses']['idle'] * (1 - k), W, Mi), g['Pl']); g['cap'] = on * 1.; print(f'  the shoulder set with the arms out: {int((k > .5).sum())} of {g["n"]} points', flush=True)
 
 # rows across a bound edge: (depth into the cloth where it is read, depth on the chart, height off the cloth), metres
 FINE = {'neck': [(.018, .018, 0), (.0172, .0172, .0011), (.009, .009, .0016), (.0014, .0014, .0012), (0, -.0006, -.0002), (.0014, -.0026, -.0018), (.012, -.0135, -.0016)],
@@ -53,6 +69,7 @@ PHONE = {'neck': [(.018, .018, 0), (.008, .008, .0016), (.0004, 0, .0006), (.009
          'cuff': [(.012, .012, 0), (.0003, 0, .0002), (.012, -.013, -.0015)], 'hem': [(.016, .016, 0), (.0003, 0, .0002), (.014, -.015, -.0015)], 'waist': [(.036, .036, 0), (.0004, 0, .0010), (.010, -.011, -.0016)]}
 def rows_of(kind, fine):
     R = FINE if fine else PHONE
+    if kind == 'gi': b = GI_BAND; return {**R, 'neck': [(b['neck'], b['neck'], 0), (b['neck'] - .001, b['neck'] - .001, .0016), (.023, .023, .0026), (.0014, .0014, .0020), (0, -.0006, -.0002), (.0014, -.0026, -.0022), (.014, -.0155, -.0020)] if fine else [(b['neck'], b['neck'], 0), (.020, .020, .0026), (.0004, 0, .0008), (.012, -.013, -.0020)]}
     if kind not in RIBBED: return R
     d = RIB; deep = [(d, d, 0), (d - .001, d - .001, .0010), (d * .5, d * .5, .0022), (.0014, .0014, .0014), (0, -.0006, -.0002), (.0014, -.0026, -.0020), (.014, -.0155, -.0018)] if fine else [(d, d, 0), (d * .45, d * .45, .0022), (.0004, 0, .0006), (.012, -.013, -.0018)]; return {**R, 'hem': deep, 'cuff': deep}
 class Line:
@@ -126,6 +143,7 @@ def wear(d, g, m, relax=2):
     get = lambda X: even(np.einsum('nk,nkd->nd', wt, X[at])); K = key_poses(); Mi = posed(d.b['rig'], K['idle'])
     raw = g['poses']['idle']; Q = smooth(raw, A, relax, .5); g['shape'] = raw
     if g['sleeve'].any(): shift = (skin(g['Pl'], g['Wl'], Mi) - Q) * np.clip((np.abs(g['X'][:, 3:4]) - .185) / (SLEEVE[g['kind']] - .185), 0, 1) * (g['sleeve'] > .3) * .5; shift = smooth(shift, A, 4, .5); Q = Q + shift; g['shape'] = raw + shift      # a sleeve's shape is the one that suits the arm hanging AND raised, taken up evenly from the shoulder to the cuff
+    if 'cap' in g: shift = smooth((skin(g['Pl'], g['Wl'], Mi) - Q) * g['cap'], A, 2, .5); Q = Q + shift; g['shape'] = g['shape'] + shift      # round the shoulder and under the arm the place that suits every pose, not the hanging arm's
     Q = fair(g, Q); N = vnormals(smooth(Q, A, 4, .5), g['Fw']); X = get(Q); Nn = get(N); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True); X = X + Nn * m['lift'][:, None]
     j, ww = top4(get(g['Wl'])); W = dense_w(j, ww); m.update(W=W, P=unskin(X, W, Mi), idle=X); shaded(d, m); m['sleeve'] = np.array([g['panels'][i].kind == 'sleeve' for i in m['Id']], float); m['P0'], m['N0'], m['shape'] = m['P'].copy(), m['N'].copy(), g['shape']; return m
 def fair(g, P, it=30):

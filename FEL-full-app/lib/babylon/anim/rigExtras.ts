@@ -9,6 +9,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
+import { sceneModeId } from '../scene/lookPolicy';
 import { isCastOneUrl } from '../core/castOne';
 import { isHeroOneUrl } from '../core/playerBody';
 import { bareBoneName, boneNode } from './boneLookup';
@@ -19,7 +20,10 @@ import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
 
 /** anim.rigExtras: 1 = a finished player loads the file with the extended skeleton and it is driven; 0 = the file and the skeleton of today. */
 export const RIG_EXTRAS = 0;
-export function readRigExtras(): number { const u = urlLook('anim.rigExtras'); return u !== null && Number.isFinite(u) ? u : feel('anim.rigExtras', RIG_EXTRAS); }
+/** Only where it was looked at and measured (owner, 2026-12-29: the Dunk Contest, Dunk Duel and Karate Endless stay as they are): the scene's own mode, not
+ *  the last one played, so a Closet opened after a match has the plain body. A scene with no mode has it off. */
+export const RIG_MODES: ReadonlySet<string> = new Set(['onevone', 'threevthree']);
+export function readRigExtras(scene: { metadata?: unknown }): number { if (!RIG_MODES.has(sceneModeId(scene) ?? '')) return 0; const u = urlLook('anim.rigExtras'); return u !== null && Number.isFinite(u) ? u : feel('anim.rigExtras', RIG_EXTRAS); }
 /** The finished players' files have a twin with the extended skeleton beside them (`x.glb` -> `x.rig.glb`), made by scripts/avatar/rig/onto.py. Pure: the
  *  file to fetch for a body. Any other body, or the knob at 0: the same one. */
 export function rigFileFor(url: string, on: number): string { return on >= 0.5 && (isHeroOneUrl(url) || isCastOneUrl(url)) ? url.replace(/\.glb$/, '.rig.glb') : url; }
@@ -168,7 +172,7 @@ export const rimAt = (f: HandFacts): { along: number; palm: Vector3; off: number
 export interface RigExtrasHandle { readonly extras: RigExtras; step(dt: number): void; dispose(): void }
 /** Drive a spawned body's extras. A body without them, or the knob at 0: nothing is mounted, null. */
 export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleton: Skeleton; clip: () => string; tier: string }): RigExtrasHandle | null {
-  const { scene, root, skeleton } = o; if (!(readRigExtras() >= 0.5)) return null;
+  const { scene, root, skeleton } = o; if (!(readRigExtras(scene) >= 0.5)) return null;
   const rig = felRigOf([root, ...root.getDescendants(false)]); if (!rig) return null;
   const extras = new RigExtras(skeleton, rig), nodes = { Left: boneNode(skeleton, 'LeftHand')!, Right: boneNode(skeleton, 'RightHand')! };
   for (const s of SIDES) { const f = rig.hands[s], b = f.ball, along = dot(b, f.fore); Object.assign(nodes[s].metadata ??= {}, { felPalm: Vector3.FromArray(b), felPalmAt: { along, off: len(add(b, f.fore, -along)), fore: Vector3.FromArray(f.fore) }, felRimAt: rimAt(f) }); }      // ballRig.palmOffsetOf: this body's own palm

@@ -253,6 +253,8 @@ export const CAM_LEAD_EASE_SEC = 0.2;
  *  (improve-audit's phone runs, 2 of 2 Venice arrivals: the eye 0.03 m and 0.69 m from the chest mid-jump). 1 = ground speed (the fix,
  *  ON: a ground speed over FOLLOW_VEL_MIN takes exactly the bearing it took before); 0 = the full speed, as before. */
 export const CAM_FLAT_FOLLOW_BEARING = 1;
+/** lane/travel: the open worlds' share for `keepInView`. [TUNE] */
+export const OPEN_WORLD_IN_VIEW = 0.55;
 export const CAM_LEAD_FULL_MPS = 1.0;
 /** (new, lane/move-feel 2026-11-12) 0 = the game before 2026-11-17: 1v1 and 3v3 keep the RAW look-ahead (ModeHarness leaves `leadEase` off for the hoops
  *  lanes' modes), so a hoops start, stop, cut or reversal swings the look-target in one frame — the 'turn whip' of the play camera. 1 = the
@@ -526,6 +528,10 @@ export class CameraDirector {
   public leadEase = true;
   /** lane/move-feel: where `leadEase` is off, the knob `hoops.camLeadEase` may turn it on (ModeHarness sets this for 1v1 / 3v3). */
   public leadEaseHoopsKnob = false;
+  /** lane/travel: the open worlds only (0 = off, every other mode). While the camera is still swinging round behind a turn, the look-ahead points
+   *  sideways, and on an upright phone (22 degrees across) that put the player out of the picture for a second. The look-target may stand
+   *  this share of the half-width aside of the player, no more; running with the camera behind you it changes nothing. */
+  public keepInView = 0;
   private leadSm: Vector3 | null = null;
   private leadRear = false;
 
@@ -1325,6 +1331,17 @@ export class CameraDirector {
       ahead = chest.add(this.leadSm);
     } else if (velocity === undefined) {
       this.leadSm = null;
+    }
+
+    if (this.keepInView > 0) {
+      const dx = chest.x - this.camera.position.x, dz = chest.z - this.camera.position.z, d = Math.hypot(dx, dz);
+      if (d > 0.5) {
+        const ux = dx / d, uz = dz / d, lx = ahead.x - chest.x, lz = ahead.z - chest.z;
+        const along = lx * ux + lz * uz, side = lx * -uz + lz * ux;
+        const half = Math.tan(this.camera.fov / 2) * this.scene.getEngine().getAspectRatio(this.camera);
+        const most = this.keepInView * half * Math.max(0.5, d + along);
+        if (Math.abs(side) > most) { const s = Math.sign(side) * most; ahead = new Vector3(chest.x + ux * along - uz * s, ahead.y, chest.z + uz * along + ux * s); }
+      }
     }
 
     let target = ahead;

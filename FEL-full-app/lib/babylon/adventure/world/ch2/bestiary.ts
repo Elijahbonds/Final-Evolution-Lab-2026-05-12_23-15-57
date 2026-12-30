@@ -23,7 +23,7 @@ const PH = (s: string): string => `[PLACEHOLDER] ${s}`;
 
 /** Chapter 1's Glint as an anchor (world/ch1/bestiary.ts WISP's numbers; restated here, because that file spreads this one in). */
 const ANCHOR: MonsterDef = {
-  ...MONSTERS.flyer, hp: 600, poise: 999, element: 'light', radius: 0.5, height: 0.8, level: 1, aggroM: 0, keepAwayM: 0, retreatSec: 0, hoverM: 3,
+  ...MONSTERS.flyer, hp: 600, poise: 999, element: 'light', radius: 0.5, height: 0.8, level: 1, aggroM: 0, keepAwayM: 0, retreatSec: 0, hoverM: 3, anchor: true,
 };
 
 export const RIM: MonsterDef = { ...ANCHOR, id: 'rim', name: PH('Rim'), hp: 99999, radius: 0.45, height: 0.3, hoverM: RIM_HEIGHT_M };

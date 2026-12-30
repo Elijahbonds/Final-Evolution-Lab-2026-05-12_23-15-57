@@ -8,6 +8,7 @@
 
 import { Color3, DynamicTexture, Mesh, PBRMaterial, RawTexture, Texture } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
+import { madeKey, madeOf, underMade, wearMade, withoutTheirs } from './finishedClothes';   // lane/closet-clothes
 import { clothKitSlots } from '../../creator/look/clothes';
 import { hiddenParts } from '../../creator/look/doc';
 import { hairCover, resolveHair } from '../../creator/look/hair';
@@ -176,13 +177,16 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   if (pack) { kit.add('tops'); dressPackTop({ ...body, id: root.name, meshes: w.top } as never, id, colours.jersey, colours.accent); }
   if (R && layered) {
     if (!finishedPaintOf(R.body)) paintPages(R, overOf, (m) => isWorn(m) && !isOwnCut(m));
-    applyCreatorLayers({ root, skeleton: body.skeleton, meshes: [R.body, ...body.meshes, ...(pack ? [pack.mesh] : [])] }, doc, id.wornParts ?? []); root.metadata = { ...(root.metadata ?? {}), felLayered: true };
+    applyCreatorLayers({ root, skeleton: body.skeleton, meshes: [R.body, ...body.meshes, ...(pack ? [pack.mesh] : [])] }, withoutTheirs(scene, doc, id.body, phone ? 'mobile' : 'desktop'), id.wornParts ?? []); root.metadata = { ...(root.metadata ?? {}), felLayered: true };
   }
+  // lane/closet-clothes (art.closetClothes): a piece with a tailored file hangs in the code-built one's place, once that is made
+  wearMade(body, R && layered ? madeOf(doc, id.body) : [], id.body, scene, phone ? 'mobile' : 'desktop', () => { if (!root.isDisposed()) w.again(); });
   const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
-  const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
+  const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, tailored = R ? underMade(root, R.body) : null;
+  const covers = [built, pack?.hide, tailored].filter((c): c is Uint8Array => !!c), cloth = covers.length > 1 ? covers[0].map((v, i) => v | (covers[1][i] ?? 0) | (covers[2]?.[i] ?? 0)) : covers[0] ?? null;
   const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
-  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
+  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${madeKey(root)}${JSON.stringify(doc?.clothes ?? null)}`);
   const pieces = (id as { signature?: { accent: string; side: 'Left' | 'Right' } }).signature;   // (an opponent's own pieces: rivalsOne.ts)
   if (R) wearOnSkin(root, R.body, id.accessories ?? [], pieces?.accent ?? colours.accent, phone, scene, pieces?.side ?? 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null, pieces ? { over: worn.filter((q) => q.zones.some((z) => z.part === 'tops')).map((q) => q.mesh), bare: skinShown(R) } : null);
 }

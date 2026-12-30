@@ -11,7 +11,7 @@ import type { AdventureSave } from '@/lib/babylon/adventure/contracts';
 import { GULL_KEY, ISLANDS, mainlandShoreX, zoneGrown } from './zoneLayout';
 
 /** world.restore: 1 = the grey hollows are there (needs world.change); 0 = the Coast is all in colour, as before. */
-export const WORLD_RESTORE = 0;
+export const WORLD_RESTORE = 1;
 export const GREY_FLAG = 'coast.colour';
 export interface Hollow { id: string; bit: number; x: number; z: number; r: number }
 const reef = ISLANDS[1];
@@ -72,6 +72,10 @@ export class GreyLand {
     for (const h of out) if (now - this.waves.get(h.bit)!.at > SPREAD_SEC + 0.2) this.waves.delete(h.bit);   // reported once more, settled
     return out;
   }
+  /** Has its colour stopped moving? */
+  settled(h: Hollow): boolean { return !this.waves.has(h.bit); }
+  /** The hollow still grey under (x, z), or null. */
+  under(x: number, z: number): Hollow | null { return this.at(x, z) > 0.5 ? this.list.find((h) => !(this.mask & (1 << h.bit)) && Math.hypot(x - h.x, z - h.z) < h.r + EDGE_M) ?? null : null; }
   get done(): number { return this.list.filter((h) => this.mask & (1 << h.bit)).length; }
 }
 

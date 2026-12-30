@@ -4,7 +4,7 @@
 // Binary files: committed as blobs beside this diff (NOTES.md lists their paths and shas). Until they are in place this file skips.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoadAssetContainerAsync, NullEngine, Scene, type AssetContainer, type Mesh, type TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { COACH_BODY_MOBILE_URL, COACH_BODY_URL } from '@/lib/babylon/core/heroBody';
@@ -12,6 +12,7 @@ import { NO_DEMO_MODEL_FLAGS, setDemoModelFlags } from '@/lib/babylon/core/demoM
 import { isBodyMesh, maskBodyNow, maskSlotOf } from '@/lib/babylon/core/bodyMask';
 import { applyCoachHairHide } from '@/lib/babylon/core/hairStyles';
 import { maskCoachBody } from '@/lib/babylon/core/kit';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
 
 /** QC-coach-prep2.md (2026-10-28), the "Outputs" table. */
 const QC_SHA256: Record<string, string> = {
@@ -117,6 +118,12 @@ async function coach(): Promise<{ container: AssetContainer; meshes: Mesh[]; bod
 }
 
 d('the skin through the tee (QC E1): the coach garments mask the body only with COACH_BODY_MASK_ENABLED', () => {
+  beforeEach(() => onlyPhase2());
+  it('the fabric on his clothes (ui.clothingFabric, lane/art-on) masks the skin under them too, whatever the setting says', () => {
+    expect(maskSlotOf('Top_compression_c1')).toBeNull();
+    onlyPhase2('ui.clothingFabric');
+    expect(maskSlotOf('Top_compression_c1')).toBe('tops');
+  });
   it('the loaded mesh names: off, no coach garment has a slot; on, the tee, shorts, socks and shoes do', async () => {
     const { meshes, body, root } = await coach();
     expect(body, 'the coach body has a Body mesh').toBeTruthy();

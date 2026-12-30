@@ -8,7 +8,7 @@
 // as the party's chat. Nothing is recorded: a position is relayed and forgotten.
 
 import { ONLINE_MODES } from './partyRules.js';
-import { cleanMadeRef, cleanPlace, MADE_MAX, WATCH_MAX_MS } from './togetherRules.js';
+import { cleanHomeLine, cleanMadeRef, cleanPlace, MADE_MAX, WATCH_MAX_MS } from './togetherRules.js';
 import type { Effects, Member, Party } from './party.js';
 import type { RateKind } from './partyRules.js';
 
@@ -69,7 +69,7 @@ export function togetherGone(p: Party, peer: string, h: TogetherHelpers): Effect
   return fx;
 }
 
-/** One of the three new messages, or null (not ours: party.ts answers unknown_message as before). */
+/** One of these messages, or null (not ours: party.ts answers unknown_message as before). */
 export function handleTogether(p: Party, me: Member, msg: Record<string, unknown>, now: number, rand: () => string, h: TogetherHelpers): Effects | null {
   const peer = me.peer;
   switch (msg.t) {
@@ -96,6 +96,25 @@ export function handleTogether(p: Party, me: Member, msg: Record<string, unknown
       // a receive-only seat: lib/net/seats.ts isWatcherPeer (`w…`) sends nothing and runs nothing
       const wp = `w${rand()}`, wst = h.seat ? h.seat(s.room, wp) : null;   // netd-redeploy: the watcher's seat, signed when this netd can
       return { out: [{ to: [peer], msg: { t: 'p_watch', id: s.id, mode: mode.id, title: mode.title, path: mode.path, room: s.room, playing, peer: wp, ...(wst ? { st: wst } : {}) } }], close: [] };
+    }
+    // lane/homes-cities: a home, by invitation. The door is a flag; the home goes from its owner to one member who asked, and is not kept.
+    case 'p_home': {
+      if (h.limited(me, 'control', now)) return err(peer, 'slow_down');
+      if (typeof msg.on === 'boolean') {
+        if (!msg.on && !me.home) return none();
+        me.home = msg.on ? me.home ?? new Set() : undefined;
+        return { out: [{ to: h.audience(p, me), msg: { t: 'p_home', from: peer, on: msg.on } }], close: [] };
+      }
+      const other = typeof msg.see === 'string' ? msg.see : typeof msg.to === 'string' ? msg.to : '', near = !!other && h.audience(p, me).includes(other), who = near ? p.members.get(other) : undefined;
+      if (typeof msg.see === 'string') {
+        if (!who?.home) return { out: [{ to: [peer], msg: { t: 'p_home', from: other.slice(0, 24), on: false } }], close: [] };
+        who.home.add(peer);
+        return { out: [{ to: [other], msg: { t: 'p_home', from: peer, see: true } }], close: [] };
+      }
+      const code = cleanHomeLine(msg.code);
+      if (!code) return err(peer, 'bad_home');
+      if (!who || !me.home?.delete(other)) return none();   // nobody asked: a home is never pushed at anyone
+      return { out: [{ to: [other], msg: { t: 'p_home', from: peer, code } }], close: [] };
     }
     case 'p_made': {
       if (h.limited(me, 'control', now)) return err(peer, 'slow_down');

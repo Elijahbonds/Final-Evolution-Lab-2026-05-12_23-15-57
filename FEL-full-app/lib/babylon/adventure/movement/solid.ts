@@ -19,6 +19,7 @@
 
 import type { AdventureActor } from '../contracts';
 import type { StepEnv } from './body';
+import type { WorldBounds } from '../flight/params';
 
 /** Is the spot (x, z), `moved` metres from ground at height `from`, inside a face for feet at height `feet`? */
 function face(env: StepEnv, x: number, z: number, feet: number, from: number | null, moved: number): boolean {
@@ -118,6 +119,11 @@ function ray(a: AdventureActor, env: StepEnv, ox: number, oz: number, vx: number
 }
 /** How far inside the world's sides a player is kept (m): the movement system's own clamp. */
 export const SIDE_KEEP_M = 0.5;
+/** Put a body that is past a side back on it, and take the speed that carried it out. Corners are both sides at once. */
+export function keepInside(a: AdventureActor, bd: WorldBounds): void {
+  if (a.pos.x < bd.minX + SIDE_KEEP_M) { a.pos.x = bd.minX + SIDE_KEEP_M; if (a.vel.x < 0) a.vel.x = 0; } else if (a.pos.x > bd.maxX - SIDE_KEEP_M) { a.pos.x = bd.maxX - SIDE_KEEP_M; if (a.vel.x > 0) a.vel.x = 0; }
+  if (a.pos.z < bd.minZ + SIDE_KEEP_M) { a.pos.z = bd.minZ + SIDE_KEEP_M; if (a.vel.z < 0) a.vel.z = 0; } else if (a.pos.z > bd.maxZ - SIDE_KEEP_M) { a.pos.z = bd.maxZ - SIDE_KEEP_M; if (a.vel.z > 0) a.vel.z = 0; }
+}
 /** A post, a lamp, a tree trunk (under 1 m through both ways): somebody flying past brushes it, he does not stop dead on it. */
 export function thinAt(env: StepEnv, x: number, z: number, top: number): boolean {
   for (const [dx, dz] of AROUND) { const g = env.world.groundY(x + dx, z + dz); if (g === null || g > top) return false; }
