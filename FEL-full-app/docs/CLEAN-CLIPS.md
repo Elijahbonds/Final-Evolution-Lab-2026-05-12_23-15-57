@@ -1,7 +1,7 @@
 # Clean the moves in Blender
 
 One pass takes every move the game plays, fixes it in Blender, and writes a second copy beside the shipped one. The game plays the second copy
-only while the knob `anim.cleanClipsOn` is 1. You edit no game code. A Mac can run all of it. Run everything from `FEL-full-app/`.
+only while the knob `anim.cleanClipsOn` is 1 (it is, since 2026-12-30), and never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena. You edit no game code. A Mac can run all of it. Run everything from `FEL-full-app/`.
 
 You need Blender's Python (5.2 or later) with numpy: either `pip install bpy numpy` in a Python environment of its own, or Blender's own
 program (`blender -b --python scripts/anim/clean/clean.py -- <the same words>`). It is a tool on your machine, never part of the app.
@@ -90,5 +90,7 @@ chest, neck and head. The release, the landing, the length, the body and the leg
 
 - Never change a clip's length, the frame of a contact, a release or a take-off, a speed or a timing window. Write down what the clip needs and ask the owner.
 - Never raise a limit to get a pass. Never edit the files in `public/models/clips/clean/` by hand.
-- The Physics Arena keeps its old clips (`lib/babylon/anim/cleanClips.ts` leaves it out).
+- The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena keep their old clips (one rule: `lib/babylon/anim/cleanMotion.ts`).
+- **If you repair a move by hand that has a cleaned copy, clean it again or take the copy out.** The copy plays in place of your repair. On 2026-12-30 that was
+  true of the batter's stance, the flinch (four versions) and 217 exercise demos: those copies are gone (`keep` in `scripts/anim/clean/packs.json`), and the standing dribble was cleaned again.
 - An exercise must stay correct. If a demo shows bad technique, list it in `docs/MOTION-BAR.md`. Do not invent coaching text.

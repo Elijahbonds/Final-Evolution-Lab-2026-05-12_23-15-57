@@ -762,6 +762,40 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
 
+  // lane/rich-nature (2026-12-30): the nature set. Made in code; no file is downloaded and none is added under public/.
+  {
+    id: 'fel-nature-set',
+    section: 'ours',
+    title: 'Palms, trees, bushes, grass, stones and ground',
+    by: 'Final Evolution Lab',
+    used: 'The nature set (off by default, shown in its test scene only): two palms, a shade tree, a flowering tree and a cypress, bushes, grass, wild flowers and stones, and the sand, grass, dirt and paving they stand on. Every shape and every picture is drawn by our own code when the scene opens.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: [
+      'lib/babylon/visual/nature/natureOne.ts', 'lib/babylon/visual/nature/natureMath.ts', 'lib/babylon/visual/nature/naturePixels.ts', 'lib/babylon/visual/nature/natureGeo.ts',
+      'lib/babylon/visual/nature/natureMaterial.ts', 'lib/babylon/visual/nature/natureField.ts', 'lib/babylon/visual/nature/natureGround.ts', 'lib/babylon/visual/nature/natureShowcase.ts',
+    ],
+    covers: [],
+    manifestLicences: [],
+  },
+
+  // lane/rich-street (2026-12-30): the street set. Made in code; no file is downloaded and none is added under public/.
+  {
+    id: 'fel-street-set',
+    section: 'ours',
+    title: 'Street lamps, benches and the rest of the pavement',
+    by: 'Final Evolution Lab',
+    used: 'The street set (off by default, shown in its test scene only): street lamps, benches, bins, bollards, planters, fence panels, bike racks, a bus shelter, signposts and hydrants. Every shape and every picture, the sign faces and the poster included, is drawn by our own code when the scene opens.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: [
+      'lib/babylon/visual/street/streetOne.ts', 'lib/babylon/visual/street/streetPixels.ts', 'lib/babylon/visual/street/streetGeo.ts',
+      'lib/babylon/visual/street/streetMaterial.ts', 'lib/babylon/visual/street/streetField.ts', 'lib/babylon/visual/street/streetShowcase.ts', 'lib/babylon/visual/nature/batches.ts',
+    ],
+    covers: [],
+    manifestLicences: [],
+  },
+
   // MUSIC-SUITE P5 FIX PASS (2026-09-25): one entry per public-domain recording the owner has signed on the Flip shelf
   // (lib/babylon/music/pdShelf.ts — none today, decision #28), crediting the performer by name and year with the reason
   // it is free. PD-CANDIDATES.md's publicity-rights assumption rests on the app naming them; the FLIP tab shows the same.
