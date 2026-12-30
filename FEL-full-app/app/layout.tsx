@@ -1,4 +1,4 @@
-import '@/lib/feel-panel/shipOn'
+import { installShipOn } from '@/lib/feel-panel/shipOn'
 import localFont from 'next/font/local'
 import type { Viewport } from 'next'
 import { TabBar } from '@/components/shell/tab-bar'
@@ -21,6 +21,8 @@ import { CityBackChip } from '@/components/shell/city-back-chip'
 import { ServiceWorkerRegistrar } from '@/components/pwa/sw-register'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { APP_NAME, APP_SHORT_NAME, APPLE_TOUCH_ICON_HREF, MANIFEST_HREF, THEME_COLOR } from '@/lib/pwa/manifest'
+
+installShipOn()   // (called, so no build step drops the import)
 
 export const dynamic = 'force-dynamic'
 

@@ -65,4 +65,5 @@ export const SHIP_ON: readonly string[] = [
   // mirrorLoop
   'mirrorLoop.captureGuide', 'mirrorLoop.rescreenReveal', 'mirrorLoop.winsFocus', 'mirrorLoop.planLinks',
 ];
-setShipped(new Map(SHIP_ON.map((id) => [id, 1])));
+export function installShipOn(): void { setShipped(new Map(SHIP_ON.map((id) => [id, 1]))); }
+installShipOn();   // on load, so whatever is imported after this already reads the list
