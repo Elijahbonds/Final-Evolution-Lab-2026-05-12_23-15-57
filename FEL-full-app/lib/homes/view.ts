@@ -7,6 +7,7 @@ import { Color3, Constants, Mesh, StandardMaterial, Texture, TransformNode, Vert
 import { buildHome, type BuildLook, type HomeGeometry, type Layer } from './build';
 import type { BuildDoc } from './doc';
 import { readKit, type Kit } from './kitFile';
+import type { Gaze, Row } from './sides';
 
 const DIR = '/models/homes/';
 const kits = new Map<string, Promise<Kit>>();
@@ -51,7 +52,7 @@ export function homeSkin(scene: Scene, phone: boolean, inside: boolean): HomeSki
   return { solid, glow, shade, dispose() { sheet.dispose(); solid.dispose(); glow.dispose(); shade.dispose(); } };
 }
 
-export interface LayersView { root: TransformNode; tris(): number; draw(g: HomeGeometry, inside?: boolean): void; dispose(): void }
+export interface LayersView { root: TransformNode; tris(): number; draw(g: HomeGeometry, inside?: boolean): void; /** one of its three put away or back, until the next draw */ show(what: 'solid' | 'glow' | 'shade', on: boolean): void; dispose(): void }
 /** At most three meshes from ready layers: draw() replaces what was there. */
 export function layersView(scene: Scene, skin: HomeSkin, phone: boolean, name: string): LayersView {
   const root = new TransformNode(`${name}_root`, scene);
@@ -71,8 +72,19 @@ export function layersView(scene: Scene, skin: HomeSkin, phone: boolean, name: s
         now.push(m);
       }
     },
+    show(what, v) { for (const m of now) if (m.name.endsWith(`_${what}`)) m.isVisible = v; },
     dispose() { clear(); root.dispose(); },
   };
+}
+export interface RowView { tris(): number; /** the eye is here now */ look(x: number, y: number, z: number, gaze: Gaze | null): void; dispose(): void }
+/** A row of buildings' solid part as one mesh that is given only the triangles worth drawing from where you are (sides.ts). */
+export function rowView(scene: Scene, skin: HomeSkin, phone: boolean, name: string, parent: TransformNode, row: Row, x: number, y: number, z: number): RowView {
+  const m = new Mesh(`${phone ? 'venue_props_' : ''}${name}_solid`, scene), v = new VertexData(), a = row.all;
+  v.positions = a.pos; v.normals = a.nrm; v.uvs = a.uv; v.colors = a.col; v.indices = row.look(x, y, z)!;
+  v.applyToMesh(m, true);
+  m.isPickable = false; m.metadata = { felNoFade: true }; m.material = skin.solid; m.parent = parent; if (!phone) m.receiveShadows = true;
+  m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true;
+  return { tris: () => (m.isVisible ? m.getTotalIndices() / 3 : 0), look(ex, ey, ez, gaze) { const idx = row.look(ex, ey, ez, gaze); if (!idx) return; m.isVisible = idx.length > 0; if (idx.length) m.setIndices(idx, a.pos.length / 3, true); }, dispose() { m.dispose(); } };
 }
 export interface HomeView { root: TransformNode; tris(): number; draw(d: BuildDoc, look: BuildLook): void; dispose(): void }
 /** A place a home can be drawn at. */

@@ -3,6 +3,25 @@
 Branch `lane/world-integrate`, from `lane/join-17` at `89e0d2d5a`. One new switch, `world.one`, ships **0**; no other default moved. What it does:
 `docs/WORLD-ONE.md`.
 
+## 2026-12-30: the street of shops costs a phone a third of what it did (`homes.city`)
+
+**What it was.** Not the people, the rooms or the lights: one mesh. The near block's outside was one draw of 40,918 triangles, whole, from up to 115 m off.
+**What is done**, in `lib/homes/`: `sides.ts` gives a row of buildings only the triangles that face the eye (exact, asked again when the eye has moved 3 m) and, on a phone, only the
+buildings in its narrow picture; `lighter.ts` makes a lighter copy of each kit piece once, used past 26 m, and a coarser one past 55 m (55 and 110 on a computer). The dressed plain blocks are one mesh now,
+not one a city piece. The soft shade on the pavement rests past 45 m. The buildings are prepared one a frame on your way there; until a block stands, its plain boxes do.
+
+| Phone size, `homes.city` on against off, one browser taking turns | Before | After |
+|---|---|---|
+| Stormside's stop | +12 and +15 % | **+3.1, +4.3, +4.5, +4.8 %** |
+| In the street, outside the store | not measured | +3.9 and +5.2 % |
+| Walking up to it (352, 292) | not measured | +2.4 % |
+| Triangles of the near block from the stop | 40,918 | 7,500 to 9,700 |
+| Draws more than without the street, at the stop | 8 | 4 |
+
+A computer without a graphics card, as before: **a real phone is still to be looked at.** `homes.on` is its own 4 % at the gate and could have the same (its house is 13,600 triangles).
+**Looks** (`world-integrate-film/street-before-after.jpg`, before on the left): 10 m, not one pixel different; 35 m, 0.3 % of them, in the window trim; 75 m, the bars in the windows are gone.
+`[TUNE]` the distances and how light: `STREET_PAST_M`, `STREET_LIGHTER`, `STREET_SHADE_M` in `cityStreetView.ts`.
+
 ## 2026-12-30: the fifteen picks ship 1 on this branch (the owner, in this chat: "Yes, switch it on")
 
 homes.on, .build, .city, .doors, .doorsFolk, .cornerDoor, .upstairs, .unlocks, .coast, .night; travel.whistle, travel.poses, travel.coastStrip; world.seams; world.restore. In the modules, the panel
