@@ -21,6 +21,7 @@
     "jaw_width": -2,
     "nose_bridge": -1,
     "eye_tilt": 2,
+    "eye_size": 1,
     "cheeks": -1,
     "lips": 1
   },

@@ -52,7 +52,7 @@ def rival_clothes(r, who, work, size):
         for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
         room_for_arms(r, m[top])
         clear(r, m['shorts'], .004 if i == 0 else .006)
-        if top == 'tee': clear(r, m[top], .003 if i == 0 else .005, .020, ('Arm', 'ForeArm'), 'cuff', (.28, .20))
+        if top == 'tee': clear(r, m[top], .003 if i == 0 else .005, .020, ('Arm', 'ForeArm'), 'cuff', (.28, .20)); closer(r, m[top], .010 if i == 0 else .013); evened(r, m[top])
         lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; tucked(r, m['shorts'], m[top], y - low); q = m['shorts']; q['P'], out_ = give_way(q['P'], q['W'], q['F'], q['w'], y - low, [m[top]]); shaded(r, q); q['F'] = q['F'][~out_[q['F']].all(1)]; m['shorts']['F'] = m['shorts']['F'][(y[m["shorts"]["F"]] < low + .085).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
             px = size if i == 0 else size // 2; nm, orm = relief(d, g[k], k, raw[k][i], px, f'{work}/{base}.{k}.{tier}.{px}.relief.npz'); K.SEWN.clear()
@@ -94,6 +94,25 @@ def clear(r, m, gap, most=.030, limb=('UpLeg', 'Leg'), edge='hem', reach=(.12, .
     hem = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == edge]])]; need = np.clip(need, 0, most) * smoothstep(*reach, cKDTree(hem).query(P)[0]); o = need.copy()
     for _ in range(14): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
     m['P'] = m['P'] + vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  clear of the {limb[0]} at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm')
+def closer(r, m, keep, share=.7, most=.030, reach=(.17, .09)):
+    """A sleeve cut for a bigger arm stands off a slim one, and a raised arm shows its inside as a wide dark ring or a slit: toward the cuff it is taken in, by most of what is
+    more than `keep` off the skin in every move of the game. Only ever in, and never past the closest it comes. assumption: .7 of the spare room, so it still hangs loose."""
+    w = m['w']; f = np.unique(w, return_index=True)[1]; P, W = m['P'][f], m['W'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); limb = lambda W, s: sum(W[:, B[s + b]] for b in ('Arm', 'ForeArm')); room = np.full(len(P), .06)
+    cuff = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == 'cuff']])]; k = smoothstep(*reach, cKDTree(cuff).query(P)[0]); Q, G, WQ = subdivide(r.R, r.F, r.W); at = [np.flatnonzero(limb(WQ, s) > .5) for s in ('Left', 'Right')]; mine = [np.flatnonzero((limb(W, s) > .8) & (k > 0)) for s in ('Left', 'Right')]; k[np.setdiff1d(np.arange(len(P)), np.concatenate(mine))] = 0
+    for M in [posed(r.b['rig'], key_poses()['idle'])] + GAME:
+        q = skin(Q, WQ, M); p = skin(P, W, M)
+        for a, b in zip(at, mine): room[b] = np.minimum(room[b], cKDTree(q[a]).query(p[b])[0])
+    spare = np.clip((room - keep) * share, 0, most) * k; o = spare.copy()
+    for _ in range(8): o = smooth(o[:, None], A, 1, .5)[:, 0]
+    o = np.minimum(o, np.clip(room - keep * .8, 0, most))
+    m['P'] = m['P'] - vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  sleeves taken in at {(o > .0005).sum()} points, most {o.max() * 1000:.0f} mm (they stood {np.median(room[np.concatenate(mine)]) * 1000:.0f} mm off)')
+def evened(r, m, reach=.14, over=.053):
+    """What of a sleeve's weights goes with the arm, evened out over its length: an arm turned at the shoulder (the post up, the hook) rolled the cuff's front in on itself, and one saw
+    the sleeve's inside beside it. Standing still nothing moves. assumption: over 5 cm, measured on Ace (10.6 cm2 to 3.7) and Tusk (7.6 to 5.2)."""
+    w = m['w']; n = w.max() + 1; f = np.unique(w, return_index=True)[1]; W, P = m['W'][f], m['P'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, n); e = np.r_[F[:, :2], F[:, 1:], F[:, ::2]]; cuff = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == 'cuff']])]
+    k = (np.clip((reach - cKDTree(cuff).query(P)[0]) / (reach * .4), 0, 1) * (W[:, B['LeftArm']] + W[:, B['RightArm']] > .05))[:, None] * .6; V = W.copy()
+    for _ in range(max(1, round((over / np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1).mean()) ** 2))): V = V * (1 - k) + smooth(V, A, 1, 1.) * k
+    V = dense_w(*top4(V)); M = posed(r.b['rig'], key_poses()['idle']); X = skin(m['P'], m['W'], M); m['W'] = V[w]; m['P'] = unskin(X, m['W'], M); shaded(r, m); print(f'  a sleeve\'s weights evened, most {np.abs(V - W).sum(1).max() / 2:.2f}')
 def underarm(r, m, step=.10, reach=.11):
     """Under a sleeve the cloth goes from the arm's to the chest's within one stitch, and a raised arm pulls that stitch a foot long: here it goes over a hand's breadth."""
     w = m['w']; n = w.max() + 1; f = np.unique(w, return_index=True)[1]; W, P = m['W'][f], m['P'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, n); arm = W[:, B['LeftArm']] + W[:, B['RightArm']]; e = np.r_[F[:, :2], F[:, 1:], F[:, ::2]]; jump = np.abs(arm[e[:, 0]] - arm[e[:, 1]]) > step
