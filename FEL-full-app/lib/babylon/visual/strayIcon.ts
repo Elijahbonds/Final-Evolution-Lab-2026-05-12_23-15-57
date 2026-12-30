@@ -13,5 +13,5 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** hud.strayIconFix: 1 = no basketball puck outside hoops, no puck without its ring; 0 = as before. */
-export const HUD_STRAY_ICON_FIX = 0;
+export const HUD_STRAY_ICON_FIX = 1;
 export const strayIconFixOn = (): boolean => feel('hud.strayIconFix', HUD_STRAY_ICON_FIX) >= 0.5;

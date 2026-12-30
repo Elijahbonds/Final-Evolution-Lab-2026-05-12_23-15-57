@@ -156,8 +156,8 @@ describe('private by default, shared only after opt-in', () => {
     expect(ui).toContain('sharePlayerCard(card, gate, {');
     expect(ui).toMatch(/\{adult \? \(/);   // the opt-in and the button exist only for an adult
   });
-  it('ships off', () => {
-    expect(PROGRESS_PLAYER_CARD).toBe(0);
-    expect(playerCardOn()).toBe(false);
+  it('ships on (owner, 2026-12-30: turn those switches on)', () => {
+    expect(PROGRESS_PLAYER_CARD).toBe(1);
+    expect(playerCardOn()).toBe(true);
   });
 });

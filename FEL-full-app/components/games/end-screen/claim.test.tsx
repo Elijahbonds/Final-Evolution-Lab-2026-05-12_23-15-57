@@ -104,7 +104,7 @@ describe('the end card offers CLAIM only over rewards that were paid', () => {
     const h = card();
     expect(h).toContain('data-end-claim="open"');
     expect(h.indexOf('data-recap="prq"')).toBeLessThan(h.indexOf('data-end-claim='));
-    expect(h).toMatch(/data-end-focus="primary" data-focused="true"/);
+    expect(h).toMatch(/data-end-focus="primary" data-p7-primary-next="1" data-focused="true"/);
   });
   it('NO PLAY, unpaid, an empty paid run, and the waiting-on-the-server state: no CLAIM', () => {
     const none = { xp: 0, shards: 0, credits: 0, prqDelta: 0, prqAfter: 0 };

@@ -56,25 +56,25 @@ afterEach(() => {
 });
 
 describe('Phase 7 UI/UX switches & guards (T-P7-01, T-P7-02, T-P7-03, T-P7-04, T-P7-06)', () => {
-  it('T-P7-01: all 6 Phase 7 switches default OFF (0) and register clean knobs', () => {
+  it('T-P7-01: five Phase 7 switches ship 1 (owner, 2026-12-30: turn those switches on), the purple glass 0, all six and register clean knobs', () => {
     expect(P7_PURPLE_GLASS).toBe(0);
-    expect(P7_READABLE_FLOOR).toBe(0);
-    expect(P7_FIRST60_ONBOARDING).toBe(0);
-    expect(P7_PLAIN_WORDS).toBe(0);
-    expect(P7_ME_AND_SHOP).toBe(0);
-    expect(P7_CLEAR_RESULTS_EMPTY).toBe(0);
+    expect(P7_READABLE_FLOOR).toBe(1);
+    expect(P7_FIRST60_ONBOARDING).toBe(1);
+    expect(P7_PLAIN_WORDS).toBe(1);
+    expect(P7_ME_AND_SHOP).toBe(1);
+    expect(P7_CLEAR_RESULTS_EMPTY).toBe(1);
 
     expect(isP7PurpleGlassOn()).toBe(false);
-    expect(isP7ReadableFloorOn()).toBe(false);
-    expect(isP7First60On()).toBe(false);
-    expect(isP7PlainWordsOn()).toBe(false);
-    expect(isP7MeAndShopOn()).toBe(false);
-    expect(isP7ClearResultsEmptyOn()).toBe(false);
+    expect(isP7ReadableFloorOn()).toBe(true);
+    expect(isP7First60On()).toBe(true);
+    expect(isP7PlainWordsOn()).toBe(true);
+    expect(isP7MeAndShopOn()).toBe(true);
+    expect(isP7ClearResultsEmptyOn()).toBe(true);
 
     for (const id of SWITCH_IDS) {
       const k = FEEL_KNOB_BY_ID.get(id);
       expect(k, `knob ${id} must be registered`).toBeDefined();
-      expect(k!.def).toBe(0);
+      expect(k!.def).toBe(id === 'ui.p7PurpleGlass' ? 0 : 1);
       expect(k!.label).not.toMatch(/['<>&]/);
     }
   });
@@ -83,6 +83,7 @@ describe('Phase 7 UI/UX switches & guards (T-P7-01, T-P7-02, T-P7-03, T-P7-04, T
     setFeelUser(true);
     setFeelSession(null);
 
+    setFeelOverride('ui.p7ReadableFloor', 0);
     expect(p7GlassProps()).toEqual({});
     expect(p7ReadableProps('onevone')).toEqual({});
 
@@ -109,13 +110,14 @@ describe('Phase 7 UI/UX switches & guards (T-P7-01, T-P7-02, T-P7-03, T-P7-04, T
     setFeelSession(null);
     setFeelOverride('ui.p7ReadableFloor', 1);
 
-    for (const blocked of ['dunk', 'dunkcontest', 'dunkduel', 'karate', 'karateendless', 'karate-endless']) {
+    for (const blocked of ['dunk', 'dunkcontest', 'dunkduel', 'karate', 'karateendless', 'karate-endless', 'physics_arena', 'physics_arena_duel']) {
       expect(phase7ModeAllowed(blocked)).toBe(false);
       expect(p7ReadableProps(blocked)).toEqual({});
     }
     expect(phase7ModeAllowed(null, '/play/dunk')).toBe(false);
     expect(phase7ModeAllowed(null, '/play/dunkduel')).toBe(false);
     expect(phase7ModeAllowed(null, '/play/karate')).toBe(false);
+    expect(phase7ModeAllowed(null, '/play/arena')).toBe(false);
     expect(phase7ModeAllowed('onevone', '/play/onevone')).toBe(true);
     expect(phase7ModeAllowed('arena', '/arena')).toBe(true);
   });
@@ -136,6 +138,7 @@ describe('Phase 7 UI/UX switches & guards (T-P7-01, T-P7-02, T-P7-03, T-P7-04, T
   });
 
   it('T-P7-06: plainWords returns legacy when OFF and plain everyday wording when ON, with zero forbidden copy', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('ui.p7PlainWords', 0);
     expect(p7CurrencyUnit()).toBe('LC');
     expect(p7ArenaWonForfeit()).toBe('Won by forfeit');
     expect(p7ArenaExpiredForfeit()).toBe('Expired — forfeited');

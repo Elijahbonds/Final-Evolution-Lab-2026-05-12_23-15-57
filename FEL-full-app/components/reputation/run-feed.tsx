@@ -21,6 +21,8 @@ export interface ReputationRunFeedProps extends DeviceOpts {
   run: { score: number; opponentScore?: number; won: boolean; duration: number; stats?: StatBag };
   live: StatBag | null;
   recap: ReputationRecap | null;
+  /** Count the run and draw nothing: the locked modes' end cards stay exactly as they were (lane/switch-on-2). */
+  quiet?: boolean;
   /** The opponent was a real player (an Arena duel): no city rivalry moves. */
   versusPlayer?: boolean;
 }
@@ -44,7 +46,7 @@ export function ReputationRunNote({ outcome }: { outcome: RunOutcome }) {
       {outcome.stepUp && <p data-rep-step-up className="text-[0.85em] font-bold text-fel-white-90">{outcome.stepUp}</p>}
       {outcome.rival && (
         <div data-rep-rival={outcome.rival.id} data-rep-heat={outcome.rival.heat} className={outcome.stepUp ? 'mt-[0.5em]' : ''}>
-          <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{outcome.rival.name}</p>
+          <p className="text-[max(0.72em,12px)] font-bold uppercase tracking-[0.2em] text-fel-white-60">{outcome.rival.name}</p>
           <p className="mt-[0.2em] text-[0.85em] leading-snug text-fel-white-85">{outcome.rival.line}</p>
           {outcome.rival.rematch && <div className="mt-[0.4em]"><Chip href={outcome.rival.rematch.href} tone="accent">{outcome.rival.rematch.label}</Chip></div>}
         </div>
@@ -53,7 +55,7 @@ export function ReputationRunNote({ outcome }: { outcome: RunOutcome }) {
   );
 }
 
-export function ReputationRunFeed({ mode, run, live, recap, versusPlayer, store, now }: ReputationRunFeedProps) {
+export function ReputationRunFeed({ mode, run, live, recap, quiet = false, versusPlayer, store, now }: ReputationRunFeedProps) {
   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
   const report = runForReputation(mode, run, live, recap, versusPlayer);
   const key = report.accepted ? report.sessionId : null;
@@ -67,5 +69,5 @@ export function ReputationRunFeed({ mode, run, live, recap, versusPlayer, store,
     // the run's stats are fixed once it has ended; the server's answer (key) is what arrives later
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, mode]);
-  return outcome ? <ReputationRunNote outcome={outcome} /> : null;
+  return outcome && !quiet ? <ReputationRunNote outcome={outcome} /> : null;
 }

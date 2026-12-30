@@ -1,4 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import {
   CONTACT_REACT_MAX_FOREARM_DEG,
   ContactReactVariedLayer,
@@ -13,6 +14,9 @@ function xRot(deg: number): Quat4 {
   return [Math.sin(r * 0.5), 0, 0, Math.cos(r * 0.5)];
 }
 
+// on since 2026-12-30 (lane/switch-on-2): each case starts with it at 0, so the "at 0" cases still hold what 0 does
+beforeEach(() => { setFeelUser(true); setFeelSession(null); for (const id of ['hoops.contactReactVariedOn']) setFeelOverride(id, 0); });
+afterEach(() => resetFeelForTests());
 afterEach(() => resetHoopsPhase4ServerFlags());
 
 describe('#20 Varied contact reactions (hoops.contactReactVariedOn)', () => {

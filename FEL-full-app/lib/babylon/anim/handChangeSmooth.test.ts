@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import {
   HAND_CHANGE_MAX_ARM_TURN_DEG,
   HAND_CHANGE_REST_GAP_SEC,
@@ -16,10 +17,11 @@ function yRot(deg: number): Quat4 {
   return [0, Math.sin(r * 0.5), 0, Math.cos(r * 0.5)];
 }
 
-afterEach(() => resetHoopsPhase4ServerFlags());
+afterEach(() => { resetHoopsPhase4ServerFlags(); resetFeelForTests(); });
 
 describe('#19 Smooth hand changes (hoops.handChangeSmoothOn)', () => {
   it('switch 0 returns byte-identical arm tracks on p06 probe input', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.handChangeSmoothOn', 0);   // it ships 1 since 2026-12-30
     const layer = new HandChangeSmoothLayer();
     const input: ArmChainTrack = {
       leftArm: yRot(10),

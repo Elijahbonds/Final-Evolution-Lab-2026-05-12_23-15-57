@@ -637,6 +637,7 @@ describe('the expiry rule on the routes that take a stake or a score', () => {
   });
 });
 
+// the plain words ship on since 2026-12-30 (ui.p7PlainWords, docs/SWITCH-ON.md): "Won by forfeit" reads "Won (no-show win)"
 describe('the lobby row (components/arena-view.tsx) — "expired — refunded", "won by forfeit", no PLAY past the deadline', () => {
   it('labels a reclaimed duel by what the expiry did, and an open one past its deadline as settling, with no PLAY', async () => {
     const { duelRowView, timeLeft } = await import('../components/arena-view');
@@ -644,8 +645,8 @@ describe('the lobby row (components/arena-view.tsx) — "expired — refunded", 
     const base = { status: 'ACTIVE', mySubmitted: false, expiresAt: future(5).toISOString(), expired: null, pastExpiry: false };
     expect(duelRowView(base, at)).toMatchObject({ meta: { label: 'Live — play your round' }, playable: true, left: '5h left' });
     expect(duelRowView({ ...base, status: 'VOIDED', expired: 'refunded' }, at)).toMatchObject({ meta: { label: 'Expired — refunded' }, playable: false, left: null });
-    expect(duelRowView({ ...base, status: 'SETTLED', expired: 'won_by_forfeit' }, at)).toMatchObject({ meta: { label: 'Won by forfeit' }, playable: false });
-    expect(duelRowView({ ...base, status: 'SETTLED', expired: 'lost_by_forfeit' }, at).meta.label).toBe('Expired — forfeited');
+    expect(duelRowView({ ...base, status: 'SETTLED', expired: 'won_by_forfeit' }, at)).toMatchObject({ meta: { label: 'Won (no-show win)' }, playable: false });
+    expect(duelRowView({ ...base, status: 'SETTLED', expired: 'lost_by_forfeit' }, at).meta.label).toBe('Expired — missed deadline');
     expect(duelRowView({ ...base, expiresAt: past().toISOString(), pastExpiry: true }, at)).toMatchObject({ meta: { label: 'Expired — settling' }, playable: false, left: null });
     expect(duelRowView({ ...base, unlistedMode: true }, at)).toMatchObject({ meta: { label: 'Coming back soon' }, playable: false, left: '5h left' });
     // a cancel or a tie keeps the plain label; a row from an older server (no expiry fields) is exactly what it was

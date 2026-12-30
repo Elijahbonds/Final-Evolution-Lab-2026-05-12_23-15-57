@@ -6,7 +6,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { clamp01 } from './synthUtil';
 
-export const P6_CROWD_MUSIC_DYN = 0;
+export const P6_CROWD_MUSIC_DYN = 1;
 export type MusicIntensityState = 'calm' | 'intense';
 
 export interface GameTensionInput {

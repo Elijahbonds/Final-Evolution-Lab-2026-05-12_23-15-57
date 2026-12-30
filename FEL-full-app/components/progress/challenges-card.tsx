@@ -22,6 +22,8 @@ export interface ChallengesCardProps {
   run: { score: number; stats?: StatBag };
   live: StatBag | null;
   recap: ChallengeRecap | null;
+  /** Count the run and draw nothing: the locked modes' end cards stay exactly as they were (lane/switch-on-2). */
+  quiet?: boolean;
   /** Tests: the device store and the clock. */
   store?: ChallengeStorage | null;
   now?: () => number;
@@ -48,7 +50,7 @@ function Row({ c }: { c: ChallengeView }) {
   );
 }
 
-export function ChallengesCard({ mode, run, live, recap, store, now = Date.now }: ChallengesCardProps) {
+export function ChallengesCard({ mode, run, live, recap, quiet = false, store, now = Date.now }: ChallengesCardProps) {
   // read on the device after mount (the server render and the first paint draw nothing: no hydration mismatch)
   const [state, setState] = useState<ChallengeState | null>(null);
   const accepted = runForChallenges(mode, run, live, recap);
@@ -62,17 +64,17 @@ export function ChallengesCard({ mode, run, live, recap, store, now = Date.now }
     // the run's stats are fixed once it has ended; the server's answer (key) is what arrives later
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, mode]);
-  if (!state) return null;
+  if (!state || quiet) return null;
   const view = challengeView(state, now());
   if (!view.daily.length && !view.weekly.length) return null;
   return (
     <div data-challenges className="min-w-0 rounded-2xl border border-fel-wire-10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
-      <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{CHALLENGE_COPY.title}</p>
-      <p className="mt-[0.35em] text-[0.75em] font-bold text-fel-white-55">{CHALLENGE_COPY.daily}</p>
+      <p className="text-[max(0.72em,12px)] font-bold uppercase tracking-[0.2em] text-fel-white-60">{CHALLENGE_COPY.title}</p>
+      <p className="mt-[0.35em] text-[max(0.75em,12px)] font-bold text-fel-white-55">{CHALLENGE_COPY.daily}</p>
       <ul className="mt-[0.2em] grid gap-[0.4em] text-[0.85em] leading-snug">{view.daily.map((c) => <Row key={c.id} c={c} />)}</ul>
-      <p className="mt-[0.5em] text-[0.75em] font-bold text-fel-white-55">{CHALLENGE_COPY.weekly}</p>
+      <p className="mt-[0.5em] text-[max(0.75em,12px)] font-bold text-fel-white-55">{CHALLENGE_COPY.weekly}</p>
       <ul className="mt-[0.2em] grid gap-[0.4em] text-[0.85em] leading-snug">{view.weekly.map((c) => <Row key={c.id} c={c} />)}</ul>
-      <p className="mt-[0.4em] text-[0.75em] text-fel-white-55">{CHALLENGE_COPY.noPay}</p>
+      <p className="mt-[0.4em] text-[max(0.75em,12px)] text-fel-white-55">{CHALLENGE_COPY.noPay}</p>
     </div>
   );
 }
