@@ -4013,3 +4013,13 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 +1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
+
+## 2026-12-30, the cleaned movement is switched on (`lane/motion-on`)
+
+The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12-30), both as the coordinator passed them on. From 0 to 1: `anim.cleanClipsOn`,
+`anim.polishCarryOn`, `anim.polishLand`, `anim.polishKnee`. Any of them goes back to 0 on the feel panel. No speed, distance, timing window, jump or hitbox changed.
+- **Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena**, at any value (one rule, `lib/babylon/anim/cleanMotion.ts`, with a test). Checked in the real
+  modes with the switches off and on: every joint the same in the first two and the arena, the same bout to the last digit in Karate Endless.
+- **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
+- **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
+- `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.

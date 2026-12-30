@@ -69,7 +69,10 @@ One minute, same seed, same presses, the four switches off and on, with everythi
   behind-the-back) no longer show one.
 - **Hard ones left, one cause each time and not mended:** a knee straightens in one frame when a jump shot's landing goes into the standing dribble (1v1, once), and a teammate's thighs
   turn 60 degrees at the first step of a defensive slide (3v3, one frame).
-- **What it costs a phone:** the whole frame, pages taking turns: @COST@
+- **What it costs a phone:** the whole frame, pages taking turns: 3v3 +2.3 % give or take 2.2 (six runs), 1v1 +0.8 % give or take 2.1 (twelve). The script's own part is 6.8 % dearer in 3v3. The picture is drawn in software on that
+  machine, so this is a hint for a phone, not its number.
+- **The other sports** (golf, tennis, baseball, home run derby, penalties, football), the same presses: every body goes the same way through the game, and on the frames where a foot is
+  down in both, it slides the same or less. In football a rival's feet were 3 cm in the grass and are out of it. The batter and the batter's stance are unchanged.
 - **A small step back:** at the top of a bounce the palm is 4 to 12 mm off the ball; it was 0 to 3.
 
 ## 2. By eye, 0 to 10, ranked by what a player notices first
