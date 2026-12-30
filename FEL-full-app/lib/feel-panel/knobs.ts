@@ -5273,6 +5273,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/creatures/monsterOne.ts ART_MONSTER_ONE',
     hint: 'Chapter 2 storm-born that have a finished body wear it: the Downpour first, an old street court standing up, its board the face, its net falling rain, the lost ball burning in it. Sculpted and baked, one mesh and one draw, its own clips for standing, walking, both blows, a hit, being open, waking and being beaten, timed by the fight. The hit shape, the timings and the damage are unchanged. The file is fetched once the player is in World 2; if it fails, the stand-in is drawn. 0 = the stand-ins, nothing fetched. Applies to a story opened after the change.',
   },
+  // ── lane/rich-nature (2026-12-30; the owner: "Our open world looks blocky: simple palms, flat ground"). Shown in its test scene only. ──
+  {
+    id: 'art.natureOne', label: 'Nature: the code-made palms, trees, bushes, grass, stones and blended ground, where a scene asks for them (1) / not built (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/visual/nature/natureOne.ts ART_NATURE_ONE',
+    hint: 'The nature set: two palms, a shade tree, a flowering tree and a cypress, each with a near and a far shape, bushes, grass, wild flowers and stones, and a ground of sand, grass, dirt and paving that blends at its edges by the surfaces own height. Leaves move in the wind (a breath only with reduced motion). Warm late sun. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Today only the small test scene mounts it (scripts/probes/rich-nature); the city, the Coast and Venice do not read it, so 1 changes nothing on screen in the app. 0 = nothing of it is built.',
+  },
+  // ── lane/rich-street (2026-12-30; the owner, on the nature set: "Let's do that for all components of the game"). Shown in its test scene only. ──
+  {
+    id: 'art.streetOne', label: 'Street: the code-made lamps, benches, bins, bollards, planters, fences, bike racks, bus shelter, signposts and hydrants, where a scene asks for them (1) / not built (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/visual/street/streetOne.ts ART_STREET_ONE',
+    hint: 'The street set: ten kinds of street furniture in painted metal, steel, wood and concrete, each with a near and a far shape. Metal shines in the late sun and the lamps glow. It shares the nature set light, so trees and furniture sit in one picture. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Nothing in the city, the Coast or Venice reads it yet: 1 changes only its test scene.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
@@ -5763,6 +5775,31 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.phoneFullBodies', label: 'Phones load the full fabric and face files (1) / the light files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/clothingFabricSwitch.ts PHONE_FULL_BODIES',
     hint: '0 = a phone keeps the light body files: no fabric copies, and in a match the bigger face file only for a look that uses it. 1 = the same files as a computer, about 150 MB more picture memory in a match.',
+  },
+  {
+    id: 'ui.skinTrue', label: 'The skin a player picks is the skin the body has (1) / the match of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/closet/skinColour.ts SKIN_TRUE',
+    hint: 'At 0 the deep and middle skins come out lighter than the swatch and the four lightest nearly alike. At 1 the middle of the skin is the swatch; the four deepest stay a little over it, or the face would go dark. The finished bodies wear the same. The Physics Arena and Karate Endless keep the match of before. A look saved in the new builder has this already.',
+  },
+  {
+    id: 'ui.skinLight', label: 'Light through the skin: the same red on every skin (0) / in the skin’s own colour (1) / less only on skins deeper than the starting one (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/skinLight.ts SKIN_LIGHT',
+    hint: 'What makes the deepest skins look red-brown on a court. 1 comes closest to the picked colour and also darkens the starting skin; 2 leaves the starting skin and every lighter one alone. Best with the picked skin switch on. The Physics Arena and Karate Endless keep 0.',
+  },
+  {
+    id: 'ui.skinSoft', label: 'Skin on the body: the swatch’s own orange (0) / natural brown (1)', def: 1, min: 0, max: 1.4, step: 0.05, unit: '×', group: 'Look',
+    source: 'lib/closet/skinColour.ts SKIN_SOFT',
+    hint: 'The middle tones read as paint under a low sun or a lamp. This takes colour strength out of them, on the body only: the swatches stay as they are, and so does how light each tone is. With the picked skin switch on.',
+  },
+  {
+    id: 'ui.skinForm', label: 'Light on a deep face in the dark: none (0) / a little (1)', def: 1, min: 0, max: 3, step: 0.1, unit: '×', group: 'Look',
+    source: 'lib/babylon/core/skinForm.ts SKIN_FORM',
+    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. With the picked skin switch on.',
+  },
+  {
+    id: 'ui.skinOthers', label: 'The coach, the opponents and the story’s people: the player’s new skin (1) / the skin of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/skinOthers.ts SKIN_OTHERS',
+    hint: 'The light through their skin and its glow take the skin’s own colour, so a deep skin is no longer lifted to red-brown or gray. The onlookers, the characters of a Studio game, the Physics Arena and Karate Endless keep the skin of before. Read when a body arrives.',
   },
   {
     id: 'ui.phoneLight', label: 'The soft shading on phones too (1) / phones keep today’s light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
