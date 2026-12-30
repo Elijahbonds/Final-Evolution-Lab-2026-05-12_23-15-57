@@ -106,6 +106,8 @@ describe('cheaper, and drawn the same', () => {
     for (const k of Object.keys(ref.turns)) { expect(now.turns[k].length, k).toBe(ref.turns[k].length); ref.turns[k].forEach((r, f) => { for (let j = 0; j < r.length; j += 4) { n++; expect(between(Q(r, j), Q(now.turns[k][f], j)), `${k} frame ${f} joint ${j / 4}`).toBeLessThan(0.1); } }); }
     for (const k of Object.keys(ref.ball)) ref.ball[k].forEach((p, f) => expect(Vector3.Distance(V(p), V(now.ball[k][f])), `${k} ball ${f}`).toBeLessThan(1e-4));
     ref.up.forEach((y, f) => expect(Math.abs(y - now.up[f]), `hips ${f}`).toBeLessThan(1e-4)); expect(n).toBeGreaterThan(1000);
+    // the pass's other way through (anim.polishCarryOn with anim.polishKnee, both 0 as shipped) runs over the same stretch and puts all back
+    setFeelOverride('anim.polishCarryOn', 1); setFeelOverride('anim.polishKnee', 1); const other = await drawn('threevthree', 1, 'sprint'); expect(other.put).toBe(true); expect(other.turns.flat().every((q) => Number.isFinite(q.x + q.y + q.z + q.w))).toBe(true); resetFeelForTests();
     // and the comparison sees a switch: with them at 0 the same stretch is drawn otherwise
     const off = await drawn('threevthree', 0, 'gather'); expect(Math.max(...ref.turns.gather.flatMap((r, f) => off.turns[f].map((q, k) => between(Q(r, k * 4), q))))).toBeGreaterThan(20);
   }, 240_000);

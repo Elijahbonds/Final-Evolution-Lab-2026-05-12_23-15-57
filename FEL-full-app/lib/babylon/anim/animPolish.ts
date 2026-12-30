@@ -34,7 +34,7 @@ import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { reachElbowPole, shapeReach } from './HandIK';
 import { courtGame } from './clipScope';
-import { holdable, kneePoleToRef, kneeSideToRef, kneeSideOn, legReachOn, putElsewhere } from './legSink';
+import { holdable, kneePoleToRef, kneeSide, kneeSideToRef, kneeSideOn, legReachOn, putElsewhere } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
