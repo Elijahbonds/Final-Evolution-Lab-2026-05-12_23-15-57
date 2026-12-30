@@ -53,7 +53,7 @@ const SCENES: Record<string, Scene> = {
     const { BadgesSection } = await import('@/components/profile-v2/badges-section');
     const badges = { streakDays: 6, nextStreakGoal: 7, level: { level: 12, into: 640, need: 1200 }, academyPassed: 3, ghostBeats: 5, ghostBestRun: 2, hasCoach: false,
       mastery: [{ mode: 'hoops1v1', name: 'Ones', tier: 4, label: 'Platinum' }, { mode: 'threePoint', name: '3-Point', tier: 2, label: 'Silver' }, { mode: 'velocityKart', name: 'Velocity Kart', tier: 1, label: 'Bronze' }] };
-    return { default: () => column(h(BadgesSection as unknown as (p: unknown) => JSX.Element, { key: 'b', data: { badges } })) };
+    return { default: () => column(h(BadgesSection as unknown as (p: Record<string, unknown>) => JSX.Element, { key: 'b', data: { badges } })) };
   } },
   crew: { path: '/groups/c1', load: async () => {
     const { CrewCard } = await import('@/components/crews/when-on');
@@ -115,7 +115,8 @@ async function resolveTree(node: ReactNode): Promise<unknown> {
 }
 (async () => {
   const mod = await cfg.load();
-  const tree = (await resolveTree((await mod.default(cfg.props ?? {})) as ReactNode)) as ReactNode;
+  const raw: unknown = await (mod.default(cfg.props ?? {}) as unknown as Promise<unknown>);
+  const tree = (await resolveTree(raw as ReactNode)) as ReactNode;
   createRoot(document.getElementById('root')!).render(cfg.bare ? tree as ReactElement : h(Fragment, null, h(StatusRail), tree, h(TabBar)));
   setTimeout(() => { document.body.dataset.a11yReady = '1'; }, 1600);
 })().catch((e) => { document.body.dataset.a11yError = String(e?.stack ?? e); });
