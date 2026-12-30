@@ -27,6 +27,7 @@ import { CONTROLS_OFFENCE as ONES_OFFENCE, CONTROLS_DEFENCE as ONES_DEFENCE } fr
 // (threevthreeControls, not threevthreeRules: the rules file imports BasketballCore — Babylon — and this panel is under every splash)
 import { CONTROLS_OFFENCE as THREES_OFFENCE, CONTROLS_DEFENCE as THREES_DEFENCE } from '../modes/threevthreeControls';
 import { STATIC_CONTROLS } from './staticControls';
+import { onevoneTouchDefense, onevoneTouchOffense, threevthreeTouchDefense, threevthreeTouchOffense } from './touchHoopsLines';
 
 export interface PanelLines {
   /** The pad / keys / touch list. */
@@ -131,6 +132,8 @@ export interface PanelGroup {
   color: string;
   /** The list, exactly as the mode's rules file writes it. */
   text: string;
+  /** The same list for a touch screen, in the deck's own button names (touchHoopsLines.ts). */
+  touch: () => string;
 }
 
 /**
@@ -145,12 +148,12 @@ export interface PanelGroup {
  */
 export const PANEL_GROUPS: Readonly<Record<string, readonly PanelGroup[]>> = {
   onevone: [
-    { title: 'OFFENSE', color: 'var(--fel-cyan)', text: ONES_OFFENCE },
-    { title: 'DEFENSE', color: 'var(--fel-gold)', text: ONES_DEFENCE },
+    { title: 'OFFENSE', color: 'var(--fel-cyan)', text: ONES_OFFENCE, touch: onevoneTouchOffense },
+    { title: 'DEFENSE', color: 'var(--fel-gold)', text: ONES_DEFENCE, touch: onevoneTouchDefense },
   ],
   threevthree: [
-    { title: 'OFFENSE', color: 'var(--fel-cyan)', text: THREES_OFFENCE },
-    { title: 'DEFENSE', color: 'var(--fel-gold)', text: THREES_DEFENCE },
+    { title: 'OFFENSE', color: 'var(--fel-cyan)', text: THREES_OFFENCE, touch: threevthreeTouchOffense },
+    { title: 'DEFENSE', color: 'var(--fel-gold)', text: THREES_DEFENCE, touch: threevthreeTouchDefense },
   ],
 };
 

@@ -187,11 +187,11 @@ export function controlLines(modeId: string, opts: { body?: boolean; fallback?: 
 /**
  * HOOPS PAUSE (2026-10-06; owner: "Hoops pause: Controls panel only"): a mode's titled groups (panelLines PANEL_GROUPS —
  * the 1v1 and 3v3 OFFENSE / DEFENSE lists), each split like a hint, or null. They are the same for the body (the hoops
- * modes have no body words).
+ * modes have no body words). On a touch screen they are the deck's own words (lane/pause-glass).
  */
-export function titledGroups(modeKey: string): ControlsGroup[] | null {
+export function titledGroups(modeKey: string, device?: ControlsDevice): ControlsGroup[] | null {
   const g = PANEL_GROUPS[modeKey];
-  return g ? g.map((x) => ({ title: x.title, color: x.color, lines: splitHint(x.text) })) : null;
+  return g ? g.map((x) => ({ title: x.title, color: x.color, lines: splitHint(device === 'touch' ? x.touch() : x.text) })) : null;
 }
 
 /** The device's rows; then its trick lines (a board's table), then the mode's own lines — in its titled groups, if it has them. */
@@ -200,7 +200,7 @@ export function titledGroups(modeKey: string): ControlsGroup[] | null {
 export function controlsSheet(modeId: string, device: ControlsDevice, opts: { body?: boolean; fallback?: string; family?: PadFamily } = {}): ControlsSheet {
   const family = device === 'pad' ? opts.family : undefined;
   const moves = moveLines(modeId, device, family);
-  const titled = titledGroups(slotModeKey(modeId));
+  const titled = titledGroups(slotModeKey(modeId), device);
   const groups: ControlsGroup[] = titled
     ? [...(moves.length ? [{ lines: moves }] : []), ...titled]
     : [{ lines: [...moves, ...controlLines(modeId, opts)] }];
