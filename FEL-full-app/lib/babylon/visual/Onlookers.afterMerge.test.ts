@@ -66,6 +66,15 @@ describe('Onlookers nextAfterMergeSec', () => {
     crowd.dispose();
   });
 
+  it('nextAfter: the next body waits for it too, after the merge (lane/world-on)', async () => {
+    roots.length = 0; state.clear();
+    const { scene, frame } = fakeScene(), go: Array<() => void> = [];
+    const crowd = new Onlookers(scene as never, spots, '#2b3550', Vector3.Zero(), { oneBodyPerFrame: true, nextAfterMergeSec: 60, nextAfter: () => new Promise((r) => { go.push(r); }) });
+    await frame(8); expect(roots.length).toBe(1);
+    go[0](); await frame(4); expect(roots.length).toBe(2); await frame(8); expect(roots.length).toBe(2);
+    crowd.dispose();
+  });
+
   it('set: a body with no merge (off: not the phone tier) does not hold the queue', async () => {
     roots.length = 0; state.clear();
     const { scene, frame } = fakeScene();

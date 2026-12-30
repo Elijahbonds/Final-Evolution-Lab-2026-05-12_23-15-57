@@ -450,8 +450,7 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   if (scene.isDisposed) { view.dispose(); return null; }
   const town = townOn ? await build(zoneTownSteps(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm: false, detail, ahead: (m) => first.add(m) })) : null;
   await nextFrame();
-  // the market and the townsfolk come once you are down: nobody sees them from up here, and their bodies are the zone's dearest arrival
-  if (town) { const tick = town.update.bind(town); town.update = (dt) => tick(inTheAir(host.player) ? 0 : dt); }
+  // lane/world-on: the market and the townsfolk start to come while you are still over the sea, one at a time and out of sight, so that they stand there when you look at the town
   const strip = travelCoastStripOn() ? mine(() => mountStripView(scene, root, COAST_STRIP)) : null;   // lane/travel
   const herd = on('coast.creaturesOn', COAST_CREATURES_ON) ? new CreatureHerd(undefined, on('coast.creatureAware', COAST_CREATURE_AWARE)) : null;
   const creatures = herd ? new CreatureBodies(scene, herd, true) : null;

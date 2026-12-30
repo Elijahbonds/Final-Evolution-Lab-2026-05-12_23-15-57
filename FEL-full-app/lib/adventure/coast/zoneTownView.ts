@@ -20,7 +20,7 @@ import type { AbstractMesh } from '@babylonjs/core';
 import { Onlookers } from '@/lib/babylon/visual/Onlookers';
 import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
 import { comeUp, keepUnseen } from './comeUp';
-import { bodyMergeState } from '@/lib/babylon/core/bodyMerge';
+import { bodyMergeState, setBodyMergePace } from '@/lib/babylon/core/bodyMerge';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
 import { feel } from '@/lib/feel-panel/feel';
@@ -37,6 +37,9 @@ export const COAST_TOWNSFOLK_LOD = 1;
  *  been joined into one mesh (bodyMerge, the phone tier), or after this many seconds — the four bodies are never all drawn in pieces in
  *  the same frame. 0 = the next one comes the frame after the last lands, as before. */
 export const COAST_TOWNSFOLK_WAIT_MERGE = 3;
+/** lane/world-on, on the Coast you fly to: the pause between one townsperson and the next (s), and how often a waiting one is asked whether its shaders
+ *  match (frames). assumption: first cuts. [TUNE] */
+export const FOLK_PAUSE_SEC = 0.6, FOLK_ASK_EVERY = 10;
 
 /** A flat band on the ground (radius r, width w): RING_SEGMENTS × 2 triangles (a torus at the same look was 2,592). */
 function groundRing(name: string, r: number, w: number, scene: Scene): Mesh {
@@ -187,12 +190,18 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
   const folk = TOWNSFOLK.slice(0, Math.max(0, Math.min(TOWNSFOLK.length, Math.round(o.townsfolk))));
   let crowd: Onlookers | null = null;
   // lane/world-integrate: a townsperson waits under the ground (there, so that the body merge goes on with it) until it is one body and drawn once
-  const below = new Set<TransformNode>();
+  const below = new Set<TransformNode>(), up = new WeakMap<TransformNode, Promise<void>>();
+  /** One at a time, and a breath between: the next is asked for once the last one stands. */
+  const nextOne = async (b: TransformNode): Promise<void> => {
+    await up.get(b);
+    for (const from = t; !disposed && t - from < FOLK_PAUSE_SEC;) await new Promise<void>((r) => { scene.onBeforeRenderObservable.addOnce(() => r()); });
+  };
   const rise = (b: TransformNode): void => {
     below.add(b);
     const unseen = keepUnseen(b);
     const parts = b.getChildMeshes().filter((m) => m.material && m.isVisible && m.isEnabled());
-    void comeUp(b, {
+    setBodyMergePace(scene, b, FOLK_ASK_EVERY);
+    up.set(b, comeUp(b, {
       part: () => {
         unseen.more();
         const m = parts.shift(), e = scene.getEngine(), was = e.currentRenderPassId;
@@ -202,10 +211,10 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
       },
       joining: () => bodyMergeState(scene, b) === 'pending', ahead: () => o.ahead!(b.getChildMeshes().filter((m) => m.layerMask !== 0)),
       gone: () => disposed || b.isDisposed(), next: (fn) => { scene.onBeforeRenderObservable.addOnce(fn); }, now: () => t,
-    }).finally(() => { below.delete(b); unseen.end(); });
+    }).finally(() => { below.delete(b); unseen.end(); }));
   };
   const loadCrowd = () => folk.length ? new Onlookers(scene, folk.map((p) => new Vector3(p.at[0], terrainY(p.at[0], p.at[1]), p.at[1])), '#2b3550',
-    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), onSpawn: (b) => { mark('body'); if (o.ahead) rise(b); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
+    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), ...(o.ahead ? { nextAfter: nextOne } : {}), onSpawn: (b) => { mark('body'); if (o.ahead) rise(b); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
 
   // "!" over a townsperson whose quest is on offer
   const bang = new DynamicTexture('coast_bang', 64, scene, false); texs.push(bang);
