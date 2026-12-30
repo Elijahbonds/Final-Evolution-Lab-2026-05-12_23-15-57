@@ -3,9 +3,10 @@
 // They wear their own photographs, so there is no tone to match. What the player's skin lost, theirs loses here:
 //   the light through it takes the skin's own colour, not one red for everyone (skinThrough.ts)
 //   the stage's floor of light glowed with 6 percent of WHITE on them (their photograph is multiplied by white); here with 6 percent of the skin itself
-// Who: the coach as the body you play, and everyone a mode spawns to play with or against you. NOT: a kit body (its own skin is applySkinMap's), the crowd and the onlookers, the people of the
-// story (STORY_PLACES: the owner sees them first), the Physics Arena and Karate Endless. In the Dunk Contest and the Dunk Duel the opponents follow through this same switch; no file of theirs
-// is touched. Two bodies of one file share one material: an onlooker who is the same person as an opponent on that court has his skin.
+// Who: the coach as the body you play, everyone a mode spawns to play with or against you, and the people of the story (a partner who is a person, the Sanctuary's person; the owner saw them
+// first and said yes, 2026-12-30. The trainer and the shadow rival wear a made look: applySkinMap and heroOneDress do theirs). NOT: a kit body (its own skin is applySkinMap's), the crowd and the
+// onlookers, a Studio game's own characters, the Physics Arena and Karate Endless. In the Dunk Contest and the Dunk Duel the opponents follow through this same switch; no file of theirs is
+// touched. Two bodies of one file share one material: an onlooker who is the same person as an opponent on that court has his skin.
 import { MaterialPluginBase, PBRMaterial, RegisterClass } from '@babylonjs/core';
 import type { AbstractMesh, Material, Nullable } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
@@ -15,8 +16,6 @@ import { SKIN_GLOW } from './skinTrue';
 import { lightThroughSkin } from './skinThrough';
 
 export const SKIN_OTHERS = 1;   // the owner, 2026-12-30, "Yes to both"
-/** Where the people are the story's, or live there. */
-export const STORY_PLACES: readonly string[] = ['adventure', 'coast_zone', 'sanctuary', 'venice_hub'];
 export const SKIN_GLOW_PLUGIN = 'FELSkinGlow';
 /** The floor glows with what the photograph is multiplied by; take off what is more than the skin's own. A flash of a hit, or no floor at all, stays what it is. */
 const CODE = `
@@ -31,11 +30,10 @@ export class SkinGlowPlugin extends MaterialPluginBase {
 }
 RegisterClass('BABYLON.SkinGlowPlugin', SkinGlowPlugin);   // Material.clone builds plugins by name
 
-export interface Other { url: string; role: 'player' | 'opponent'; onlooker?: boolean }
+export interface Other { url: string; onlooker?: boolean }
 export function skinOthersOn(scene: { metadata?: unknown }, who: Other): boolean {
   let v = SKIN_OTHERS; try { v = feel('ui.skinOthers', SKIN_OTHERS); } catch { /* the default */ }
-  if (v < 0.5 || looksLocked(scene) || who.onlooker || isKitBodyUrl(who.url)) return false;
-  return who.role === 'player' || !STORY_PLACES.includes(String((scene.metadata as { felModeId?: unknown } | null | undefined)?.felModeId ?? ''));
+  return v >= 0.5 && !looksLocked(scene) && !who.onlooker && !isKitBodyUrl(who.url);
 }
 /** The two steps on one skin. Doing it twice changes nothing. */
 export function otherSkin(mat: PBRMaterial): void { lightThroughSkin(mat); if (!mat.pluginManager?.getPlugin(SKIN_GLOW_PLUGIN)) new SkinGlowPlugin(mat); }

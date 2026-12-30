@@ -1,4 +1,4 @@
-// lane/skin-true: the people of the story, each as today and with the new skin, for the owner to see first (ui.skinOthers leaves them alone: skinOthers.ts STORY_PLACES). One frozen frame of the
+// lane/skin-true: the people of the story, each as today and with the new skin, for the owner to see first (he said yes, 2026-12-30; run it with ui.skinOthers at 0). One frozen frame of the
 // Adventure's hub in its own light; the bodies are the ones the story asks for, spawned by its own calls: the trainer, a partner who is a person (any one of the cast: three of them), the
 // Sanctuary's person, and Chapter 2's shadow rival (the player's own look, drained). A "try-*" job of ../swap-in/hold.sh on `adventure`; read: the STORY line of the log.
 const go = `const S = window.__story = { done: false, who: [] }, L0 = window.__land, cam = scene.activeCamera, V = cam.position.constructor;

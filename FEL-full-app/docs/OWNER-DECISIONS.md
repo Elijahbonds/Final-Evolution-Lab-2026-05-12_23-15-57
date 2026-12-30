@@ -3981,7 +3981,9 @@ Shown the new skin tones, the owner was asked two questions and answered **"Yes 
 1. **Tone down the orange, and lift the deepest faces a little at night, before the new skin goes in.** `ui.skinSoft` **1**: on the body the middle tones are a natural brown; the swatches stay as they are, and so does how light each tone is. `ui.skinForm` **1**: a
    soft light on the four deepest skins (a little on the fifth, so the order holds) where the place itself is dark, for cheek, brow, nose and jaw. It lifts the face's form, not the tone.
 2. **The coach and today's opponents get the new skin too; the story characters are checked and shown to the owner before they change.** `ui.skinOthers` **1**. Teammates wear the same bodies and follow. The opponents of the Dunk Contest and the Dunk Duel follow by the
-   same switch, by colour alone; no file of theirs is edited. The people of the story (the trainer, a partner who is a person, the Sanctuary's person), the onlookers, the Physics Arena and Karate Endless are as they were.
+   same switch, by colour alone; no file of theirs is edited. The onlookers, the Physics Arena and Karate Endless are as they were.
+3. **The people of the story follow** (about 18:40Z the same day). Asked with their picture in front of them, today beside new, the owner said **"Yes I do"** (as the coordinator passed it on). By the same switches: the trainer, a partner who is a person, the Sanctuary's person
+   and the shadow rival. A Studio game's own characters stay as they are: nobody has seen those yet.
 
 ## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
 

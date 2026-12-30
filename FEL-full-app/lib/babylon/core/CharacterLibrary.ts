@@ -631,7 +631,7 @@ export const CharacterLibrary = {
       else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
     } else {
       applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
-      if (!mirror) applySkinOthers(meshes, scene, { url: effectiveUrl, role, onlooker: opts.onlooker });   // lane/skin-true (ui.skinOthers): the coach and the opponents
+      if (!mirror) applySkinOthers(meshes, scene, { url: effectiveUrl, onlooker: opts.onlooker });   // lane/skin-true (ui.skinOthers): the coach, the opponents, the story's people
     }
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //

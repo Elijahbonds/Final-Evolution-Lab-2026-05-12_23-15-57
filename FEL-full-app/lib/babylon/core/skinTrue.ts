@@ -11,7 +11,7 @@ import { looksLocked } from './cleanRiggingSwitch';
 
 export { SKIN_TRUE, skinOwn, skinOwnFinished, skinOwnOf };
 export const skinTrueOn = (scene: { metadata?: unknown }): boolean => skinTrueAsked() && !looksLocked(scene);
-/** A body that wears a made look but is not a player: a Studio game's own characters among the onlookers, the story's trainer. The owner has not been asked about people other than the player, so they keep today's skin. */
+/** A body that wears a made look but is not a player: a Studio game's own characters among the onlookers (nobody has seen those in the new skin yet), a finished opponent. They keep today's skin. */
 const today = new WeakSet<object>();
 export const keepTodaysSkin = (root: object): void => { today.add(root); };
 export const keepsTodaysSkin = (root: object): boolean => today.has(root);
