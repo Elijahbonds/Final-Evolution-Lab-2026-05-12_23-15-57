@@ -19,7 +19,7 @@ def fit(P, F, W0, M, mask, pre=40, it=50, keep=2e-3, sweeps=300):
     e0 = np.sqrt(np.einsum('nb,nbc,nc->n', a, G, a)).mean(); e1 = np.sqrt(np.maximum(np.einsum('nb,nbc,nc->n', w, G, w), 0)).mean(); W = W0.copy(); W[v] = W0[v] * (1 - mask[v, None]) + w * mask[v, None]; W = np.maximum(W, 0); W = W * (1 - .7 * k) + smooth(W, A, 3, .5) * .7 * k; W /= W.sum(1, keepdims=True); print('weights fitted', len(v), 'vertices; off the soft shape', round(e0 * 1000, 2), '->', round(e1 * 1000, 2), 'mm'); return W
 def soft_shoulders(b, f):
     """The kit's body weights with the shoulders fitted (poses.json: 48 frames of the clips 1v1 plays, from scripts/probes/hero-one/poses.ts)."""
-    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = even_neck(P, F2, fit(P, F2, W2, poses(f), shoulders(P))); Q = np.zeros((n, 3)); Q[used] = round_shoulders(plain_chest(P, F2) if b['who'].get('sex') in ('woman', 'female') else P, F2, W[used], f); keep = np.setdiff1d(np.arange(n), used); Q[keep] = Q[keep] * 0; m = np.isin(w, used); b['p'] = np.where(m[:, None], Q[w], b['p']); b['p'] = bones_under(b['p'], W[w], b['rig'].at, w, b['idx'], b['who'].get('sex') in ('woman', 'female')); return bend_where_it_bends(b['p'], W[w], b['rig'].at)
+    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = even_neck(P, F2, fit(P, F2, W2, poses(f), shoulders(P))); Q = np.zeros((n, 3)); Q[used] = round_shoulders(plain_chest(P, F2) if b['who'].get('sex') in ('woman', 'female') else P, F2, W[used], f); keep = np.setdiff1d(np.arange(n), used); Q[keep] = Q[keep] * 0; m = np.isin(w, used); b['p'] = np.where(m[:, None], Q[w], b['p']); b['p'] = arm_in_line(b['p'], W[w], b['rig'].at, w, b['idx']) if b['who'].get('role') == 'opponent' else b['p']; b['p'] = bones_under(b['p'], W[w], b['rig'].at, w, b['idx'], b['who'].get('sex') in ('woman', 'female')); return bend_where_it_bends(b['p'], W[w], b['rig'].at)
 def even_neck(P, F, W, it=4):
     """The kit's shoulder weight jumps from nothing to a third between neighbours at the side of the neck; evened out a little. (The dark cracks
     above the collar were these many-jointed points cut hard to four in the file: 399 folds over the 48 poses on her. See hlib.top4: now 1.)"""
@@ -54,6 +54,17 @@ def bend_where_it_bends(P, W, at):
         A, F, H = (B[S + x] for x in ('Arm', 'ForeArm', 'Hand')); t = (P[:, 0] - at[H][0]) * k; s = W[:, H] + W[:, F]; g = .12 * smoothstep(-.12, -.02, t) + .88 * smoothstep(-.045, .036, t); m = (t > -.13) & (s > 0); W[m, H] = (s * g)[m]; W[m, F] = (s * (1 - g))[m]
         t = (P[:, 0] - at[F][0]) * k; s = W[:, A] + W[:, F]; back = smoothstep(.036, -.022, P[:, 2] - at[F][2]); g = smoothstep(-.042 - .058 * back, .038 - .050 * back, t); m = (np.abs(t) < .125) & (s > .5); e = (smoothstep(.125, .095, np.abs(t)))[m]; new = (s * g)[m]; old = W[m, F]; W[m, F] = old + (new - old) * e; W[m, A] = s[m] - W[m, F]
     return W
+def arm_in_line(P, W, at, weld, F):
+    """lane/cast-24: on some of the kit's bodies the forearm sits up to 5 cm behind the upper arm in the rest pose, a step at the elbow, and the next step made a ledge of it.
+    Each slice of the arm is moved so that the middle runs straight from 13 cm above the elbow to 15 cm below, and its depth is evened. assumption: the spans and the 28 mm, by eye."""
+    P = P.copy(); bins = np.arange(-.15, .171, .01)
+    for S, k in (('Left', 1), ('Right', -1)):
+        arm = sum(W[:, B[S + x]] for x in ('Arm', 'ForeArm', 'Hand')) > .5; t = (P[:, 0] - at[B[S + 'ForeArm']][0]) * k; near = [P[arm & (np.abs(t - v) < .012)][:, 2] for v in bins]; ok = np.array([len(z) > 5 for z in near]); rim = lambda q: np.interp(bins, bins[ok], [np.percentile(z, q) for z in near if len(z) > 5]); lo, hi = rim(2), rim(98)
+        c, h = (lo + hi) / 2, (hi - lo) / 2; g = np.exp(-((bins[:, None] - bins[None]) / .028) ** 2 / 2); g /= g.sum(1, keepdims=True); e = smoothstep(-.14, -.09, bins) * smoothstep(.16, .11, bins); c1 = c + (g @ np.interp(bins, [-.13, .15], np.interp([-.13, .15], bins, c)) - c) * e; h1 = h + (g @ h - h) * e
+        if np.abs(c1 - c).max() < .012: continue      # (an arm that runs in one line already stays as it is)
+        m = arm & (t > -.14) & (t < .16); at_ = lambda a: np.interp(t[m], bins, a); P[m, 2] = at_(c1) + (P[m, 2] - at_(c)) * at_(h1) / at_(h); print(S, 'arm in line: most', round(np.abs(c1 - c).max() * 1000, 1), 'mm')
+        n = weld.max() + 1; V = np.zeros((n, 3)); V[weld] = P; u = np.zeros(n); u[weld] = smoothstep(-.06, -.02, t) * smoothstep(.13, .08, t) * arm; Q = even(V, adjacency(weld[F], n), 12); P = (V + (Q - V) * u[:, None])[weld]      # (the old step's slope is still in the points of the crease)
+    return P
 def bones_under(P, W, at, weld, F, woman):
     """lane/cast-face-arms: the arm was one smooth tube from the biceps to the hand. The point of the elbow stands out behind the joint, the arm is a little
     narrower just above it, and the wrist is as thick as a grown wrist (his was 15 cm round). assumption: the amounts, by eye and from common body sizes."""

@@ -83,7 +83,17 @@ def give_way(P, W, idx, weld, cov, nets, most=.040):
         for _ in range(10): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
         gone = np.minimum(gone + o * deep, most)
     p = p - N * gone[:, None]; still = (outside(p) > .002) & (cov[f] > .028); still = still | (np.asarray(A @ still.astype(float)).ravel() > 0) & (cov[f] > .028)
+    if len(nets) > 1: still &= ~below_the_hem(p, v, nets[1::2])      # (the knee: a stride lifts the hem over it, and where its skin had been left out one looked into the leg)
     print(f'  skin under the clothes drawn in at {(gone > .0005).sum()} points, most {gone.max() * 1000:.0f} mm; left out at {still.sum()}'); return p[w], still[w]
+def below_the_hem(p, v, shorts):
+    """The points of the legs that some move of the game shows under the hem of the shorts."""
+    out = np.zeros(len(p), bool)
+    for M in GAME:
+        q = skin(p, v, M)
+        for s, x in (('Left', 1), ('Right', -1)):
+            leg = np.flatnonzero(v[:, B[s + 'UpLeg']] + v[:, B[s + 'Leg']] > .5); up = q[v[:, B[s + 'UpLeg']] > .8].mean(0)
+            for m in shorts: ring = skin(m['P'], m['W'], M)[[j for j, (nm, _) in enumerate(m['row']) if nm == 'hem' and m['P'][j, 0] * x > 0]]; a = up - ring.mean(0); a /= np.linalg.norm(a); out[leg] |= ((q[leg] - ring[cKDTree(ring).query(q[leg])[1]]) @ a) < 0
+    return out
 def clear(r, m, gap, most=.030, limb=('UpLeg', 'Leg'), edge='hem', reach=(.12, .07)):
     """A big man's thigh can still come through the hem, and his arm through the sleeve, because evening the let-out takes some of it back: here the evening may only ever add."""
     w = m['w']; f = np.unique(w, return_index=True)[1]; P, W = m['P'][f], m['W'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); need = np.zeros(len(P)); leg = lambda W, s: sum(W[:, B[s + b]] for b in limb)

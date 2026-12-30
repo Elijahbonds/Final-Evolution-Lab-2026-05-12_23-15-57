@@ -77,6 +77,16 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     for (let v = 0; v < a.P.length / 3; v++) { const z = [0, 1, 2].reduce((s, j) => s + (a.P[v * 3 + j] - H.c[j]) * H.Z[j], 0), out = Math.hypot(...[0, 1, 2].map((j) => b.P[v * 3 + j] - a.P[v * 3 + j])), at = z > Zf - 0.012 ? front : z < Zf - 0.06 ? back : null; if (at) { at[0]++; at[1] = Math.max(at[1], out); } }
     expect(front[0]).toBeGreaterThan(4); expect(front[1]).toBeLessThan(0.001); expect(back[0]).toBeGreaterThan(10); expect(back[1]).toBeGreaterThan(0.004); expect(back[1]).toBeLessThan(0.0047);
   });
+  it('a wristband goes all the way round, also where the phone\'s arm has no point under it', () => {
+    const { F, H, J } = B[f], L = Math.hypot(...[0, 1, 2].map((j) => J.LeftHand[j] - J.LeftForeArm[j])), at = (v: number): number => [0, 1, 2].reduce((s, j) => s + (F.P[v * 3 + j] - J.LeftForeArm[j]) * (J.LeftHand[j] - J.LeftForeArm[j]) / L, 0);
+    // the points inside the band moved out of it along the arm: what is left is an arm as coarse as that
+    const P = Float32Array.from(F.P); for (let v = 0; v < F.n; v++) { const t = at(v) / L; if (F.x[v] > 0.1 && t > 0.7 && t < 1) for (let j = 0; j < 3; j++) P[v * 3 + j] += ((t < 0.865 ? 0.7 : 1) - t) * (J.LeftHand[j] - J.LeftForeArm[j]); }
+    const C = { ...F, P } as ClothBodyField, cuts = cutsOf(C, H, J, ['wristbands'], 'Right'), g = clothOf(C, cuts, COL)!; expect(cuts.some((c) => c.ends)).toBe(true);
+    const mid = [0, 1, 2].map((j) => J.LeftForeArm[j] + (J.LeftHand[j] - J.LeftForeArm[j]) * 0.865), seen = new Set<number>(), old = new Set<number>(), look = (g: { P: Float32Array }, to: Set<number>): void => { for (let v = 0; v < g.P.length / 3; v++) if (g.P[v * 3] > 0.1 === mid[0] > 0) to.add(Math.floor((Math.atan2(g.P[v * 3 + 1] - mid[1], g.P[v * 3 + 2] - mid[2]) + Math.PI) / (Math.PI / 4)) % 8); };
+    look(g, seen); expect(seen.size).toBe(8); const bare = clothOf(C, cuts.map((c) => ({ ...c, ends: undefined })), COL); if (bare) look(bare, old); expect(old.size).toBeLessThan(8);
+    let lift = 0; for (let v = 0; v < g.P.length / 3; v++) lift = Math.max(lift, Math.hypot(g.P[v * 3 + 1] - mid[1], g.P[v * 3 + 2] - mid[2])); expect(lift).toBeGreaterThan(0.02);
+const real = cutsOf(F, H, J, ['wristbands'], 'Right'), was = clothOf(F, real.map((c) => ({ ...c, ends: undefined })), COL)!, now = clothOf(F, real, COL)!; expect(now.I.length / 3).toBeLessThan(was.I.length / 3 + 320);   // (the player's own phone bodies had small gaps too: about 300 triangles more for the pair)
+  });
   it('the chain closes round the neck', () => { const { F, H } = B[f], g = chainOf(F, H, false); expect(g.P.every(Number.isFinite)).toBe(true); expect(g.I.length / 3).toBe(2400); for (let v = 0; v < g.W.length; v += 4) expect(g.W[v] + g.W[v + 1] + g.W[v + 2] + g.W[v + 3]).toBeCloseTo(1, 3); });
   it('a band goes round the face the player made', () => {
     const { root, ref, scene } = B[f], wide = (): Mesh => { const m = ref.clone('w', null)!; m.makeGeometryUnique(); const P = Float32Array.from(ref.getVerticesData('position')!); for (let i = 0; i < P.length; i += 3) P[i] *= 1.05; m.setVerticesData('position', P); return m; }, span = (m: Mesh): number => { const P = m.getVerticesData('position')!; let a = 9, b = -9; for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } return b - a; };

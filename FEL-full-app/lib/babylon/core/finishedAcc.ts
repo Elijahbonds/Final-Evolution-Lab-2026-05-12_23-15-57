@@ -4,7 +4,7 @@
 
 import { BoundingInfo, Color3, Mesh, PBRMaterial, VertexBuffer, VertexData, type Scene, type TransformNode } from '@babylonjs/core';
 import { clothFieldOf, type ClothBodyField } from '../creator/clothes/bodyField';
-import { blend2, blend3, blendSkin, bodyCMesh, clipKeep, sampleField } from '../creator/clothes/clip';
+import { blend2, blend3, blendSkin, bodyCMesh, clipKeep, sampleField, type CMesh } from '../creator/clothes/clip';
 import { HeadKit } from '../creator/hair/headKit';
 import { headFieldOf, sampleClear, type HeadField, type HeadLandmarks } from '../creator/hair/headField';
 import { earTop } from '../creator/hair/fineKit';
@@ -16,7 +16,7 @@ import { applyFabric } from './fabric';
 
 type RGB = readonly [number, number, number];
 /** Pieces cut from the skin: `f` is metres outside the piece (under 0 inside it), `lift` how far off the skin it is so many metres in from its edge. */
-export interface Cut { id: Piece; f: Float32Array; lift: (inside: number) => number; colour: 'accent' | 'dark' | 'white' | 'scarf'; /** how much further out it lies at each vertex: a band over the hair beside and behind the forehead */ over?: Float32Array }
+export interface Cut { id: Piece; f: Float32Array; lift: (inside: number) => number; colour: 'accent' | 'dark' | 'white' | 'scarf'; /** how much further out it lies at each vertex: a band over the hair beside and behind the forehead */ over?: Float32Array; /** where it starts and where it ends, metres past each: set where the body is too coarse for f (steppedOver) */ ends?: readonly [Float32Array, Float32Array] }
 /** `scarf`: the neck of the fitted hijab, from under the hood's hem (hoodOf) in under the jersey's collar. */
 export type Piece = AccessoryId | 'scarf';
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -28,19 +28,28 @@ const LEG: Partial<Record<AccessoryId, [number, number]>> = { legsleeve: [1.12, 
 const cloth = (t: number) => (d: number): number => t * smooth(-0.0002, 0.0022, d) + 0.0007 * smooth(0.0015, 0.0035, d) * smooth(0.0095, 0.0075, d);
 const terry = (t: number, half: number) => (d: number): number => 0.0004 + t * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, d / half)) ** 2));
 
+/** Whether some triangle of a phone's coarse limb reaches past both ends of a piece at once: cut by its points alone, the piece had holes there (Kite's wristbands were two scraps). */
+function steppedOver(F: ClothBodyField, [a, b]: readonly [Float32Array, Float32Array]): boolean {
+  for (let t = 0; t < F.ind.length; t += 3) { const q = [F.ind[t], F.ind[t + 1], F.ind[t + 2]]; if (q.some((v) => a[v] === 1 && b[v] === 1)) continue; if (q.some((v) => a[v] > 0) && q.some((v) => b[v] > 0)) return true; }
+  return false;
+}
+/** The piece in two halves, cut at each end and along its middle, so a round band still has a middle to be round in. */
+function strips(body: CMesh, [a, b]: readonly [Float32Array, Float32Array]): CMesh[] {
+  const cut = (m: CMesh, f: Float32Array): CMesh => clipKeep(m, sampleField(m, f)).mesh, m = cut(cut(body, a), b), s = a.map((q, i) => (b[i] - q) / 2); return [cut(m, s), cut(m, s.map((q) => -q))];
+}
 /** Pure: the pieces of `items` on this body. */
 export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<Record<string, readonly [number, number, number]>>, items: readonly Piece[], side: Side, under?: ArrayLike<number> | null): Cut[] {
   const out: Cut[] = [], other: Side = side === 'Left' ? 'Right' : 'Left';
   const span = (id: AccessoryId, at: Side, limb: 'arm' | 'leg', [from, to]: [number, number], lift: Cut['lift'], colour: Cut['colour']): void => {
     const J = (limb === 'arm' ? ['Arm', 'ForeArm', 'Hand'] : ['UpLeg', 'Leg', 'Foot']).map((n) => joints[at + n]); if (J.some((q) => !q)) return;
-    const d = [0, 1].map((k) => { const v = [0, 1, 2].map((j) => J[k + 1][j] - J[k][j]), l = Math.hypot(...v) || 1; return { v: v.map((q) => q / l), l }; }), f = new Float32Array(F.n), mine = at === 'Left' ? 1 : -1, W = limb === 'arm' ? F.armW : F.legW, W2 = limb === 'arm' ? F.handW : F.footW;
+    const d = [0, 1].map((k) => { const v = [0, 1, 2].map((j) => J[k + 1][j] - J[k][j]), l = Math.hypot(...v) || 1; return { v: v.map((q) => q / l), l }; }), f = new Float32Array(F.n), ends: [Float32Array, Float32Array] = [new Float32Array(F.n).fill(1), new Float32Array(F.n).fill(1)], mine = at === 'Left' ? 1 : -1, W = limb === 'arm' ? F.armW : F.legW, W2 = limb === 'arm' ? F.handW : F.footW;
     for (let v = 0; v < F.n; v++) {
       if (F.x[v] * mine < (limb === 'arm' ? 0.02 : 0.001) || W[v] + W2[v] < 0.5) { f[v] = 1; continue; }
       // along the first bone, then the second: metres past each end of the piece
       const s = [0, 1].map((k) => [0, 1, 2].reduce((a, j) => a + (F.P[v * 3 + j] - J[k][j]) * d[k].v[j], 0)), past = (u: number): number => (u < 1 ? (s[1] > 0 && s[0] > d[0].l ? d[0].l + s[1] : s[0]) - u * d[0].l : (s[0] < d[0].l - 0.03 ? s[0] - d[0].l : s[1]) - (u - 1) * d[1].l);
-      f[v] = Math.max(-past(from), past(to));
+      ends[0][v] = -past(from); ends[1][v] = past(to); f[v] = Math.max(ends[0][v], ends[1][v]);
     }
-    out.push({ id, f, lift, colour });
+    out.push({ id, f, lift, colour, ...(steppedOver(F, ends) ? { ends } : {}) });
   };
   for (const id of items) {
     if (id === 'scarf' && H) {
@@ -74,7 +83,8 @@ export interface Worn { P: Float32Array; N: Float32Array; UV: Float32Array; J: F
 export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record<Exclude<Cut['colour'], 'scarf'>, RGB> & { scarf?: RGB }): Worn | null {
   const P: number[] = [], N: number[] = [], UV: number[] = [], J: number[] = [], W: number[] = [], C: number[] = [], I: number[] = [], body = bodyCMesh(F.n, F.ind);
   for (const c of cuts) {
-    const m = clipKeep(body, c.f).mesh; if (!m.tris.length) continue; const at = P.length / 3, p = blend3(m, F.P), n = blend3(m, F.N), uv = blend2(m, F.UV), s = blendSkin(m, F.J, F.W), d = sampleField(m, c.f), out = c.over ? sampleField(m, c.over) : null, col = colours[c.colour] ?? colours.dark; join(p, n);
+    const parts = c.ends ? strips(body, c.ends) : [clipKeep(body, c.f).mesh]; for (const m of parts) {
+    if (!m.tris.length) continue; const at = P.length / 3, p = blend3(m, F.P), n = blend3(m, F.N), uv = blend2(m, F.UV), s = blendSkin(m, F.J, F.W), d = c.ends ? sampleField(m, c.ends[0]).map((q, i, _, e = sampleField(m, c.ends![1])) => Math.max(q, e[i])) : sampleField(m, c.f), out = c.over ? sampleField(m, c.over) : null, col = colours[c.colour] ?? colours.dark; join(p, n);
     for (let v = 0; v < m.n; v++) {
       const l = Math.hypot(n[v * 3], n[v * 3 + 1], n[v * 3 + 2]) || 1, h = c.lift(-d[v]) + (out ? out[v] * smooth(0, 0.003, -d[v]) : 0), edge = 0.72 + 0.28 * smooth(0, 0.003, -d[v]);
       for (let j = 0; j < 3; j++) { P.push(p[v * 3 + j] + (n[v * 3 + j] / l) * h); N.push(n[v * 3 + j] / l); } UV.push(uv[v * 2], uv[v * 2 + 1]); for (let j = 0; j < 4; j++) { J.push(s.J[v * 4 + j]); W.push(s.W[v * 4 + j]); } C.push(col[0] * edge, col[1] * edge, col[2] * edge, 1);
@@ -90,7 +100,7 @@ export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record
       for (const x of [u, v]) { const y = at + x; for (let j = 0; j < 3; j++) { P.push(P[y * 3 + j] + (away[j] / l) * 0.006 - N[y * 3 + j] * 0.003); N.push(N[y * 3 + j]); } UV.push(UV[y * 2], UV[y * 2 + 1]); for (let j = 0; j < 4; j++) { J.push(J[y * 4 + j]); W.push(W[y * 4 + j]); C.push(C[y * 4 + j]); } }
       I.push(at + v, at + u, o, at + v, o, o + 1);
     }
-  }
+  } }
   if (!I.length) return null; return { P: Float32Array.from(P), N: lit(P, I, N), UV: Float32Array.from(UV), J: Float32Array.from(J), W: Float32Array.from(W), C: Float32Array.from(C), I: Uint32Array.from(I) };
 }
 /** Points of the skin that lie on each other (a seam of its picture, or where two of its parts meet, up to 0.6 mm apart) get one place and one normal: lifted cloth would part there. */
@@ -321,7 +331,7 @@ const sets = new WeakMap<TransformNode, { sig: string; dispose(): void }>();
 /** A headband goes round the hair, not under it: nothing more on the forehead, 4.5 mm more from the temples back (assumption: the short cuts stand up to 5 mm there under a band). Opponents only. */
 export function overHair(F: ClothBodyField, H: HeadField): Float32Array {
   const front = new HeadKit(H).L.foreheadZ, o = new Float32Array(F.n);
-  for (let v = 0; v < F.n; v++) if (F.headW[v] >= 0.5) o[v] = 0.0045 * smooth(front - 0.02, front - 0.05, [0, 1, 2].reduce((z, j) => z + (F.P[v * 3 + j] - H.c[j]) * H.Z[j], 0));
+  for (let v = 0; v < F.n; v++) if (F.headW[v] >= 0.5) o[v] = 0.0045 * smooth(front - 0.015, front - 0.032, [0, 1, 2].reduce((z, j) => z + (F.P[v * 3 + j] - H.c[j]) * H.Z[j], 0));
   return o;
 }
 export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: { hex: string; /** 1 = this vertex is under a garment */ under: ArrayLike<number> | null; /** 1 = an ear, taken off under the hood */ ear?: ArrayLike<number> | null; key: string } | null = null, on: { /** what a chain hangs over */ over: readonly Mesh[]; /** 1 = this vertex is skin that shows: pieces are cut from nothing else (a phone's sleeve stands in for the arm under it, and the arm sleeve was cut from the shirt too) */ bare: ArrayLike<number> } | null = null): Mesh[] {
