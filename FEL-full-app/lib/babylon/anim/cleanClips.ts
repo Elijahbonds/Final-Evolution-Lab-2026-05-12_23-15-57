@@ -5,8 +5,8 @@
 // public/models/clips/clean. A cleaned clip has the SAME name, length and loop as the one it replaces, so no timing in the game can change.
 //
 // AT 0 NOTHING HERE RUNS and no file is asked for. At 1 a body waits for its mode's files before it builds its clips (a missing file only
-// means the clips stay as they are), and every clip that has a cleaned version is swapped as it is registered. The Physics Arena is frozen:
-// its modes never ask.
+// means the clips stay as they are), and every clip that has a cleaned version is swapped as it is registered. The locked modes
+// never ask (cleanMotion.ts).
 //
 // ON ANY BODY. The file holds each bone's own turn on the two player bodies, which share one rest pose. On a body with other proportions
 // (the rivals') each limb is first brought from its own rest line to the player's, the hips move in leg lengths, and each leg is closed
@@ -19,10 +19,10 @@ import { turnBetween } from './captureClip';
 import { isVersion } from './moveVersions';
 import { courtGame, scopeForScene, suiteOfClip } from './clipScope';
 import { feel } from '../../feel-panel/feel';
+import { cleanClipsIn, cleanClipsOn } from './cleanMotion';
 
-/** Clips cleaned in Blender: as before (0) / the cleaned ones (1). Knob `anim.cleanClipsOn`. Read when a body spawns. */
-export const CLEAN_CLIPS_ON = 0;
-export const cleanClipsOn = (): boolean => feel('anim.cleanClipsOn', CLEAN_CLIPS_ON) >= 0.5;
+/** The switch and the modes it stays out of: cleanMotion.ts. Read when a body spawns. */
+export { CLEAN_CLIPS_ON, cleanClipsOn } from './cleanMotion';
 /**
  * lane/motion-3v3-2: THE ARM THAT DOES NOT SHOOT WAS WRUNG ROUND. In both hook shots the elbow of the shielding arm went a full circle round the arm (the upper arm
  * turned 179 degrees against the chest half way through; the post-up held 141, the slip after an ankle breaker 152). No shoulder does that and no sleeve follows it.
@@ -42,7 +42,7 @@ export const ARM_CLIPS_ON = 1;   // on since 2026-12-30 (the owner's "Switch on 
 export const ARM_PACK = 'arms';
 export const armClips = (scene: Scene): boolean => feel('anim.armClipsOn', ARM_CLIPS_ON) >= 0.5 && courtGame(scene);
 /** Does this scene swap any clip as its bodies are built? */
-export const swapsClips = (scene: Scene): boolean => cleanClipsOn() || shoulderClips(scene) || armClips(scene);
+export const swapsClips = (scene: Scene): boolean => cleanClipsIn(scene) || shoulderClips(scene) || armClips(scene);
 /** The files' folder. */
 export const CLEAN_DIR = '/models/clips/clean';
 export const CLEAN_FPS = 60;
@@ -68,9 +68,9 @@ const load = (suite: string): Promise<void> => {
   if (!p) { p = fetch(`${CLEAN_DIR}/${suite}.json`).then(async (r) => { packs.set(suite, r.ok ? await r.json() as CleanPack : null); }).catch(() => { packs.set(suite, null); }).finally(() => { asking.delete(suite); }); asking.set(suite, p); }
   return p;
 };
-/** The suites a mode's bodies draw on, or [] where the clips stay as they are (the knob off, the Physics Arena, a scene with no mode). */
+/** The suites a mode's bodies draw on, or [] where the clips stay as they are (the knob off, a locked mode (cleanMotion.ts), a scene with no mode). */
 export function cleanSuites(scene: Scene): string[] {
-  if (!cleanClipsOn()) return [];
+  if (!cleanClipsIn(scene)) return [];
   const s = scopeForScene(scene); if (!s || s.modeId.startsWith('physics_arena')) return [];
   return [...new Set(['core', ...s.suites, ...s.borrow.map((b) => suiteOfClip(b))])].map(String).filter((x) => x !== 'exercise');
 }

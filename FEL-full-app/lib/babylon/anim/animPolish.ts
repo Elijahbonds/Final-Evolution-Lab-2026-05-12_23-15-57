@@ -34,6 +34,7 @@ import { matricesOfLimb, matrixUnder } from './oneMatrix';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { reachElbowPole, shapeReach } from './HandIK';
+import { polishCarryOn, polishLandOn } from './cleanMotion';   // lane/motion-on
 import { courtGame } from './clipScope';
 import { holdable, kneePoleToRef, kneeSide, kneeSideToRef, kneeSideOn, legReachOn, putElsewhere } from './legSink';
 import { swingSpeed } from './FootPlanting';
@@ -91,7 +92,6 @@ export const LOCK_SWING_MPS = 0.6;
 /** The body counts as still under this ground speed (m/s; footGlide's STILL_BODY_MPS): no new lock. */
 export const LOCK_FROM_MPS = 0.5;
 /** A foot that comes down slows as it comes down (1) / slides in at the clip's own speed (0). Knob `anim.polishLand`. (lane/motion-dunks) */
-export const POLISH_LAND = 0;
 /** The landing: over the last LAND_FROM_M to the floor the foot's pace over it goes from LAND_TOP_MPS down to nothing at LAND_FLAT_M; what the
  *  clip travels on meanwhile is the lock's drift, made up when the foot next lifts. Swept on recorded minutes of 1v1 and 3v3 (docs/MOTION-BAR.md). */
 export const LAND_FROM_M = 0.035, LAND_FLAT_M = 0.006, LAND_TOP_MPS = 3.8;
@@ -231,7 +231,6 @@ export const DRIBBLE_ARM_OFF_DEG = 60;
 // gives the jump back over about a sixth of a second. Replayed on a recorded minute of 1v1 (3600 frames): 229 one frame jumps in the clips as
 // they blend, 138 with the easing above, 61 with this. Nothing is late: the clip under it runs on its own clock.
 /** One frame jumps: held to a pace (0) / carried through at the bone's own speed (1). Knob `anim.polishCarryOn`. */
-export const POLISH_CARRY = 0;
 /** How fast a jump is given back (s, the time constant). */
 export const CARRY_TAU_SEC = 0.05;
 /** The most speed a bone carries into a jump (rad/s). */
@@ -288,6 +287,13 @@ export function stepCarry(s: CarryState, q: Quaternion, dt: number, may = true, 
   }
   s.in1.copyFrom(q); s.out2.copyFrom(s.out1); if (s.on) turnBy(s.v, q, s.out1); else s.out1.copyFrom(q);
   return s.on ? s.out1 : q;
+}
+
+/** lane/motion-on: an arm thrown at the ball over two or three frames is no jump (its neighbours are as fast), so nothing above sees it. `out`, what stepCarry drew, turns at most
+ *  `most` degrees from where the part was drawn last frame; what is left over is given back as any jump is. */
+export function capPace(s: CarryState, q: Quaternion, out: Quaternion, most: number): Quaternion {
+  const d = turnVec(s.out2, s.out1, _cv).length() * 180 / Math.PI; if (d <= most) return out;
+  turnBy(_cv.scaleInPlace(most / d), s.out2, _cq); s.out1.copyFrom(_cq); turnVec(q, s.out1, s.v); if (!s.on) { s.u.setAll(0); s.on = true; } s.fresh = false; return s.out1;
 }
 
 /** m: a hand that has just taken the ball may be drawn this far from where it holds it, no more (the ball is drawn in it). */
@@ -544,7 +550,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const rsx = rootSeen2 ? rp.x - lastRootX : 0, rsz = rootSeen2 ? rp.z - lastRootZ : 0; lastRootX = rp.x; lastRootZ = rp.z; rootSeen2 = true;
     const yaw = Math.atan2(root.getWorldMatrix().m[8], root.getWorldMatrix().m[10]);
     const fwd = _fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
-    const driftM = feel('anim.polishLockDriftM', LOCK_DRIFT_M), catchSec = feel('anim.polishCatchSec', CATCH_SEC), land = feel('anim.polishLand', POLISH_LAND) >= 0.5, reach = legReachOn(scene), side = kneeSideOn() || reach;
+    const driftM = feel('anim.polishLockDriftM', LOCK_DRIFT_M), catchSec = feel('anim.polishCatchSec', CATCH_SEC), land = polishLandOn(scene), reach = legReachOn(scene), side = kneeSideOn(scene) || reach;
     for (let i = 0; i < 2; i++) {
       const l = legs[i];
       const c = _v.copyFrom(l.ankle.getAbsolutePosition());   // as cached: the base's own read
@@ -803,10 +809,12 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   let bodyJump = 9;   // frames since a bone over the legs jumped
   const carried = carryBones.map(() => carryIdle());
   /** The carry (knob `anim.polishCarryOn`), in place of the easing above. */
+  /** lane/motion-on: a hand on the iron stays on the iron, and a finger that lets go is out of it: no NEW jump is carried while this body hangs (what is being given back goes on). */
+  const onRim = (): boolean => !!(o.root.metadata as { felOnRim?: boolean } | null | undefined)?.felOnRim;
   const applyCarry = (dt: number): void => {
-    let n0 = 0; bodyJump++; const was = legs.map((l) => l.ankle.getAbsolutePosition().clone());
+    let n0 = 0; const hangs = onRim(); bodyJump++; const was = legs.map((l) => l.ankle.getAbsolutePosition().clone());
     for (let k = 0; k < carryBones.length; k++) {
-      const n = carryBones[k], s = carried[k], held = ballAncestors.has(n), leg = LEG_RE.test(n.name), q = lq(n), d = stepCarry(s, q, dt, !held && (!leg || bodyJump <= LEG_JOIN_FRAMES));
+      const n = carryBones[k], s = carried[k], held = ballAncestors.has(n), leg = LEG_RE.test(n.name), q = lq(n), d = stepCarry(s, q, dt, !held && !hangs && (!leg || bodyJump <= LEG_JOIN_FRAMES));
       if (s.fresh && !leg) bodyJump = 0;
       if (d === q) continue;
       save(n, held); n.rotationQuaternion = d.clone(); easedNodes.push(n); n0++;
@@ -842,11 +850,11 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
    */
   const _ball1 = new Vector3(), _hand0 = new Vector3(), _own = [new Quaternion(), new Quaternion(), new Quaternion()]; let ballSeen = false;
   const applyArms = (dt: number): void => {
-    let ballPut = false;
+    let ballPut = false; const hangs = onRim();
     if (o.ball) { const b = o.ball.getAbsolutePosition(); ballPut = ballSeen && Vector3.Distance(b, _ball1) > TELEPORT_M; _ball1.copyFrom(b); ballSeen = true; }
     for (const a of arms) {
       const kept = ballAncestors.has(a.hand), part = [a.shoulder, a.elbow, a.hand]; let on = false; _hand0.copyFrom(a.hand.getAbsolutePosition());
-      const out = part.map((n, i) => { _own[i].copyFrom(lq(n)); const q = stepCarry(a.last[i], _own[i], dt, true, ARM_CARRY_SEC); on = on || a.last[i].on; return q; });
+      const out = part.map((n, i) => { _own[i].copyFrom(lq(n)); const q = capPace(a.last[i], _own[i], stepCarry(a.last[i], _own[i], dt, !hangs, ARM_CARRY_SEC), hangs ? Infinity : ARM_TOP_DEG * 60 * dt); on = on || a.last[i].on; return q; });
       if (ballPut) a.whole = true; else if (!kept || !on) a.whole = false;
       if (!on) continue;
       const pose = (): void => { part.forEach((n, i) => { n.rotationQuaternion = out[i].clone(); }); for (const n of part) n.computeWorldMatrix(true); };
@@ -909,10 +917,10 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const t0 = polishClock();
     // what the ball hangs from this frame (its parent chain, as the game left it): nothing in it is ever written
     ballAncestors.clear(); for (let p = o.ball?.parent as TransformNode | null, i = 0; p && i < 40; p = p.parent as TransformNode | null, i++) ballAncestors.add(p);
-    const carry = sw.blend && feel('anim.polishCarryOn', POLISH_CARRY) >= 0.5;
+    const carry = sw.blend && polishCarryOn(scene);
     if (carry) applyCarry(dt); else if (sw.blend) applyBlend(dt); else resetBlend();
     if (sw.foot) applyFeet(dt); else { rootSeen = rootSeen2 = false; for (const l of legs) l.s = lockIdle(); }
-    if (carry && kneeSideOn()) applyKnees(dt); else for (const k of knees) { k.dir = null; k.c.in1 = null; }
+    if (carry && kneeSideOn(scene)) applyKnees(dt); else for (const k of knees) { k.dir = null; k.c.in1 = null; }
     if (sw.hand) applyHands(dt, carry); else for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); }
     if (carry) applyArms(dt);
     if (sw.look) applyLook(dt, !phone()); else { lookYaw = lookPitch = lookYawV = lookPitchV = 0; }

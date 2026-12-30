@@ -21,7 +21,8 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 const ROOT = join(__dirname, '..', '..', '..'), PACK = JSON.parse(readFileSync(join(ROOT, 'public/models/clips/clean/shoulder.json'), 'utf8')) as CleanPack;
 const KNOBS = ['anim.glideKneeOn', 'anim.guideArmOn', 'anim.easePaceOn', 'anim.shoulderClipsOn'] as const, DEG = 180 / Math.PI;
 /** lane/motion-3v3-3's six, on since 2026-12-30, mend some of the same frames: held at 0 here, so that what these four do is still measured against the fault itself. */
-const LATER = ['anim.riseFirstOn', 'anim.legReachOn', 'anim.pelvisEaseOn', 'anim.takeBallOn', 'anim.dribbleArmOn', 'anim.armClipsOn'] as const;
+const LATER = ['anim.riseFirstOn', 'anim.legReachOn', 'anim.pelvisEaseOn', 'anim.takeBallOn', 'anim.dribbleArmOn', 'anim.armClipsOn',
+  'anim.cleanClipsOn', 'anim.polishCarryOn', 'anim.polishLand', 'anim.polishKnee'] as const;   // and the motion bar's four, on since the same day (cleanMotion.ts)
 const set = (v: number | null) => { if (v === null) resetFeelForTests(); setFeelUser(true); setFeelSession(null); if (v !== null) { for (const k of KNOBS) setFeelOverride(k, v); for (const k of LATER) setFeelOverride(k, 0); } setCleanPack(SHOULDER_PACK, PACK); };
 afterEach(() => { resetFeelForTests(); });
 const between = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * DEG;
