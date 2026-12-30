@@ -18,6 +18,7 @@ import {
   BROWS, MOUTHS, NOSES, defaultFace, defaultEquipped, defaultJersey, sanitizeJersey, SLOTS,
   wearablesForSlot, getWearable, wearableLabel, type FaceConfig, type WearableSlot, type JerseyConfig,
 } from '@/lib/closet/wearable-catalog';
+import { skinShown } from '@/lib/closet/skinColour';
 import { FACE_MORPH_NAMES, faceFieldRenders, faceOptionRenders, type FaceField } from '@/lib/babylon/core/faceMorphs';
 import { SIGNED_FACE_MORPHS, faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
 import { closetFaceSliders } from '@/lib/creator/look/faceMorphList';
@@ -1069,7 +1070,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                   {...(studioEdit ? { studioEdit: true } : {})} />
               </Group>
               {/* CREATOR-PLAN phase 4a (tool #5): any colour for skin, hair and eyes */}
-              <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
+              <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} shown={skinShown} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
               <Group title="Face Shape"><div className="flex flex-wrap gap-2">{FACE_SHAPES.map((s) => <Chip key={s} label={s} active={face.faceShape === s} onClick={() => setF('faceShape', s)} />)}</div></Group>
               <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-left text-xs text-fel-white-75 hover:bg-white/[0.06]">{hairWorn} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
               {!sketchEye && gEyeShape}

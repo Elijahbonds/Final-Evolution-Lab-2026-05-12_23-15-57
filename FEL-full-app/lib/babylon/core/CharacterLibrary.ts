@@ -57,6 +57,8 @@ import { pickedVocab } from '../combat/styleVocab';
 const castMode = (modeId: string | undefined): string | null => (clothGiOn(modeId) ? 'karate_vs' : modeId ?? null);
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
+import { applySkinOthers } from './skinOthers';
+import { keepTodaysSkin } from './skinTrue';
 import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
 import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
 import { bringClothes } from './finishedClothes';   // lane/closet-clothes
@@ -160,6 +162,8 @@ export interface SpawnOpts {
   /** lane/hero-closet: the player on TODAY'S body even where the finished one stands: for what is placed on that body's own skin (the Muscles tab,
    *  the Closet's paint and parts tools). Omitted, or art.heroOne at 0: as before. */
   todayBody?: boolean;
+  /** lane/skin-true (ui.skinOthers): one of the crowd, nobody you play with or against: the skin of before. */
+  onlooker?: boolean;
 }
 
 /** DEMO-MODELS-1 v2: the spawn's body context (demoModels.PlayerBodyContext), said by the scene, never by the URL. Only a scene the
@@ -618,13 +622,17 @@ export const CharacterLibrary = {
     if (finished) {
       if (clothes) await clothes;
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
+      if (rival) keepTodaysSkin(root);   // lane/skin-true: an opponent, not the player
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene), ...(rival ? [RIVAL_CAN] : [])); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         if (rival) { rivalRefused.set(scene, (rivalRefused.get(scene) ?? new Set<string>()).add(rosterUrl!)); dealt.delete(rosterUrl!); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, { ...opts, rosterSeed }); }
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
       else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
-    } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
+    } else {
+      applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
+      if (!mirror) applySkinOthers(meshes, scene, { url: effectiveUrl, onlooker: opts.onlooker });   // lane/skin-true (ui.skinOthers): the coach, the opponents, the story's people
+    }
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same
