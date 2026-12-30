@@ -109,7 +109,8 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
     const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue; seen.add(mat);
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
-      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
+      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = 'signature' in id ? tone : skinAlbedo(tone);   // (an opponent wears the skin the roster names, as it is: rivalsOne.ts)
+      p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
       const b = BROW_STYLES[f.brows]; p.brow = b && (phone || name.startsWith('skin.face')) ? { place: BROW_PLACE[can.sex === 'kit-female' ? 'kit-female' : 'kit-male'], style: b, size: phone ? PHONE_FACE : [1, 1] } : null;
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat), white = eyeWhite(tone), own = f.eyeColor.toUpperCase() === defaultFace().eyeColor; if (!p) continue;

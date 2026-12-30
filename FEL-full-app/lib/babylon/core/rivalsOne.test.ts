@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { ATHLETE_ROSTER } from './athleteRoster';
 import { colourChosen, accentChosen } from './heroOneWho';
 import { HAIR_STYLE_NODE } from './hairStyles';
+import { linearOf } from './heroOnePaint';
 import { LOCKED_MODES as NO_FINISHED_BODY } from './playerBody';
 import { LOCKED_DUNK_MODES } from './cleanRiggingSwitch';
 import { LOCKED_MODES } from '../scene/lookPolicy';
@@ -36,6 +37,10 @@ describe('art.rivalsOne', () => {
   it('everyone keeps the pieces they are known by: the same ones, colour and arm as today\'s file carries', () => {
     for (const a of ATHLETE_ROSTER) { const today = (docOf(`public${a.url}`).nodes.map((n) => n.extras?.look).find(Boolean)); expect(RIVAL_PLANS[a.key].wears, a.key).toEqual(today); }
     for (const k of built) { const id = rivalIdentity(k)!; expect(id.accessories).toEqual(RIVAL_PLANS[k].wears.items); expect(id.signature.accent).toBe(RIVAL_PLANS[k].wears.accent); }
+  });
+  it('everyone wears the very skin the roster names: none is deep enough to need the lift the four deepest swatches get, so eyes and brows read', () => {
+    expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain("p.tone = 'signature' in id ? tone : ");
+    for (const k of Object.keys(RIVAL_PLANS)) { const [r, g, b] = linearOf(RIVAL_PLANS[k].skin); expect(0.2126 * r + 0.7152 * g + 0.0722 * b, k).toBeGreaterThan(0.06); }
   });
   it('a finished folder and a look always come together, and every look is somebody on the roster', () => {
     for (const k of Object.keys(RIVAL_PLANS)) expect(ATHLETE_ROSTER.some((a) => a.key === k), k).toBe(true); for (const k of RIVALS_BUILT) expect(RIVAL_PLANS[k], k).toBeTruthy();
