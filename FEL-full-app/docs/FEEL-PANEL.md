@@ -10914,3 +10914,11 @@ at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The
 | `hoops.dunkBounceLow` | **0** (new) | 1: a plain dunk's ball leaves the net at 8.2 m/s and bounces up to about 2.3 m. 0: 11.5 m/s, up to 3.5 m, over the ring. A poster and a showtime slam keep their speeds |
 
 The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he dunks from.
+
+## lane/hoops-dunk-more, 2026-12-30: a poster's bounce
+
+| Knob | Value | What it does |
+|---|---|---|
+| `hoops.slamBounceLow` | **0** (new) | 1: after a poster or a showtime slam the first bounce off the floor comes up to 2.3 m at most. The speed through the net stays (80 mph for a poster). 0: the floor gives 62 % back, up to about 24 m over the ring for a poster and 3 m for a showtime slam |
+
+`assumption:` 2.3 m, the same as `hoops.dunkBounceLow`. `anim.rigExtras` answers in 1v1 and 3v3 only since 96adbc6bc, whatever its value.

@@ -43,3 +43,15 @@ export function madeBallExit(kind: NetExitKind, rim: FloorPoint, cast: readonly 
 export const DUNK_BOUNCE_LOW = 0, DUNK_NET_LOW_MPS = 8.2;
 /** How fast a dunked ball goes down through the net and out of it (m/s). */
 export const dunkNetMps = (kind: NetExitKind): number => kind === 'dunk' && feel('hoops.dunkBounceLow', DUNK_BOUNCE_LOW) >= 0.5 && !inLockedMode() ? DUNK_NET_LOW_MPS : NET_EXIT_MPS[kind] + NET_DROP_NUDGE;
+
+/** hoops.slamBounceLow, 1v1 and 3v3: a poster goes through the net at the owner's 80 mph and a showtime slam at 34 (NetExit; his words there: "have the ball bounce and fly off"), and the floor gave
+ *  62 % of that back: up to 24 m and 3 m over the ring. On: the speed through the net stays, only the first bounce off the floor comes up no higher than this (m, the ball's middle). Off until he says so. */
+export const SLAM_BOUNCE_LOW = 0, SLAM_BOUNCE_TOP_M = 2.3;
+interface Bouncing { bounced: boolean; vel: { y: number }; radius: number }
+const slammed = new WeakSet<Bouncing>();
+/** The dunked ball has left the net: this one's first bounce is held (or not: another kind, a locked mode, the knob at 0). */
+export function slamLeftNet(sim: Bouncing, kind: NetExitKind): void {
+  if ((kind === 'poster' || kind === 'showtime') && feel('hoops.slamBounceLow', SLAM_BOUNCE_LOW) >= 0.5 && !inLockedMode()) slammed.add(sim); else slammed.delete(sim);
+}
+/** After every step of the loose ball. */
+export function holdSlamBounce(sim: Bouncing): void { if (sim.bounced && slammed.delete(sim)) sim.vel.y = Math.min(sim.vel.y, Math.sqrt(2 * 9.81 * (SLAM_BOUNCE_TOP_M - sim.radius))); }

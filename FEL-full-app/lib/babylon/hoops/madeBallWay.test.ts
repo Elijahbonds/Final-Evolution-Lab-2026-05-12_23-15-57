@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { netExitVelocity, NET_EXIT_DRIFT } from '../core/NetExit';
-import { DUNK_BOUNCE_LOW, dunkNetMps, madeBallExit, madeBallWay, MADE_BALL_CLEAR, MADE_BALL_PLAIN_DRIFT } from './madeBallWay';
+import { DUNK_BOUNCE_LOW, SLAM_BOUNCE_LOW, dunkNetMps, holdSlamBounce, madeBallExit, slamLeftNet, madeBallWay, MADE_BALL_CLEAR, MADE_BALL_PLAIN_DRIFT } from './madeBallWay';
 
 const RIM = { x: 0.4, z: -6 };
 const body = (at: { x: number; z: number }, on: boolean) => ({ skeleton: { bones: [] } as never, root: { position: at, metadata: { felOnRim: on } } as never });
@@ -52,4 +52,21 @@ describe('hoops.dunkBounceLow', () => {
     expect(up(-netExitVelocity('dunk').y, 1 / 60), 'as before').toBeGreaterThan(3.3); expect(madeBallExit('dunk', RIM, [], false).y).toBe(-dunkNetMps('dunk'));
     for (const k of ['showtime', 'poster', 'jumper', 'layup'] as const) expect(dunkNetMps(k)).toBe(-netExitVelocity(k).y); setRunningMode('karate'); expect(dunkNetMps('dunk')).toBe(-netExitVelocity('dunk').y);
   }));
+});
+
+describe('hoops.slamBounceLow', () => {
+  /** A dunked ball as the modes run it: launched out of the net, stepped. The highest it gets after the floor, and its speed on the way down. */
+  const after = (kind: 'dunk' | 'showtime' | 'poster', seed: number): { top: number; down: number } => {
+    let s = seed * 7919 + 17; const rnd = (): number => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }, a = rnd() * 6.283, d = 0.2 + rnd() * 0.5;
+    const sim = new BallSim({ position: new Vector3(), rotate: () => {}, rotationQuaternion: null, rotation: new Vector3() } as unknown as ConstructorParameters<typeof BallSim>[0], 0.12), him = body({ x: RIM.x + d * Math.cos(a), z: RIM.z + d * Math.sin(a) }, rnd() < 0.5);
+    const v = madeBallExit(kind, RIM, [him, body({ x: RIM.x + 3 * rnd() - 1.5, z: RIM.z + 2 * rnd() }, false)], rnd() < 0.5); sim.launch(new Vector3(RIM.x, 2.55 + 0.4 * rnd(), RIM.z), new Vector3(v.x, v.y, v.z)); slamLeftNet(sim, kind);
+    let top = 0, hit = false; const fps = 24 + rnd() * 100; for (let t = 0; t < 6;) { const dt = Math.min(0.05, (0.6 + 0.8 * rnd()) / fps); t += dt; sim.step(dt); holdSlamBounce(sim); if (sim.bounced) hit = true; if (hit) top = Math.max(top, sim.pos.y); } return { top, down: -v.y };
+  };
+  const at = (slam: number, low: number, run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.slamBounceLow', slam); setFeelOverride('hoops.dunkBounceLow', low); try { run(); } finally { setFeelOverride('hoops.slamBounceLow', 0); setFeelOverride('hoops.dunkBounceLow', 0); setFeelSession('UNKNOWN'); setFeelUser(false); setRunningMode(null); } };
+  it('with both bounce switches on no made dunk comes up to the ring again: every kind, 300 goes each, uneven frames', () => at(1, 1, () => {
+    for (const k of ['dunk', 'showtime', 'poster'] as const) for (let i = 0; i < 300; i++) { const r = after(k, i); expect(r.top, `${k} ${i}`).toBeLessThan(2.7); expect(r.top, `${k} ${i} still bounces`).toBeGreaterThan(1.8); }
+  }));
+  it('the poster keeps its 80 mph through the net', () => at(1, 1, () => { expect(after('poster', 1).down).toBe(-netExitVelocity('poster').y); expect(after('showtime', 1).down).toBe(-netExitVelocity('showtime').y); }));
+  it('ships off, and is off in a locked mode: a poster flies up out of the picture as it did', () => { expect(SLAM_BOUNCE_LOW).toBe(0); at(0, 0, () => { expect(after('poster', 1).top).toBeGreaterThan(20); expect(after('showtime', 1).top).toBeGreaterThan(4); }); for (const m of ['karate', 'physics_arena_3v3']) at(1, 1, () => { setRunningMode(m); expect(after('poster', 1).top, m).toBeGreaterThan(20); }); });
+  it('both modes tell it when a dunk leaves the net and ask it after every step', () => { for (const f of ['OneVOneMode', 'ThreeVThreeMode']) { const s = readFileSync(`lib/babylon/modes/${f}.ts`, 'utf8'); expect(s, f).toMatch(/slamLeftNet\(ballSim, dunkFlush\.kind\)/); expect(s.match(/ballSim\.step\(/g)?.length, f).toBe(1); expect(s, f).toMatch(/ballSim\.step\(dt\); holdSlamBounce\(ballSim\);/); } });
 });
