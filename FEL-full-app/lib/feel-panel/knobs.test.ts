@@ -1,9 +1,9 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
 import { HANG_TURN } from '../babylon/anim/rimReach';
-import { MADE_BALL_CLEAR } from '../babylon/hoops/madeBallWay';
+import { DUNK_BOUNCE_LOW, SLAM_BOUNCE_LOW, MADE_BALL_CLEAR } from '../babylon/hoops/madeBallWay';
 import { DUNK_NO_TURN } from '../babylon/hoops/dunkTurn';
 import { STAND_DUNK_HOLDS } from '../babylon/hoops/standDunk';
-import { SLAM_OVER, SLAM_REACH } from '../babylon/hoops/slamOver';
+import { MATE_DUNK, SLAM_OVER, SLAM_REACH } from '../babylon/hoops/slamOver';
 import { NO_CALL_AFTER_BASKET, WHISTLE_STOPS_PLAY } from '../babylon/hoops/whistle';
 import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
 import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
@@ -532,7 +532,7 @@ describe('the feel knob catalogue', () => {
     expect(def('perf.poseClipShare')).toBe(POSE_CLIP_SHARE); expect(POSE_CLIP_SHARE).toBe(0);
     expect(def('perf.onlookerClipsOnly')).toBe(ONLOOKER_CLIPS_ONLY); expect(ONLOOKER_CLIPS_ONLY).toBe(1);   // owner 2026-12-01: ON
     expect(def('hoops.whistleStopsPlay')).toBe(WHISTLE_STOPS_PLAY); expect(WHISTLE_STOPS_PLAY).toBe(1);   // lane/rig-bar-whistle
-    expect(def('hoops.slamOver')).toBe(SLAM_OVER); expect(SLAM_OVER).toBe(1); expect(def('hoops.slamReach')).toBe(SLAM_REACH); expect(SLAM_REACH).toBe(1);   // lane/hoops-p4-fix
+    expect(def('hoops.dunkBounceLow')).toBe(DUNK_BOUNCE_LOW); expect(DUNK_BOUNCE_LOW).toBe(0); expect(def('hoops.slamBounceLow')).toBe(SLAM_BOUNCE_LOW); expect(SLAM_BOUNCE_LOW).toBe(0); expect(def('hoops.mateDunk')).toBe(MATE_DUNK); expect(MATE_DUNK).toBe(0); expect(def('hoops.slamOver')).toBe(SLAM_OVER); expect(SLAM_OVER).toBe(1); expect(def('hoops.slamReach')).toBe(SLAM_REACH); expect(SLAM_REACH).toBe(1);   // lane/hoops-p4-fix
     expect(def('hoops.standDunkHolds')).toBe(STAND_DUNK_HOLDS); expect(STAND_DUNK_HOLDS).toBe(1);   // lane/rig-dunk-release
     expect(def('hoops.noCallAfterBasket')).toBe(NO_CALL_AFTER_BASKET); expect(NO_CALL_AFTER_BASKET).toBe(1);   // lane/rig-bar-dead
     expect(def('hoops.dunkNoTurn')).toBe(DUNK_NO_TURN); expect(DUNK_NO_TURN).toBe(0);   // lane/rig-bar-turn

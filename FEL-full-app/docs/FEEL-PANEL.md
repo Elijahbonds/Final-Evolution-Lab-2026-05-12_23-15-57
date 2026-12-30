@@ -11230,3 +11230,19 @@ While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the
 
 `art.monsterOne`, `combat.lockRingLow` and `story.foeFacing` go 0 -> 1 together, in one commit: without the low ring the lock ring lies over the small faces.
 Each is still its own switch; 0 is as before. No number of the fight changes: health, damage, reach, timing, hit shapes and where blows land are the same.
+## A teammate's dunk in the 3v3 (lane/hoops-dunk-more, 2026-12-29)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.mateDunk` | **0** (new) | 1: a teammate who catches a lob or a rebound at the ring flies and dunks it as the rival does. 0: he hops 46 cm and the ball leaves where he caught it |
+| `hoops.dunkBounceLow` | **0** (new) | 1: a plain dunk's ball leaves the net at 8.2 m/s and bounces up to about 2.3 m. 0: 11.5 m/s, up to 3.5 m, over the ring. A poster and a showtime slam keep their speeds |
+
+The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he dunks from.
+
+## lane/hoops-dunk-more, 2026-12-30: a poster's bounce
+
+| Knob | Value | What it does |
+|---|---|---|
+| `hoops.slamBounceLow` | **0** (new) | 1: after a poster or a showtime slam the first bounce off the floor comes up to 2.3 m at most. The speed through the net stays (80 mph for a poster). 0: the floor gives 62 % back, up to about 24 m over the ring for a poster and 3 m for a showtime slam |
+
+`assumption:` 2.3 m, the same as `hoops.dunkBounceLow`. `anim.rigExtras` answers in 1v1 and 3v3 only since 96adbc6bc, whatever its value.

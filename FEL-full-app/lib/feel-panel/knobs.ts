@@ -2725,7 +2725,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
-    hint: '1v1 and 3v3: turn it on together with anim.rigExtras. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
+    hint: '1v1 and 3v3. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
   },
   {
     id: 'hoops.slamReach', label: 'A dunk takes the ball over the ring in the hand: the reach is on time, the wrist lays back, the body goes as high as the arm needs (1) / the hand lets go under the ring (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
@@ -2736,6 +2736,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.slamOver', label: 'A dunked ball goes straight through the ring (1) / it floats above the ring for a third of a second first (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/slamOver.ts SLAM_OVER',
     hint: '1v1 and 3v3. Once the hand has let go, the ball crossed the lip at 1 m/s and sat above the ring for up to 28 frames. On: at the pace of a slam. Goes with hoops.slamReach.',
+  },
+  {
+    id: 'hoops.dunkBounceLow', label: 'A dunked ball bounces up to about 2.3 m (1) / it bounces back up over the ring (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts DUNK_BOUNCE_LOW',
+    hint: '1v1 and 3v3. Out of the net at 8.2 m/s instead of 11.5, so it comes up to about 2.3 m instead of 3.5. A poster and a showtime slam keep their own speeds. Not the Dunk Contest.',
+  },
+  {
+    id: 'hoops.slamBounceLow', label: 'After a poster or a showtime slam the ball bounces up to about 2.3 m (1) / it flies up out of the picture (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts SLAM_BOUNCE_LOW',
+    hint: '1v1 and 3v3. The speed through the net stays, 80 mph for a poster. Only what the floor gives back is held: it was up to 24 m over the ring. Not the Dunk Contest.',
+  },
+  {
+    id: 'hoops.mateDunk', label: 'A teammate dunks a lob or a putback for real, from the hand through the ring (1) / he hops and the ball leaves where he caught it (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/slamOver.ts MATE_DUNK',
+    hint: '3v3 only. He flies as the rival does and the ball goes down with his hand; goes with hoops.slamReach. The make chance stays as it is. The points come when he lands, about half a second later than today, and the next possession a second after that. From farther out than 3.4 m he keeps the hop.',
   },
   {
     id: 'hoops.standDunkHolds', label: 'A standing dunk keeps the ball in his hands and flies from where he stands (1) / a tap of the stick can take the ball out of them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
@@ -4076,7 +4091,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'anim.rigExtras', label: 'Finished players only: fingers that close on the ball and the rim, arms and knees that keep their shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/anim/rigExtras.ts RIG_EXTRAS',
-    hint: 'Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
+    hint: '1v1 and 3v3 only. Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
   },
   {
     id: 'anim.hangTurn', label: 'The finished players hang on the rim: lets go with one hand and turns to land facing the court (1) / faces the board until he lands (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
