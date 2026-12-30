@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 // (lane/foot-base: the frozen footGlide stacked its turns of a foot no clip keys; the fix is a knob, `anim.footUndo`, held at 0 here: this
 // file proves the allocation pass. The fix has its own tests: footUndo.test.)
-vi.mock('../../feel-panel/feel', () => ({ feel: (id: string, def: number) => (id === 'anim.plantEngageSec' || id === 'anim.hipYawFold' || id === 'anim.plantReleaseSec' || id === 'anim.plantReplantEase' || id === 'anim.plantSeatedOff' || id === 'anim.footUndo' ? 0 : def) }));
+vi.mock('../../feel-panel/feel', () => ({ feel: (id: string, def: number) => (id === 'anim.plantEngageSec' || id === 'anim.hipYawFold' || id === 'anim.plantReleaseSec' || id === 'anim.plantReplantEase' || id === 'anim.plantSeatedOff' || id === 'anim.footUndo' || id === 'anim.cleanClipsOn' || id === 'anim.polishCarryOn' || id === 'anim.polishLand' || id === 'anim.polishKnee' ? 0 : def) }));
 import { Vector3 } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { firstDifference, runRigScenario, type RigImpl, type RigScenario } from '@/tests/helpers/rigEquivalence';

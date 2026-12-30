@@ -334,7 +334,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     if (held === undefined && clip && holdOf(clip)) held = mountHeld(scene, hero);
     held?.show(clip, heldGearOn() ? gearFor(clip, p.equipment ?? []) : null);
   };
-  // the cleaned version of a demo (anim.cleanClipsOn, ships 0) is a file: it is asked for before the loop is built, because the build cannot wait
+  // the cleaned version of a demo (anim.cleanClipsOn; nine demos have one) is a file: it is asked for before the loop is built, because the build cannot wait
   const cleanReady = new Set<string>();
   const waitsForClean = (p: ExerciseStageProps): boolean => {
     const clip = p.clip; if (!clip || !cleanClipsOn() || cleanReady.has(clip) || !(p.view === 'demo' || layered(p))) return false;

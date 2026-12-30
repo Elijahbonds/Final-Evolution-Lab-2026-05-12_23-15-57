@@ -26,7 +26,9 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 const ROOT = join(__dirname, '..', '..', '..');
 const KNOBS = ['anim.riseFirstOn', 'anim.legReachOn', 'anim.pelvisEaseOn', 'anim.takeBallOn', 'anim.dribbleArmOn', 'anim.armClipsOn'] as const, DEG = 180 / Math.PI;
 const PACK = JSON.parse(readFileSync(join(ROOT, 'public/models/clips/clean/arms.json'), 'utf8')) as CleanPack;
-const set = (v: number) => { setFeelUser(true); setFeelSession(null); for (const k of KNOBS) setFeelOverride(k, v); setCleanPack(ARM_PACK, PACK); };
+/** The motion bar's switches, on since 2026-12-30 (cleanMotion.ts), mend some of the same frames another way: held at 0 here, so that what these switches do is still measured against the fault itself. */
+const BAR = ['anim.cleanClipsOn', 'anim.polishCarryOn', 'anim.polishLand', 'anim.polishKnee'] as const; let bar = 0;
+const set = (v: number) => { setFeelUser(true); setFeelSession(null); for (const k of KNOBS) setFeelOverride(k, v); for (const k of BAR) setFeelOverride(k, bar); setCleanPack(ARM_PACK, PACK); };
 const between = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * DEG;
 afterEach(() => { resetFeelForTests(); });
 async function body(modeId: string, file = 'fel-hero.glb') {
@@ -122,7 +124,7 @@ describe('cheaper, and drawn the same', () => {
     ref.floor.forEach((rows, k) => rows.forEach((r, f) => { const t = now.floor[k][f]; expect(Math.abs(r[0] - t[0]), `floor ${k} hips ${f}`).toBeLessThan(1e-4); for (let j = 1; j < r.length; j += 4) expect(between(Q(r, j), Q(t, j)), `floor ${k} frame ${f} joint ${(j - 1) / 4}`).toBeLessThan(0.1); }));
     ref.up.forEach((y, f) => expect(Math.abs(y - now.up[f]), `hips ${f}`).toBeLessThan(1e-4)); expect(n).toBeGreaterThan(1000);
     // the pass's other way through (anim.polishCarryOn with anim.polishKnee, both 0 as shipped) runs over the same stretch and puts all back
-    setFeelOverride('anim.polishCarryOn', 1); setFeelOverride('anim.polishKnee', 1); const other = await drawn('threevthree', 1, 'sprint'); expect(other.put).toBe(true); expect(other.turns.flat().every((q) => Number.isFinite(q.x + q.y + q.z + q.w))).toBe(true); resetFeelForTests();
+    bar = 1; const other = await drawn('threevthree', 1, 'sprint'); bar = 0; expect(other.put).toBe(true); expect(other.turns.flat().every((q) => Number.isFinite(q.x + q.y + q.z + q.w))).toBe(true); resetFeelForTests();
     // and the comparison sees a switch: with them at 0 the same stretch is drawn otherwise
     const off = await drawn('threevthree', 0, 'gather'); expect(Math.max(...ref.turns.gather.flatMap((r, f) => off.turns[f].map((q, k) => between(Q(r, k * 4), q))))).toBeGreaterThan(20);
   }, 240_000);
