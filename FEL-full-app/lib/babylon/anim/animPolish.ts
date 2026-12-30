@@ -30,7 +30,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, AnimationGroup, Camera, Nullable, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from './boneLookup';
-import { matrixUnder } from './oneMatrix';
+import { matricesOfLimb, matrixUnder } from './oneMatrix';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { reachElbowPole, shapeReach } from './HandIK';
@@ -615,7 +615,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   };
   const near = (q: Quaternion, to: Quaternion): Quaternion => (Quaternion.Dot(q, to) < 0 ? q.scale(-1) : q.clone());
   /** The arm as it stands, turned at the shoulder until forearm and hand are clear of the body (in the rig's own frame, as every turn here). */
-  const armMatrices = (a: PArm): void => { a.shoulder.computeWorldMatrix(true); if (a.elbow.parent === a.shoulder) matrixUnder(a.elbow); else a.elbow.computeWorldMatrix(true); if (a.hand.parent === a.elbow) matrixUnder(a.hand); else a.hand.computeWorldMatrix(true); };
+  const armMatrices = (a: PArm): void => matricesOfLimb(a.shoulder, a.elbow, a.hand);
   /** Everything that hangs on `n`, whose own matrix is fresh (each once, from the top down). */
   const matricesBelow = (n: TransformNode): void => { const c = (n as unknown as { _children: TransformNode[] | null })._children; if (c) for (let i = 0; i < c.length; i++) if (typeof c[i].computeWorldMatrix === 'function') { matrixUnder(c[i]); matricesBelow(c[i]); } };
   const _cb = Array.from({ length: 6 }, () => new Vector3()), _cbSh = new Vector3(), _cbE = new Vector3(), _cbW = new Vector3(), _cbH = new Vector3(), _cbM = new Matrix(), _cbQ = new Quaternion();

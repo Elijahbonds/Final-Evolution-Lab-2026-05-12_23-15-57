@@ -9,6 +9,10 @@ import type { Matrix, TransformNode } from '@babylonjs/core';
 export function matrixUnder(n: TransformNode): Matrix {
   (n as unknown as { _isDirty: boolean })._isDirty = true; return n.computeWorldMatrix();
 }
+/** A limb's three joints: the first with its whole line, the two that hang on it once each (a joint that hangs on something else has its own line worked out). */
+export function matricesOfLimb(a: TransformNode, b: TransformNode, c: TransformNode): void {
+  a.computeWorldMatrix(true); if (b.parent === a) matrixUnder(b); else b.computeWorldMatrix(true); if (c.parent === b) matrixUnder(c); else c.computeWorldMatrix(true);
+}
 /** Every joint from below `top` to each of `ends`, a parent before its child, none twice. */
 export function lineTo(top: TransformNode | null, ends: readonly TransformNode[]): TransformNode[] {
   const out: TransformNode[] = [];
