@@ -21,6 +21,7 @@ import { lineSize } from '@/lib/design/type';
 import { MenuBackdrop } from '@/components/shell/menu-backdrop';
 import { menuDepth } from '@/lib/ui/depthScreens';
 import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
+import { v2GlassPageProps } from '@/lib/ui/visualV2Glass';
 
 export interface TabHero {
   /** a public/ image, credited in lib/credits/credits.ts */
@@ -55,7 +56,7 @@ export function TabPage({
   return (
     // the glow only where there is no hero: under a hero it lightened the ink behind the first cards (a 10 px label on Train
     // fell to 4.35:1 in the P4 audit), and the hero is the light there anyway
-    <div className="relative min-h-screen bg-fel-bg pb-28 md:pb-12" style={hero ? undefined : { backgroundImage: 'var(--fel-page-glow)' }}>
+    <div {...v2GlassPageProps('menu')} className="relative min-h-screen bg-fel-bg pb-28 md:pb-12" style={hero ? undefined : { backgroundImage: 'var(--fel-page-glow)' }}>
       {hero && (
         <HeroHeader image={hero.image} imagePosition={hero.imagePosition} media={hero.media} eyebrow={eyebrow} title={title} line={lede}>
           {hero.primary}

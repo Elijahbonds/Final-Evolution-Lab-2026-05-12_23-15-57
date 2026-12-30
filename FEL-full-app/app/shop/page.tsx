@@ -1,3 +1,4 @@
+import { v2GlassPageProps } from '@/lib/ui/visualV2Glass';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
@@ -24,7 +25,7 @@ export default async function ShopPage() {
     const unit = p7CurrencyUnit();
     const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} ${unit}`;
     return (
-      <div className="min-h-screen bg-fel-bg pb-20">
+      <div {...v2GlassPageProps('menu')} className="min-h-screen bg-fel-bg pb-20">
         <UnifiedShopDoor
           storeSlot={<ShopView />}
           walletSlot={
@@ -45,7 +46,7 @@ export default async function ShopPage() {
     );
   }
   return (
-    <div className="min-h-screen bg-fel-bg pb-20">
+    <div {...v2GlassPageProps('menu')} className="min-h-screen bg-fel-bg pb-20">
       <StoreTabs current="/shop" />
       <ShopView />
     </div>

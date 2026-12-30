@@ -27,8 +27,13 @@ export function bannerCss(accent: string): string {
 
 /** The callout pill under the action ("NO BALL", "WAIT FOR THE QUESTION"). */
 export const CALLOUT_PLATE = 'rgba(5,6,10,.82)';
-export function calloutCss(color: string): string {
-  return 'position:absolute;left:50%;top:68%;transform:translate(-50%,-50%);padding:4px 12px;border-radius:999px;' +
+/** Where the pill stands (% of the picture). `CALLOUT_SPOT_BEHIND`: 3v3 seen from behind the play on a wide screen (lane/switch-on-2,
+ *  the coordinator on the film: at the usual spot it lay over the players): beside the backboard, over the beach, above every head. */
+export interface CalloutSpot { left: number; top: number }
+export const CALLOUT_SPOT: CalloutSpot = { left: 50, top: 68 };
+export const CALLOUT_SPOT_BEHIND: CalloutSpot = { left: 27, top: 24 };
+export function calloutCss(color: string, at: CalloutSpot = CALLOUT_SPOT): string {
+  return `position:absolute;left:${at.left}%;top:${at.top}%;` + 'transform:translate(-50%,-50%);padding:4px 12px;border-radius:999px;' +
     `background:${CALLOUT_PLATE};font:800 clamp(${READABLE.hudPhonePx}px,1.8vw,16px) var(--fel-font-display,ui-monospace);color:${color};` +
     'letter-spacing:.12em;pointer-events:none;';
 }

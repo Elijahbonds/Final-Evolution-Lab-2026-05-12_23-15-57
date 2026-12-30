@@ -10,6 +10,7 @@ import { arenaBand, ARENA_BIRTH_YEAR_HREF } from '@/lib/age/arenaAgeBand';
 import { teenPrizeLc, teenDailyCapLc } from '@/lib/arena-teen';
 import { TEEN_ARENA_COPY } from '@/lib/arena-teen-copy';
 import { Title } from '@/components/ui/fel/title';
+import { v2GlassPageProps } from '@/lib/ui/visualV2Glass';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export default async function ArenaPage() {
 
   if (band === 'teen') {
     return (
-      <div className="min-h-screen bg-fel-bg pb-20">
+      <div {...v2GlassPageProps('arena', '/arena')} className="min-h-screen bg-fel-bg pb-20">
         <main className="mx-auto max-w-[960px] px-4 py-8">
           <div className="flex items-center gap-3">
             <Title>
@@ -50,7 +51,7 @@ export default async function ArenaPage() {
   }
 
   return (
-    <div className="min-h-screen bg-fel-bg pb-20">
+    <div {...v2GlassPageProps('arena', '/arena')} className="min-h-screen bg-fel-bg pb-20">
       <main {...p7ReadableProps('arena', '/arena')} className="mx-auto max-w-[960px] px-4 py-8">
         <div className="flex items-center gap-3">
           <Title>

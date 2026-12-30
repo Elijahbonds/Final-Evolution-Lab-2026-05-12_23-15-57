@@ -7,11 +7,12 @@
 // the root; the puck follows the root each frame at a camera-relative offset; the glyph is drawn once, the arc only when it changes.
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { isKeptMode, sceneModeId } from '../scene/lookPolicy';
 
 /** look.ringChevronFit (lane/fel-quality-phase1, Track 1 quick win T1.5): the tag's "this one is you" chevron was drawn to y 292 on a
  *  256 px texture, so only a flat band (y 236..256) was left of it: the stray dash under the badge. 1 = the whole triangle inside the
  *  texture (48 x 22 px, from the puck's outer edge to 4 px inside the foot); 0 = the old points, as before. Same texture, same plane. */
-export const RING_CHEVRON_FIT = 0;
+export const RING_CHEVRON_FIT = 1;
 export const TAG_TEX_PX = 256;
 /** The chevron's three points on the tag texture: [x, y] x 3. Pure. */
 export function ringChevronPoints(fit: boolean = feel('look.ringChevronFit', RING_CHEVRON_FIT) >= 0.5): readonly [number, number][] {
@@ -76,7 +77,7 @@ export function mountPlayerRing(scene: Scene, root: TransformNode, opts: { color
     ctx.fillStyle = 'rgba(8,10,14,0.72)'; ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.fill();   // the puck
     ctx.lineWidth = 10; ctx.strokeStyle = hex; ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.stroke();
     ctx.font = '110px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.fillText(RING_GLYPH[icon], 128, 136);
-    const ch = ringChevronPoints(); ctx.fillStyle = hex; ctx.beginPath(); ctx.moveTo(ch[0][0], ch[0][1]); ctx.lineTo(ch[1][0], ch[1][1]); ctx.lineTo(ch[2][0], ch[2][1]); ctx.closePath(); ctx.fill();   // the chevron: this one is you
+    const ch = isKeptMode(sceneModeId(scene)) ? ringChevronPoints(false) : ringChevronPoints(); ctx.fillStyle = hex; ctx.beginPath(); ctx.moveTo(ch[0][0], ch[0][1]); ctx.lineTo(ch[1][0], ch[1][1]); ctx.lineTo(ch[2][0], ch[2][1]); ctx.closePath(); ctx.fill();   // the chevron: this one is you
     tagTex.update();
   };
   drawTag(opts.icon ?? 'basketball');

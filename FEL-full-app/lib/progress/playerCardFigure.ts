@@ -18,7 +18,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { PlayerCardData } from './playerCard';
 
 /** progress.playerCardFigure: 1 = the player card draws a small figure of the look (new, unseen); 0 = swatches only, as before. */
-export const PROGRESS_PLAYER_CARD_FIGURE = 0;
+export const PROGRESS_PLAYER_CARD_FIGURE = 1;
 export const playerCardFigureOn = (): boolean => feel('progress.playerCardFigure', PROGRESS_PLAYER_CARD_FIGURE) >= 0.5;
 
 /** A colour the figure uses where the look does not say: a flat grey, never a guessed skin or hair colour. */

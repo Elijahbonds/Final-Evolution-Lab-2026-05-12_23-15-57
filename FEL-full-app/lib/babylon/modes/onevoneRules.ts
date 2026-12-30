@@ -161,7 +161,7 @@ export const HINT_BRACED: Readonly<Record<HintDevice, string>> = {
  *  0 = the long line, as before. CONTROLS_DEFENCE (the pause's full list) is not changed. This file stays import-free (its lists
  *  reach the controls panel without Babylon: panelLines.test.ts), so the switch is READ where the mode publishes the line
  *  (lib/ui/defenceHint.ts defenceHintShown, called by OneVOneMode.tickHint); hintFor itself is unchanged. */
-export const SHORT_DEFENCE_HINT = 0;
+export const SHORT_DEFENCE_HINT = 1;
 export const HINT_DEFENCE = 'STAY IN FRONT · SQUARE (L) STEAL ON THE CROSSOVER · HOLD CIRCLE (K) TAKE THE CHARGE';
 export function hintFor(s: HintState): string {
   if (s.possession === 'defense') {

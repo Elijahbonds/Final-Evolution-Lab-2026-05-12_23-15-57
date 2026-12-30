@@ -23,11 +23,11 @@ const WORN: PlayerCardData['look']['worn'] = [
 ];
 
 describe('progress.playerCardFigure', () => {
-  it('ships OFF, in its own group, and the pinned Progression group is as it was', () => {
-    expect(PROGRESS_PLAYER_CARD_FIGURE).toBe(0);
-    expect(playerCardFigureOn()).toBe(false);
+  it('ships ON (owner, 2026-12-30: turn those switches on), in its own group, and the pinned Progression group is as it was', () => {
+    expect(PROGRESS_PLAYER_CARD_FIGURE).toBe(1);
+    expect(playerCardFigureOn()).toBe(true);
     const k = FEEL_KNOBS.find((x) => x.id === 'progress.playerCardFigure')!;
-    expect([k.def, k.min, k.max, k.group, k.source]).toEqual([0, 0, 1, 'Progression · player card figure (wave 12)', 'lib/progress/playerCardFigure.ts PROGRESS_PLAYER_CARD_FIGURE']);
+    expect([k.def, k.min, k.max, k.group, k.source]).toEqual([1, 0, 1, 'Progression · player card figure (wave 12)', 'lib/progress/playerCardFigure.ts PROGRESS_PLAYER_CARD_FIGURE']);
     expect(FEEL_KNOBS.filter((x) => x.group === 'Progression').length).toBe(5);
   });
 

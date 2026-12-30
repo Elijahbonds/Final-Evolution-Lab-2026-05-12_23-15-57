@@ -38,6 +38,7 @@ class SpyStore implements TourneyStorage {
 }
 function switchesOn(...ids: string[]): void {
   resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+  if (!ids.includes('rep.reputation')) setFeelOverride('rep.reputation', 0);   // it ships 1 since 2026-12-30: here it is on only when named
   for (const id of ids) setFeelOverride(id, 1);
 }
 afterEach(() => resetFeelForTests());
