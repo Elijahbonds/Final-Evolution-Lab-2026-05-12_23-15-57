@@ -289,6 +289,16 @@ describe('hoops.slideStepsOne: every defender steps the way he goes, in the mode
     const seq = (on: number) => { knobs({ 'hoops.slideStepsOne': on, 'hoops.stepRouteOn': 2, 'hoops.steppingDefenceOn': 1 }); const r = rig(V2); r.tree.update(at(90, 2)); spin(WRONG_WAY_HOLD_SEC + 0.02); return r.tree.update(at(0, 2)); };
     expect(seq(0)).toBe('defend_slide_right'); expect(seq(1)).toBe('run');
   });
+  it('a rival\'s legs step under his raised hand while it is on, never under a ball move, and not at all when it is off', () => {
+    const legs = () => { const d: (string | null)[] = []; return { d, l: { live: false, begin() { this.live = true; }, end() {}, drive(x: { loopClip: string | null }) { d.push(x.loopClip); } } }; };
+    setModeSlideSteps(true);
+    for (const on of [0, 1]) {
+      knobs({ 'hoops.slideStepsOne': on }); const r = rig(V2), k = legs(); r.tree.attachAiLegs(k.l as never);
+      run(r.tree, [at(90, 2)]); r.tree.hold('bball_hand_up'); run(r.tree, [at(90, 2)], 6);
+      expect(k.d.filter((c) => c !== null).length > 0).toBe(on === 1);
+      const b = rig(V2), m = legs(); b.tree.attachAiLegs(m.l as never); b.tree.beat('bball_crossover_left'); run(b.tree, [{ ...at(0, 3), defending: false, hasBall: true }], 6); expect(m.d).toEqual([]);
+    }
+  });
   it('with the ball nothing of it is read', () => {
     const drive = travels.map((i) => ({ ...i, defending: false, hasBall: true })); setModeSlideSteps(true);
     knobs({ 'hoops.slideStepsOne': 0 }); const a = rig(V2); const off = run(a.tree, drive);

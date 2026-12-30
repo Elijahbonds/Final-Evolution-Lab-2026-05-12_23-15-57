@@ -1445,7 +1445,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       meAnimTree.attachSteer(HipSteer.for(ctx.scene, me.skeleton, me.root));   // hoops-p05 (owner 2026-11-10, the hero's slide): insert-first and BEFORE MoveLegs is built, so the pass runs moveLegs (the loop's pelvis under a reach) → the steer → the dip
       meAnimTree.attachLegs(MoveLegs.for(ctx.scene, me.skeleton, (n) => me.animator.groupFor(n), (n) => variantFor(n, me.animator.clipNames)));   // H2: the legs keep running under a handle move (hoops-p05: + the name the animator really plays, for the defensive beats' loop)
       foeAnimTree = new BasketballAnimTree(foe.animator);
-      setModeSlideSteps(true); if (slideStepsOn()) foeAnimTree.attachAiSteer(HipSteer.for(ctx.scene, foe.skeleton, foe.root));   // lane/hoops-steps: the rival's hips turn with his travel too
+      setModeSlideSteps(true); if (slideStepsOn()) { foeAnimTree.attachAiSteer(HipSteer.for(ctx.scene, foe.skeleton, foe.root)); foeAnimTree.attachAiLegs(MoveLegs.for(ctx.scene, foe.skeleton, (n) => foe.animator.groupFor(n), (n) => variantFor(n, foe.animator.clipNames))); }   // lane/hoops-steps: the rival's hips turn with his travel too, and his legs step under a raised hand (built in the hero's order)
       meFootPlant = new FootPlant(me.skeleton, me.meshes[0] as never);
       foeFootPlant = new FootPlant(foe.skeleton, foe.meshes[0] as never);   // HOOPS MOTION phase 3b: every body plants
       // BIOMECH-HOOPS-WAVE1: the Posture Poses layer on both bodies — mounted BEFORE the carries (observer order = add

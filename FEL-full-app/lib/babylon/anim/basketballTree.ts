@@ -467,6 +467,10 @@ export class BasketballAnimTree {
   /** lane/hoops-steps: a rival's or a mate's hips. Worn only while `hoops.slideStepsOne` is on: off, his tree is the unsteered one it was. */
   attachAiSteer(steer: HipSteer): void { this.steer = steer; this.steerAi = true; }
   private steerAi = false;
+  /** …and the legs under his raised hand: without this layer both his feet hung 5 cm up and slid at his own speed (1v1 seed 104: 26 frames at
+   *  2–5 m/s). Only the defensive beats, and only while the switch is on; his ball moves keep the legs they had. */
+  attachAiLegs(legs: MoveLegs): void { this.legs = legs; this.legsAi = true; }
+  private legsAi = false;
   private get steered(): boolean { return !!this.steer && (!this.steerAi || slideStepsOn()); }
   /** hoops-p05: +1, or −1 for a loop this rig plays in reverse (BACKPEDAL_REVERSE_ON). */
   private strideSign(state: BasketballAnimState | null): 1 | -1 {
@@ -662,7 +666,7 @@ export class BasketballAnimTree {
   hold(clip: string, opts: TreeHoldOpts = {}): void {
     this.token++; this.loopPlaying = null;
     // hoops-p05: a defensive hold (the hand-up) on a moving body keeps the loop's legs under it (DEFENSE_LEGS_BEAT); any other hold none
-    this.legsFree = !!this.legs && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);
+    this.legsFree = !!this.legs && (!this.legsAi || slideStepsOn()) && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);
     this.legsBeat = this.legsFree;
     if (this.legsFree) this.beginDefenseLegs();
     this.override = { kind: 'hold', clip, state: null };
@@ -692,8 +696,8 @@ export class BasketballAnimTree {
   private playBeat(clip: string, opts: TreeBeatOpts, state: BasketballAnimState | null): void {
     const tok = ++this.token; this.loopPlaying = null;
     // H2 (moveLegs): a handle move's beat on a moving body runs the legs layer, seeded from the loop it cuts (its stride phase)
-    this.legsFree = !!this.legs && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);   // hoops-p05: the defensive beats
-    this.legsBeat = !!this.legs && (MOVE_LEGS_BEAT.test(clip) || this.legsFree);
+    this.legsFree = !!this.legs && (!this.legsAi || slideStepsOn()) && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);   // hoops-p05: the defensive beats
+    this.legsBeat = !!this.legs && ((!this.legsAi && MOVE_LEGS_BEAT.test(clip)) || this.legsFree);
     if (this.legsFree) this.beginDefenseLegs();
     else if (this.legsBeat) this.legs!.begin(this.strideClip);
     this.override = { kind: 'beat', clip, state, ...(opts.holdState ? { holdState: true } : {}) };

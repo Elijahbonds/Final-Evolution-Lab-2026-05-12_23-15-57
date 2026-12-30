@@ -1399,7 +1399,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // HOOPS MOTION phase 3c: THE MOTION LAYERS, mounted here (plan §3: "3v3 inside spawnBody") — the drag insert-first, the side lean
         // right after this body's posture layer; the ball and the hinge (the arms' last writer) come once the carries are on
         body.layers = mountMotionLayers({ scene: ctx.scene, skeleton: char.skeleton, root: char.root, hinge: false });
-        if (ai && slideStepsOn()) body.tree.attachAiSteer(HipSteer.for(ctx.scene, char.skeleton, char.root));   // lane/hoops-steps: a mate's and a rival's hips turn with his travel too
+        if (ai && slideStepsOn()) { body.tree.attachAiSteer(HipSteer.for(ctx.scene, char.skeleton, char.root)); body.tree.attachAiLegs(MoveLegs.for(ctx.scene, char.skeleton, (n) => char.animator.groupFor(n), (n) => variantFor(n, char.animator.clipNames))); }   // lane/hoops-steps: a mate's and a rival's hips turn with his travel too, and his legs step under a raised hand
         DrawnFacing.for(ctx.scene, char.root); FootGlide.for(ctx.scene, char.skeleton, char.root);   // hoops-dip movement pass, every body: no one-frame facing snap is DRAWN (core/DrawnFacing: the game keeps the movement's); no foot skates over the floor (anim/footGlide)
         if (ai) body.layers.setGate(() => body.lod === 0);   // IMPROVE (2026-10-06) #14: a far or off-screen off-ball body skips the drag and the lean
         aware.mountStance(body, ctx.scene);   // lane/h3-aware (#313 H3c): the D stance's hold, first after the animations
