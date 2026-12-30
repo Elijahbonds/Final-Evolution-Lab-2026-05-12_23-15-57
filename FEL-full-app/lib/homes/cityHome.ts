@@ -20,7 +20,7 @@ import { buildThing } from './build';
 import { HOME_ID, USES, useSpotId, usedItemOf } from './uses';
 import type { HubRider } from '@/lib/babylon/modes/VeniceHubMode';
 import { CITY_PLOT, type HomeWorldHook, type Plot } from './plot';
-import { homeSkin, homeView, heldView, loadHomeKit, markerView, type HeldView, type HomeSkin, type HomeView, type MarkerView } from './view';
+import { gazeOf, homeSkin, homeView, heldView, loadHomeKit, markerView, type HeldView, type HomeSkin, type HomeView, type MarkerView } from './view';
 import { SWITCHED, hasSeat, liveLabel, nameOf, seatAt } from './live';
 import { mountSitter, type SeatPlace } from './sit';
 import { SEAT_CAM, frameAll, seatView, seatedPoints } from './seatCam';
@@ -420,6 +420,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
         marker.set(tool.mark());
         camera(dt);
       }
+      const cam = o.scene.activeCamera, lens = cam?.position; if (phone && cam && lens && shown) { const g = gazeOf(cam); yard?.look(lens.x, lens.y, lens.z, g); if (walk?.ready) walk.look(lens.x, lens.y, lens.z, g); else house?.look(lens.x, lens.y, lens.z, g); }   // last: the build tool's camera too
       publish();
     },
     input(e) {

@@ -3,11 +3,12 @@
  * (build.ts), rebuilt whole when it changes. Names start with `venue_props_` on a phone, so the light rig casts no shadow map from them
  * there (scene/LightRig NEVER_CAST; the soft patches of the shade mesh stand in); on a computer the house casts and receives.
  */
-import { Color3, Constants, Mesh, StandardMaterial, Texture, TransformNode, VertexData, type Scene } from '@babylonjs/core';
-import { buildHome, type BuildLook, type HomeGeometry, type Layer } from './build';
+import { Camera, Color3, Constants, Matrix, Mesh, StandardMaterial, Texture, TransformNode, Vector3, VertexData, type Scene } from '@babylonjs/core';
+import { Layer, buildHome, type BuildLook, type HomeGeometry } from './build';
 import type { BuildDoc } from './doc';
 import { readKit, type Kit } from './kitFile';
-import type { Gaze, Row } from './sides';
+import { lighterKit } from './lighter';
+import { Row, awayFrom, boundsOf, gazeHalf, patches, sided, type Bounds, type Gaze } from './sides';
 
 const DIR = '/models/homes/';
 const kits = new Map<string, Promise<Kit>>();
@@ -52,25 +53,61 @@ export function homeSkin(scene: Scene, phone: boolean, inside: boolean): HomeSki
   return { solid, glow, shade, dispose() { sheet.dispose(); solid.dispose(); glow.dispose(); shade.dispose(); } };
 }
 
-export interface LayersView { root: TransformNode; tris(): number; draw(g: HomeGeometry, inside?: boolean): void; /** one of its three put away or back, until the next draw */ show(what: 'solid' | 'glow' | 'shade', on: boolean): void; dispose(): void }
+/** Where the camera looks as it stands now (its picture is drawn after this): from its turn, so that nothing is worked out twice in a frame. */
+export function gazeOf(c: Camera): Gaze {
+  const t = Math.tan(c.fov / 2), wide = c.getEngine().getAspectRatio(c), flat = c.fovMode === Camera.FOVMODE_HORIZONTAL_FIXED, q = c as Camera & { rotation?: Vector3; rotationQuaternion?: unknown };
+  let yaw: number, pitch: number;
+  if (q.rotation && !q.rotationQuaternion && !c.parent) { yaw = q.rotation.y; pitch = q.rotation.x; } else { const v = c.getViewMatrix(true).m; yaw = Math.atan2(v[2], v[10]); pitch = Math.asin(Math.max(-1, Math.min(1, v[6]))); }
+  return { yaw, half: gazeHalf(pitch, flat ? t / wide : t, flat ? t : t * wide) };
+}
+/** A yard or a house is drawn in patches this wide (m), those in the picture. [TUNE] */
+const PATCH_M = 8;
+/** On a phone the soft shade under a home's things is not drawn further off than this (m). [TUNE] */
+const SHADE_M = 45;
+/** A lighter look of the same thing for further off (lighter.ts): `ready()` does a little of the work and says when `make()` may be asked. */
+export interface Lights { past: readonly number[]; looks: ReadonlyArray<{ ready(): boolean; make(): Layer }> }
+export interface LayersView {
+  root: TransformNode; tris(): number;
+  draw(g: HomeGeometry, inside?: boolean, lights?: Lights): void;
+  /** On a phone: the eye is here now, so only what faces it is drawn (sides.ts). Never called: everything is, as before. */
+  look(x: number, y: number, z: number, gaze?: Gaze | null): void;
+  /** one of its three put away or back, until the next draw */
+  show(what: 'solid' | 'glow' | 'shade', on: boolean): void; dispose(): void;
+}
 /** At most three meshes from ready layers: draw() replaces what was there. */
 export function layersView(scene: Scene, skin: HomeSkin, phone: boolean, name: string): LayersView {
-  const root = new TransformNode(`${name}_root`, scene);
-  let now: Mesh[] = [], tris = 0;
-  const clear = (): void => { for (const m of now) m.dispose(); now = []; };
+  const root = new TransformNode(`${name}_root`, scene), eye = new Vector3(), dir = new Vector3(), inv = new Matrix();
+  let now: Mesh[] = [], tris = 0, solid: Mesh | null = null, own: Layer | null = null, looks: Array<Map<string, Layer>> = [], at: Bounds = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }, lights: Lights | null = null, row: Row | null = null, soft = true;
+  const clear = (): void => { for (const m of now) m.dispose(); now = []; solid = null; own = null; looks = []; lights = null; row = null; soft = true; };
+  const add = (k: 'solid' | 'glow' | 'shade', l: Layer, inside: boolean): Mesh | null => {
+    const m = toMesh(`${k === 'solid' && !phone && !inside ? '' : 'venue_props_'}${name}_${k}`, l, scene);
+    if (!m) return null;
+    m.material = skin[k]; m.parent = root; if (k === 'shade') m.hasVertexAlpha = true;
+    if (k === 'solid' && !phone && !inside) m.receiveShadows = true;
+    m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true;
+    now.push(m); return m;
+  };
   return {
-    root, tris: () => tris,
-    draw(g, inside = false) {
+    root, tris: () => (solid && row ? tris - (own?.tris ?? 0) + (solid.isVisible ? solid.getTotalIndices() / 3 : 0) : tris),
+    draw(g, inside = false, l) {
       clear();
       tris = g.solid.tris + g.glow.tris + g.shade.tris;
-      for (const k of ['solid', 'glow', 'shade'] as const) {
-        const m = toMesh(`${k === 'solid' && !phone && !inside ? '' : 'venue_props_'}${name}_${k}`, g[k], scene);
-        if (!m) continue;
-        m.material = skin[k]; m.parent = root; if (k === 'shade') m.hasVertexAlpha = true;
-        if (k === 'solid' && !phone && !inside) m.receiveShadows = true;
-        m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true;
-        now.push(m);
+      for (const k of ['solid', 'glow', 'shade'] as const) { const m = add(k, g[k], inside); if (k === 'solid' && m && phone && !inside) { solid = m; own = g.solid; lights = l ?? null; } }
+    },
+    look(x, y, z, gaze = null) {
+      if (!solid || !own) return;
+      if (!row) root.computeWorldMatrix(true).invertToRef(inv);   // it stands where it was drawn
+      Vector3.TransformCoordinatesFromFloatsToRef(x, y, z, inv, eye);
+      const next = lights?.looks[looks.length - 1]; if (row) { const on = awayFrom(at, eye.x, eye.z) < SHADE_M; if (on !== soft) { soft = on; for (const m of now) if (m.name.endsWith('_shade')) m.isVisible = on; } }
+      let fresh = !row;
+      if (!looks.length) { looks = [patches(own, PATCH_M)]; at = boundsOf(own); } else if (next && awayFrom(at, eye.x, eye.z) > lights!.past[0] - 8 && next.ready()) { looks = [...looks, patches(next.make(), PATCH_M, [...looks[0].keys()])]; fresh = true; }
+      if (fresh) {
+        row = new Row([...looks[0]].map(([k, L]) => ({ looks: looks.map((q) => sided(q.get(k)!)), at: boundsOf(L) })), { sides: true, past: lights?.past ?? [] });
+        const seen = solid.visibility; now = now.filter((m) => m !== solid); solid.dispose(); solid = add('solid', Object.assign(new Layer(), { pos: row.all.pos, nrm: row.all.nrm, uv: row.all.uv, col: row.all.col, idx: [0, 0, 0] }), false)!; solid.visibility = seen;
       }
+      if (gaze) { Vector3.TransformNormalFromFloatsToRef(Math.sin(gaze.yaw), 0, Math.cos(gaze.yaw), inv, dir); gaze = { yaw: Math.atan2(dir.x, dir.z), half: gaze.half }; }
+      const idx = row!.look(eye.x, eye.y, eye.z, gaze); if (!idx) return;
+      solid.isVisible = idx.length > 0; if (idx.length) solid.setIndices(idx, row!.all.pos.length / 3, true);
     },
     show(what, v) { for (const m of now) if (m.name.endsWith(`_${what}`)) m.isVisible = v; },
     dispose() { clear(); root.dispose(); },
@@ -78,19 +115,23 @@ export function layersView(scene: Scene, skin: HomeSkin, phone: boolean, name: s
 }
 export interface RowView { tris(): number; /** the eye is here now */ look(x: number, y: number, z: number, gaze: Gaze | null): void; dispose(): void }
 /** A row of buildings' solid part as one mesh that is given only the triangles worth drawing from where you are (sides.ts). */
-export function rowView(scene: Scene, skin: HomeSkin, phone: boolean, name: string, parent: TransformNode, row: Row, x: number, y: number, z: number): RowView {
-  const m = new Mesh(`${phone ? 'venue_props_' : ''}${name}_solid`, scene), v = new VertexData(), a = row.all;
+export function rowView(scene: Scene, skin: HomeSkin, phone: boolean, name: string, parent: TransformNode, row: Row, x: number, y: number, z: number, kind: 'solid' | 'glow' = 'solid'): RowView {
+  const m = new Mesh(`${phone ? 'venue_props_' : ''}${name}_${kind}`, scene), v = new VertexData(), a = row.all;
   v.positions = a.pos; v.normals = a.nrm; v.uvs = a.uv; v.colors = a.col; v.indices = row.look(x, y, z)!;
   v.applyToMesh(m, true);
-  m.isPickable = false; m.metadata = { felNoFade: true }; m.material = skin.solid; m.parent = parent; if (!phone) m.receiveShadows = true;
+  m.isPickable = false; m.metadata = { felNoFade: true }; m.material = skin[kind]; m.parent = parent; if (!phone && kind === 'solid') m.receiveShadows = true;
   m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true;
   return { tris: () => (m.isVisible ? m.getTotalIndices() / 3 : 0), look(ex, ey, ez, gaze) { const idx = row.look(ex, ey, ez, gaze); if (!idx) return; m.isVisible = idx.length > 0; if (idx.length) m.setIndices(idx, a.pos.length / 3, true); }, dispose() { m.dispose(); } };
 }
-export interface HomeView { root: TransformNode; tris(): number; draw(d: BuildDoc, look: BuildLook): void; dispose(): void }
+/** Past each of these from its walls (m) a phone draws a building with the next lighter copy of the kit, and how light those are. [TUNE] */
+export const PHONE_PAST_M = [26, 55] as const, PHONE_LIGHTER = [{ cell: 0.12, drop: 0.25 }, { cell: 0.3, drop: 0.9, thin: 0.11 }] as const;
+const lighterOf = new WeakMap<Kit, Array<ReturnType<typeof lighterKit>>>();
+export function phoneKits(kit: Kit): Array<ReturnType<typeof lighterKit>> { let l = lighterOf.get(kit); if (!l) lighterOf.set(kit, (l = PHONE_LIGHTER.map((o) => lighterKit(kit, o)))); return l; }
+export interface HomeView { root: TransformNode; tris(): number; draw(d: BuildDoc, look: BuildLook): void; look(x: number, y: number, z: number, gaze?: Gaze | null): void; dispose(): void }
 /** A place a home can be drawn at. */
 export function homeView(scene: Scene, kit: Kit, skin: HomeSkin, phone: boolean, name: string): HomeView {
   const v = layersView(scene, skin, phone, name);
-  return { root: v.root, tris: v.tris, draw: (d, look) => v.draw(buildHome(d, kit, look), look.mode === 'inside'), dispose: v.dispose };
+  return { root: v.root, tris: v.tris, draw: (d, look) => v.draw(buildHome(d, kit, look), look.mode === 'inside', phone && look.mode === 'yard' ? { past: PHONE_PAST_M, looks: phoneKits(kit).map((k) => ({ ready: () => !k.next(), make: () => buildHome(d, k, look).solid })) } : undefined), look: v.look, dispose: v.dispose };
 }
 
 export interface HeldView { root: TransformNode; draw(g: HomeGeometry): void; clear(): void; dispose(): void }

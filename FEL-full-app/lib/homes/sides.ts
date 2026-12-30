@@ -36,6 +36,18 @@ export const awayFrom = (b: Bounds, x: number, z: number): number => Math.hypot(
 /** The box a layer stands in. */
 export function boundsOf(L: Layer): Bounds { const b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }; for (let i = 0; i < L.pos.length; i += 3) { b.minX = Math.min(b.minX, L.pos[i]); b.maxX = Math.max(b.maxX, L.pos[i]); b.minZ = Math.min(b.minZ, L.pos[i + 2]); b.maxZ = Math.max(b.maxZ, L.pos[i + 2]); } return b; }
 
+/** A layer cut into patches of `m` metres by where each triangle's middle lies, so a yard can be drawn a patch at a time. `into`: only these patches (what lies in none goes to the first). */
+export function patches(L: Layer, m: number, into?: readonly string[]): Map<string, Layer> {
+  const out = new Map<string, Layer>((into ?? []).map((k) => [k, new Layer()])), had = new Map<string, Map<number, number>>();
+  for (let t = 0; t < L.idx.length; t += 3) {
+    const v = [L.idx[t], L.idx[t + 1], L.idx[t + 2]]; let k = `${Math.floor((L.pos[v[0] * 3] + L.pos[v[1] * 3] + L.pos[v[2] * 3]) / 3 / m)},${Math.floor((L.pos[v[0] * 3 + 2] + L.pos[v[1] * 3 + 2] + L.pos[v[2] * 3 + 2]) / 3 / m)}`;
+    if (into && !out.has(k)) k = into[0];
+    let q = out.get(k); if (!q) out.set(k, (q = new Layer())); let map = had.get(k); if (!map) had.set(k, (map = new Map()));
+    for (const i of v) { let j = map.get(i); if (j === undefined) { j = q.pos.length / 3; map.set(i, j); q.pos.push(L.pos[i * 3], L.pos[i * 3 + 1], L.pos[i * 3 + 2]); q.nrm.push(L.nrm[i * 3], L.nrm[i * 3 + 1], L.nrm[i * 3 + 2]); q.uv.push(L.uv[i * 2], L.uv[i * 2 + 1]); q.col.push(L.col[i * 4], L.col[i * 4 + 1], L.col[i * 4 + 2], L.col[i * 4 + 3]); } q.idx.push(j); }
+  }
+  return out;
+}
+
 /** Which way the picture looks (radians, 0 = +z, a quarter turn = +x) and how far round it reaches to either side. */
 export interface Gaze { yaw: number; half: number }
 /** A building comes in this much outside the picture's edge, and goes this much further out, so a slow turn does not flick it (radians). */

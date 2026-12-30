@@ -7,7 +7,7 @@ import { STREET } from './cityStreet';
 import { STREET_LIGHTER, STREET_PAST_M } from './cityStreetView';
 import { readKit, type Kit } from './kitFile';
 import { lighterKit, lighterPiece } from './lighter';
-import { EYE_M, GAZE_IN, GAZE_OUT, Row, boundsOf, gazeHalf, inGaze, sided, type Standing } from './sides';
+import { EYE_M, GAZE_IN, GAZE_OUT, Row, boundsOf, gazeHalf, inGaze, patches, sided, type Standing } from './sides';
 
 const read = (f: string): Kit => { const b = readFileSync(join(__dirname, '../../public/models/homes', f)); return readKit(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 const KIT: Kit = new Map([...read('kit-phone.glb'), ...read('city-phone.glb')]), LIGHT = STREET_LIGHTER.phone.map((l) => lighterKit(KIT, l));
@@ -54,4 +54,12 @@ describe('the kit from across the street', () => {
   });
   it('the street\'s walls stand where they stood', () => { for (const b of BLOCK) for (const q of b.looks.slice(1)) { const c = boundsOf(q.L); for (const k of ['minX', 'maxX', 'minZ', 'maxZ'] as const) expect(Math.abs(c[k] - b.at[k])).toBeLessThan(1); } });
   it('a piece is made when it is asked for, once, and next() makes the rest one at a time', () => { const k = lighterKit(KIT, STREET_LIGHTER.phone[0]), [first] = KIT.keys(), p = k.get(first); expect(k.get(first)).toBe(p); expect(k.get('no such piece')).toBeUndefined(); let n = 0; while (k.next()) n++; expect(n).toBe(KIT.size - 1); });
+});
+
+describe('a yard in patches', () => {
+  it('every triangle is in one patch, where it was, and a lighter look keeps to the same patches', () => {
+    const L = put(STREET[0], KIT), P = patches(L, 8), key = (q: Layer, t: number): string => [0, 1, 2].map((c) => [0, 1, 2].map((a) => q.pos[q.idx[t * 3 + c] * 3 + a]).join()).join(';'), all = (q: Layer): string[] => Array.from({ length: q.tris }, (_, t) => key(q, t));
+    expect(P.size).toBeGreaterThan(1); expect([...P.values()].flatMap(all).sort()).toEqual(all(L).sort());
+    const light = put(STREET[0], LIGHT[1]), Q = patches(light, 8, [...P.keys()]); expect([...Q.keys()]).toEqual([...P.keys()]); expect([...Q.values()].reduce((n, q) => n + q.tris, 0)).toBe(light.tris);
+  });
 });

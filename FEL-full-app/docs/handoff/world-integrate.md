@@ -3,6 +3,29 @@
 Branch `lane/world-integrate`, from `lane/join-17` at `89e0d2d5a`. One new switch, `world.one`, ships **0**; no other default moved. What it does:
 `docs/WORLD-ONE.md`.
 
+## 2026-12-30, later: your home and the shut doors too; all fifteen against none, stop by stop
+
+**What else was drawn for nothing.** Within 14 m of any door the whole furnished room stood behind its shut door and walls (six draws, 8,000 triangles and more): it rests now until the door
+moves (`walkIn.ts`). The home, its yard and the shell you walk into are drawn by what faces you and what is in the picture, the yard in patches of 8 m, with lighter looks from 26 and 55 m (`view.ts` `look`); the
+yard at your door 13,606 triangles before, 4,774 now. Soft shade rests past 45 m. The home card's state is written out once a frame, not twice. At your door and at the store's **not one pixel differs** from before.
+
+Phone size, all fifteen on against all off, whole frame, one browser taking turns (`ab.mjs`; the same page against itself 0 to 1 %). "Before" is the coordinator's reading on `lane/world-on` (processor time), so its scale is not quite this one's:
+
+| Stop | Before | Now, every run | Middle |
+|---|---|---|---|
+| Commons | +0.5 % | +0.8, +0.8 | **0.8 %** |
+| Crossroads | +4 % (0 to 8) | -1.2, +0.2 | **0 %** |
+| The street, outside the store | +16 % (9 to 23) | +3.0, +3.0, +3.3, +5.2 | **3 %** |
+| Stormside's stop | +10 % (4 to 17) | +4.2, +4.9, +5.2, +5.3, +5.4, +6.3, +6.5, +7.3 | **5.3 to 5.4 %** |
+| Your home's gate | +12 % (9 to 16) | +5.1, +5.2, +5.8, +5.9, +6.1, +6.3 | **5.8 to 5.9 %** |
+
+**So two stops are still a little over the 5 % promised: Stormside's and your gate,** by about half a per cent and one. Neither is one thing any more: 7 or 8 draws and some 15,000 triangles of what is
+really in view there, `homes.on` and `homes.city` together. If it must be under 5 % before a real phone is looked at, the one to wait is `homes.city`: without it the gate and the stop are `homes.on` alone, 4 % before this. The game's own code
+is 0.3 to 0.5 ms a frame more at these three places (8 to 16 % of its 3.5 ms), nearly all of it the engine's cost of a draw. A computer without a graphics card throughout; **no phone yet.**
+
+A new player's route (`ROUTE=new`), after all of it: rooms are there as their door opens, a bush built and kept, never stuck, one page.
+**The switches:** they are on in `lane/world-on` (`f3a1fd4bd`), where the owner's yes is carried out. The commit that also turned them on here is undone, so that this branch brings the mend alone; its defaults are 0.
+
 ## 2026-12-30: the street of shops costs a phone a third of what it did (`homes.city`)
 
 **What it was.** Not the people, the rooms or the lights: one mesh. The near block's outside was one draw of 40,918 triangles, whole, from up to 115 m off.

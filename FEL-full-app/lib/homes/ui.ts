@@ -58,7 +58,9 @@ class HomeUi {
   private readonly listeners = new Set<() => void>();
   getSnapshot = (): HomeUiState => this.state;
   subscribe = (fn: () => void): (() => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
-  set(s: HomeUiState): void { if (JSON.stringify(s) === JSON.stringify(this.state)) return; this.state = s; this.listeners.forEach((fn) => fn()); }
+  private was = JSON.stringify(FIRST);
+  /** Asked every frame: what it said last is kept, not worked out again. */
+  set(s: HomeUiState): void { const now = JSON.stringify(s); if (now === this.was) return; this.was = now; this.state = s; this.listeners.forEach((fn) => fn()); }
   ask(a: HomeAsk): void { if (this.asks.length < 64) this.asks.push(a); }
   take(): HomeAsk[] { if (!this.asks.length) return this.asks; const a = this.asks; this.asks = []; return a; }
   /** The shoot-around's bar, 0..1, written each frame while you stand at your hoop (the card moves its mark without a render). */
