@@ -4,16 +4,16 @@
 // deepest swatch it was more than the skin itself: lightness 41 on the daylight court, 15 without it, 10 for a plain card of the same colour (scripts/probes/skin-true).
 //   1 (A) = it takes the skin's own colour, as on the finished bodies (skinThrough.ts)
 //   2 (B) = the starting skin and every lighter one keep it as it is; a deeper one gets as much less of it as it is deeper
-// Today's builder bodies only; the locked places keep today's.
+// Today's builder bodies only; the Physics Arena and Karate Endless keep today's; the Dunk Contest and the Dunk Duel follow (the owner, 2026-12-30).
 import { Color3, type PBRMaterial } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
-import { movesLocked } from './cleanRiggingSwitch';
+import { looksLocked } from './cleanRiggingSwitch';
 import { lightThroughSkin } from './skinThrough';
 
-export const SKIN_LIGHT = 0;
+export const SKIN_LIGHT = 1;   // 0 -> 1: the owner, 2026-12-30, "Yes to your picks" (way A)
 export function skinLightWay(scene: { metadata?: unknown }): 0 | 1 | 2 {
   let v = SKIN_LIGHT; try { v = feel('ui.skinLight', SKIN_LIGHT); } catch { /* the default */ }
-  return movesLocked(scene) ? 0 : v >= 1.5 ? 2 : v >= 0.5 ? 1 : 0;
+  return looksLocked(scene) ? 0 : v >= 1.5 ? 2 : v >= 0.5 ? 1 : 0;
 }
 /** The engine's tint for that light on every skin (skinShading.ts). */
 export const THROUGH_TINT: readonly [number, number, number] = [0.82, 0.36, 0.28];

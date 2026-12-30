@@ -5765,14 +5765,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '0 = a phone keeps the light body files: no fabric copies, and in a match the bigger face file only for a look that uses it. 1 = the same files as a computer, about 150 MB more picture memory in a match.',
   },
   {
-    id: 'ui.skinTrue', label: 'The skin a player picks is the skin the body has (1) / today’s match (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    id: 'ui.skinTrue', label: 'The skin a player picks is the skin the body has (1) / the match of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/closet/skinColour.ts SKIN_TRUE',
-    hint: 'Today the deep and middle skins come out lighter than the swatch and the four lightest nearly alike. At 1 the middle of the skin is the swatch; the four deepest stay a little over it, or the face would go dark. The finished bodies wear the same. The Dunk Contest, the Dunk Duel, the Physics Arena and Karate Endless keep today’s. A look saved in the new builder has this already.',
+    hint: 'At 0 the deep and middle skins come out lighter than the swatch and the four lightest nearly alike. At 1 the middle of the skin is the swatch; the four deepest stay a little over it, or the face would go dark. The finished bodies wear the same. The Physics Arena and Karate Endless keep the match of before. A look saved in the new builder has this already.',
   },
   {
-    id: 'ui.skinLight', label: 'Light through the skin: today’s, the same red on every skin (0) / in the skin’s own colour (1) / less only on skins deeper than the starting one (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    id: 'ui.skinLight', label: 'Light through the skin: the same red on every skin (0) / in the skin’s own colour (1) / less only on skins deeper than the starting one (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/skinLight.ts SKIN_LIGHT',
-    hint: 'What makes the deepest skins look red-brown on a court. 1 comes closest to the picked colour and also darkens the starting skin; 2 leaves the starting skin and every lighter one alone. Best with the picked skin switch on. Locked places keep today’s.',
+    hint: 'What makes the deepest skins look red-brown on a court. 1 comes closest to the picked colour and also darkens the starting skin; 2 leaves the starting skin and every lighter one alone. Best with the picked skin switch on. The Physics Arena and Karate Endless keep 0.',
   },
   {
     id: 'ui.phoneLight', label: 'The soft shading on phones too (1) / phones keep today’s light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',

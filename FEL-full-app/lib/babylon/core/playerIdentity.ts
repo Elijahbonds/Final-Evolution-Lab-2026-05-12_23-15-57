@@ -15,7 +15,7 @@ import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
 import { applySkinLight } from './skinLight';
-import { markSkinTrue, skinOwnOf, skinTrueOn, skinTrueShare } from './skinTrue';
+import { keepsTodaysSkin, markSkinTrue, skinOwnOf, skinTrueOn, skinTrueShare } from './skinTrue';
 import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
 import type { Material, Mesh } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
@@ -581,7 +581,7 @@ function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'fema
     // photographed maps (the import marks its skin material; the forge hero's
     // own UVs would scramble them). Everything else keeps the flat tint.
     const extras = (clone.metadata as { gltf?: { extras?: { felSkinUV?: string } } } | undefined)?.gltf?.extras;
-    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex, matched);
+    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex, matched, keepsTodaysSkin(spawn.root));
     else matColor(clone)?.copyFrom(tone);
   }
 }
@@ -607,7 +607,7 @@ export function skinMapUrl(url: string, tier: QualityTier): string {
   return url.replace(/\.jpg$/, '-1024.jpg');
 }
 const skinTexCache = new WeakMap<object, Map<string, Texture>>();
-export function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female', matched = false): void {
+export function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female', matched = false, today = false): void {
   const entry = skinFor(tone, sex);
   if (!entry) { mat.albedoColor.copyFrom(tone); return; }
   let cache = skinTexCache.get(scene); if (!cache) { cache = new Map(); skinTexCache.set(scene, cache); }
@@ -634,7 +634,7 @@ export function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<P
     // lane/builder-bar (doc.skin.tone 2): the map is linear light and the tone a screen colour, so the ratio is taken in light: the skin's mean is then the tone
     // that was picked, undertone and all, where the first match pulls every tone toward the map's own (kept for every look saved with it)
     const true2 = (t: number, m: number) => Math.min(1.7, Math.max(0.03, Math.pow(Math.max(0.01, t) / m, 2.2)));
-    const exact = skinTrueOn(scene); markSkinTrue(mat, exact ? tone : null);
+    const exact = !today && skinTrueOn(scene); markSkinTrue(mat, exact ? tone : null);
     if (exact) mat.albedoColor = ((c) => new Color3(skinTrueShare(c[0], mr), skinTrueShare(c[1], mg), skinTrueShare(c[2], mb)))(skinOwnOf(tone));   // lane/skin-true (ui.skinTrue)
     else mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
   }
@@ -644,7 +644,7 @@ export function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<P
     const n = tex(SKIN_DETAIL_NORMAL);
     mat.bumpTexture = n; n.level = 0.45;
   }
-  applySkinLight(mat, tone, scene);   // lane/skin-true (ui.skinLight)
+  if (!today) applySkinLight(mat, tone, scene);   // lane/skin-true (ui.skinLight)
   mat.metadata = { ...(mat.metadata ?? {}), felSkin: entry.key };
 }
 // ── FANTASY SKIN (IMPROVE (2026-10-06), CREATOR-PLAN phase 4a, tool #5) ─────────────────────────────────────────────

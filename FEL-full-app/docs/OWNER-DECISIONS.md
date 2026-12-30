@@ -3969,6 +3969,11 @@ Asked about the first finished opponents, the bounce after a poster dunk, and th
 5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
 
 3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.
+
+**Built on `lane/skin-true` (2026-12-30), after that version.** The owner's words, as the coordinator passed them on: **"Yes to your picks"**. `ui.skinTrue` **1** and `ui.skinLight` **1** (way A). The four deepest tones wear the lighter of the three strengths
+(`SKIN_DEEP_KEEP` 0.5 to 0.3: lightness 28, 26, 24 and 22, for swatches of 26, 19, 14 and 8), and their Closet swatches show it. The Dunk Contest and the Dunk Duel follow by colour alone; no file of theirs is edited. The Physics Arena and Karate Endless keep the skin
+of before. The coach, the rivals, the story people and the onlookers are not changed, a Studio game's own characters in the stands included; that is still to be asked.
+
 ## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
 
 The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:

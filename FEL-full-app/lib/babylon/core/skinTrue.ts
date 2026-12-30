@@ -2,15 +2,19 @@
 //
 // The skin's photograph is tinted by tone / the photograph's own mean. That share was taken between two screen colours, used as an amount of light, and never went under
 // 0.35: #6F4321 (lightness 33) came out at 50, #8D5524 (42) at 55, the deepest swatch #241509 (8) at 16, and the four lightest nearly alike (76, 75, 73, 70). Here the
-// share is one of light, with room at both ends, so the mean of the skin is the swatch (the deepest four a little over it: skinOwn). The finished bodies wear the same colour. The new builder's `skin.tone 2` (playerIdentity.ts) did this for a look saved
-// with it; this does it for every look. The locked places keep today's: the Dunk Contest, the Dunk Duel,
-// the Physics Arena and Karate Endless (assumption for the first two: their lock is on the dunks, and a skin is the player's own; for the owner to say).
+// share is one of light, with room at both ends, so the mean of the skin is the swatch (the deepest four a little over it: skinOwn).
+// The finished bodies wear the same colour. The new builder's `skin.tone 2` (playerIdentity.ts) did this for a look saved with it; this does it for every look.
+// The Physics Arena and Karate Endless keep the skin of before. The Dunk Contest and the Dunk Duel follow, colour only (the owner, 2026-12-30).
 import { Color3 } from '@babylonjs/core';
 import { light, SKIN_TRUE, skinOwn, skinOwnOf, skinTrueAsked } from '../../closet/skinColour';
-import { movesLocked } from './cleanRiggingSwitch';
+import { looksLocked } from './cleanRiggingSwitch';
 
 export { SKIN_TRUE, skinOwn, skinOwnOf };
-export const skinTrueOn = (scene: { metadata?: unknown }): boolean => skinTrueAsked() && !movesLocked(scene);
+export const skinTrueOn = (scene: { metadata?: unknown }): boolean => skinTrueAsked() && !looksLocked(scene);
+/** A body that wears a made look but is not a player: a Studio game's own characters among the onlookers. The owner has not been asked about people other than the player, so they keep today's skin. */
+const today = new WeakSet<object>();
+export const keepTodaysSkin = (root: object): void => { today.add(root); };
+export const keepsTodaysSkin = (root: object): boolean => today.has(root);
 /** assumption: a photograph's own detail may be lit up to three times over (the palest swatch asks 2.7 of its blue) before it washes out. */
 export const SKIN_TRUE_MOST = 3;
 /** Pure: what the photograph is multiplied by, a channel at a time, for its mean to be the tone (its light; the mean is a screen colour). */
