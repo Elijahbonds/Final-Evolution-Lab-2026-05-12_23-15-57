@@ -3616,7 +3616,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── the showcase court (lane/rich-look, 2026-12-30; owner: "Let's upgrade the graphics too ... the visuals should be rich."; docs/RICH-LOOK.md) ──
   {
-    id: 'art.showcaseCourt', label: '1v1 at Venice: the showcase court, the place drawn as richly as a browser can (1) / the court as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    id: 'art.showcaseCourt', label: '1v1 at Venice: the showcase court, the place drawn as richly as a browser can (1) / the court as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
     source: 'lib/babylon/scene/showcaseHook.ts SHOWCASE_COURT',
     hint: 'A pilot, for one place: worn painted blacktop, sand, two rows of shops with depth, fan palms, a chain-link fence, a real hoop with a chain net, a photographed evening sky and light baked for the place, and no drawn outline. Only 1v1, only at Venice; every other game and place is as before. 0 = nothing of it loads. Takes a new match.',
   },

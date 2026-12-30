@@ -7,8 +7,8 @@ import { urlLook, type QualityTier } from './QualityTier';
 import { isLegacyLook } from './graphicsSetting';
 import { sceneModeId } from './lookPolicy';
 
-/** art.showcaseCourt: 0 = today's court (the default), 1 = the showcase court. 1v1 at Venice only. */
-export const SHOWCASE_COURT = 0;
+/** art.showcaseCourt: 1 = the showcase court (the default since the owner's yes of 2026-12-30), 0 = the court before it. 1v1 at Venice only. */
+export const SHOWCASE_COURT = 1;
 export const SHOWCASE_MODE = 'onevone';
 export const showcaseKnob = (): number => urlLook('art.showcaseCourt') ?? feel('art.showcaseCourt', SHOWCASE_COURT);
 /** Pure: the showcase stands only in 1v1, at Venice (no picked place), with the switch on, never under ?look=legacy. */

@@ -13,8 +13,8 @@ const APP = path.resolve(__dirname, '../../..'), DIR = path.join(APP, 'public/ar
 const bake = readFileSync(path.join(APP, 'scripts/art/showcase-court/build.py'), 'utf8');
 
 describe('art.showcaseCourt', () => {
-  it('ships off, and only 1v1 at Venice takes it', () => {
-    expect(SHOWCASE_COURT).toBe(0); expect(FEEL_KNOB_BY_ID.get('art.showcaseCourt')!.def).toBe(0);
+  it('ships on, and only 1v1 at Venice takes it', () => {
+    expect(SHOWCASE_COURT).toBe(1); expect(FEEL_KNOB_BY_ID.get('art.showcaseCourt')!.def).toBe(1);   // the owner, 2026-12-30: "Yes, whole game"
     expect(showcaseCourtOn('onevone', 'venice', 1, false)).toBe(true); expect(showcaseCourtOn('onevone', undefined, 1, false)).toBe(true);
     expect(showcaseCourtOn('onevone', 'venice', 0, false)).toBe(false); expect(showcaseCourtOn('onevone', 'venice', 1, true)).toBe(false);
     expect(showcaseCourtOn('onevone', 'rooftop', 1, false)).toBe(false);

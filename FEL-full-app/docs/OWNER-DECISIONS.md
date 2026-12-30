@@ -4045,3 +4045,10 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
 - **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
 - `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.
+
+### 2026-12-30, later: the owner saw the picture sheet and answered (`lane/rich-look`, by multiple choice)
+
+1. **"Yes, whole game."** The realistic look without the cartoon outline is the look for every place: the open world next, then the other Venice courts, then
+   the rest. The locked modes stay as they are. `art.showcaseCourt` therefore ships at 1.
+2. **"Day, then pink."** The new court keeps its clear late-afternoon sky, which turns pink as the match runs down.
+3. **"FEL logo in the sun."** The painted sun stays and the round FEL logo goes in the middle of it, the right way up from the play camera.

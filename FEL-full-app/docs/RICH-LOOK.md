@@ -1,7 +1,7 @@
 # The rich look: one showpiece court, and the recipe for every other place
 
 Owner, 2026-12-30: "Let's upgrade the graphics too ... the visuals should be rich." The proof is the 1v1 court at Venice, behind one
-switch, **`art.showcaseCourt`, ships 0**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline in this pilot. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`.
+switch, **`art.showcaseCourt`, ships 1 since the owner's yes the same day**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline in this pilot. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`.
 
 ## What made today's court look cheap (from its own pictures, most noticed first)
 

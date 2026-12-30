@@ -11655,7 +11655,7 @@ Tests: `lib/babylon/audio/{footSfx,crowdSwell}.test.ts`, `lib/audio/loudnessTap.
 
 ## The showpiece court (`lane/rich-look`, 2026-12-30)
 
-`art.showcaseCourt` (Art · courts), 0 or 1, **ships 0**, read when 1v1 opens. 1 = the 1v1 court at Venice from its own set: worn court, fence, shops, palms, sky,
+`art.showcaseCourt` (Art · courts), 0 or 1, **ships 1 since the owner's yes of 2026-12-30** (0 = the court before it), read when 1v1 opens. 1 = the 1v1 court at Venice from its own set: worn court, fence, shops, palms, sky,
 baked light, no outline. Other modes and places never read it. New look numbers, none signed off, in `SHOWCASE_LIGHT` (`lib/babylon/scene/showcaseCourt.ts`):
 sun 6.2, sky light 0.42, exposure 1.18, contrast 1.36, vignette 1.6, bloom 0.18, haze 0.0026; the shade in the baked maps is deepened by a power of 1.35
 (`encode.mjs`). The players' own light there: fill 0.18, rim ×1.9 in #ffb070 (light only, no skin or cloth value changed). As the game's dusk falls: sky down 30 % with a

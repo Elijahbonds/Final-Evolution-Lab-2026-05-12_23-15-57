@@ -73,7 +73,7 @@ if want('court'):
         zr = e * (HL - IN - RB)
         for cx, cz, r, k in ((0, zr - e * 1.0, 2.2, 1), (0, zr - e * 4.3, 1.7, .8), (0, zr - e * 6.9, 1.5, .75), (-4.9, zr - e * 4.8, 1.3, .55), (4.9, zr - e * 4.8, 1.3, .55), (-6.4, zr, 1.1, .4), (6.4, zr, 1.1, .4)):
             foot = np.maximum(foot, k * np.exp(-((xm - cx) ** 2 + (zm - cz) ** 2) / (r * r)))
-    foot = np.maximum(foot, .45 * np.exp(-(xm ** 2 + zm ** 2) / 4)) * .8   # worn, but the court's colours stay readable
+    foot = np.maximum(foot, .2 * np.exp(-(xm ** 2 + zm ** 2) / 4)) * .8   # worn, but the court's colours stay readable
     base, base2, keyc, linec = hexc('#1f5f95'), hexc('#3a83b4'), hexc('#142f55'), hexc('#efe9dc')
     lap = .5 + .5 * np.sin(xm * 2 * np.pi / 1.05 + noise(H, W, 900, 9, 2) * 3)   # the roller's laps, a metre wide, down the court
     paint = mix(np.broadcast_to(base, (H, W, 3)), base2, np.clip((big - .32) * 1.5 + (mid - .5) * .55 + (lap - .5) * .1, 0, 1))
@@ -82,7 +82,14 @@ if want('court'):
     art = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(art); cx, cy = X(0), Z(0)
     for r, c in ((1.72, '#e8683f'), (1.38, '#f08a45'), (1.04, '#f6ad55'), (.7, '#fbd07a')): d.ellipse([cx - r * px, cy - r * pz, cx + r * px, cy + r * pz], fill=c)
     for k in range(5): y = cy + (.18 + k * .3) * pz; d.rectangle([cx - 1.8 * px, y, cx + 1.8 * px, y + (.05 + k * .03) * pz], fill='#1f5f95')
-    art = np.asarray(art, np.float32) / 255; paint = mix(paint, art[..., :3], art[..., 3] * .86)
+    # the round FEL badge in the middle of the sun (the owner, 2026-12-30), the right way up from the play camera; laid in mirrored, as the words are
+    bs = 4; br = 1.16; bw, bh = round(2 * br * px), round(2 * br * pz); bd = Image.new('RGBA', (bw * bs, bw * bs), (0, 0, 0, 0)); q = ImageDraw.Draw(bd); c_ = bw * bs / 2
+    for r, c in ((1, '#efe9dc'), (.93, '#142f55'), (.84, '#efe9dc'), (.805, '#142f55')): q.ellipse([c_ - r * c_, c_ - r * c_, c_ + r * c_, c_ + r * c_], fill=c)
+    ft = font(round(c_ * .80)); q.text((c_, c_), 'FEL', font=ft, fill='#efe9dc', anchor='mm')
+    bd = bd.transpose(Image.FLIP_LEFT_RIGHT).resize((bw, bh), Image.LANCZOS); badge = Image.new('L', (W, H), 0); badge.paste(bd.getchannel('A'), (round(cx - bw / 2), round(cy - bh / 2))); badge = np.asarray(badge, np.float32) / 255
+    art.paste(bd, (round(cx - bw / 2), round(cy - bh / 2)), bd)
+    art = np.asarray(art, np.float32) / 255; art[..., 3] *= (np.hypot(xm, zm) < 1.73); Ml = Ml * (1 - badge)   # the stripes end with the sun, the halfway line at the badge
+    paint = mix(paint, art[..., :3], np.maximum(art[..., 3] * .86, badge * .97))
     # words between the arcs and the middle; the picture is the floor seen from below, so they are laid in mirrored
     wd = Image.new('L', (W, H), 0)
     for e, t in ((-1, 'VENICE BEACH'), (1, 'FEL COURTS')):
