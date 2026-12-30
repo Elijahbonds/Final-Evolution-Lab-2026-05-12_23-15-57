@@ -2771,10 +2771,10 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
 - **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
   other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
-  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+  `anim.cleanClipsOn` (on since 2026-12-30, see the entry at the end), and the Physics Arena never sees it. A copy that measured worse was thrown away.
 - **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
   and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
-  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (on since 2026-12-30): a bone goes on at the speed it had instead of
   jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
 - **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
   move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.

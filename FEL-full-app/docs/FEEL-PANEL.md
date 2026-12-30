@@ -8851,8 +8851,8 @@ How these characters are made and scored: `docs/CAST-ONE.md`. How to make anothe
 | knob | ships | what it does |
 |---|---|---|
 | `anim.captureMovesOn` | 0 | Your own captured moves instead of today's clip of the same move: 0 = none, 1 = the ones you passed, 2 = the ones on trial too (the dunk's last step, slam and landing, and the 360). Read when a game starts |
-| `anim.polishCarryOn` | 0 | 1 = a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, in place of being held to a set pace; the arm that catches the ball comes back smoothly with the ball in its hand. The clips keep their own clock, so no press is answered later |
-| `anim.cleanClipsOn` | 0 | 1 = the clips cleaned in Blender play instead of today's, under the same names and lengths (some moves have two to four versions that take turns, and in 3v3 the man who passes throws it): feet on the floor instead of through it, no one-frame jumps, elbows that do not fold through the arm, the spine and shoulder blades sharing a turn. Read when a body spawns. Every mode except the Physics Arena |
+| `anim.polishCarryOn` | 1 (2026-12-30; was 0) | 1 = a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, in place of being held to a set pace; the arm that catches the ball comes back smoothly with the ball in its hand. The clips keep their own clock, so no press is answered later. An arm turns at most 45 degrees a frame on the way. Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena, at any value |
+| `anim.cleanClipsOn` | 1 (2026-12-30; was 0) | 1 = the clips cleaned in Blender play instead of today's, under the same names and lengths (some moves have two to four versions that take turns, and in 3v3 the man who passes throws it): feet on the floor instead of through it, no one-frame jumps, elbows that do not fold through the arm, the spine and shoulder blades sharing a turn. Read when a body spawns. Nine exercise demos have a copy; the others were repaired by hand later. Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena, at any value |
 
 No speed, distance, timing window or hitbox changes with any of them. What was measured: `docs/MOTION-BAR.md`. Adding a move: `docs/CAPTURE-A-MOVE.md`.
 
@@ -9080,8 +9080,8 @@ landing is the between-the-legs' own, its legs taken up before the feet touch.
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.polishLand` | 0 | 1 = a foot that comes down while the body moves slows over the last 3.5 cm (3.8 m/s to nothing at 0.6 cm) and stands where it touches; what it is short of the clip it makes up the next time it lifts. 0 = it slides in at the clip's own speed. Needs `anim.polishFootLock` |
-| `anim.polishKnee` | 0 | 1 = when a layer moves a foot, the knee keeps the side it has in the clip; a planted or held foot is held only as far as the leg reaches; what is left of a swinging knee is eased, the foot staying where it is. 0 = the knee side is worked out from the middle of the leg, and can turn over in one frame. Needs `anim.polishCarryOn` for the easing |
+| `anim.polishLand` | 1 (2026-12-30; was 0) | 1 = a foot that comes down while the body moves slows over the last 3.5 cm (3.8 m/s to nothing at 0.6 cm) and stands where it touches; what it is short of the clip it makes up the next time it lifts. 0 = it slides in at the clip's own speed. Needs `anim.polishFootLock` |
+| `anim.polishKnee` | 1 (2026-12-30; was 0) | 1 = when a layer moves a foot, the knee keeps the side it has in the clip; a planted or held foot is held only as far as the leg reaches; what is left of a swinging knee is eased, the foot staying where it is. 0 = the knee side is worked out from the middle of the leg, and can turn over in one frame. Needs `anim.polishCarryOn` for the easing. Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena, at any value |
 
 **The trade, read in live games** (night field, PRO, the same presses; planted feet = the fastest tenth, cm a frame, bar 3.0; one run each, so small
 differences in pops are inside the noise):
