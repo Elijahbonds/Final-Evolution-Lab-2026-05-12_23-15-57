@@ -1187,18 +1187,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // BS-11 (2026-10-20, rebuilt 2026-11-20): NEW, off by default; its off value is the dunk as before (core/ContactDunk.ts)
   {
-    id: 'hoops.apexRecheckOn', label: 'Contact dunk: re-read at the apex (1) / takeoff only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
+    id: 'hoops.apexRecheckOn', label: 'Contact dunk: re-read at the apex (1) / takeoff only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
     source: 'lib/babylon/core/ContactDunk.ts APEX_RECHECK_ON',
     hint: 'On: in 1v1, a defender who gets under the rim after your feet leave is dunked ON at the top of the flight. Off: the contact is read once, at the takeoff.',
   },
   // CAM-2 / CAM-4 (2026-10-21, rebuilt 2026-11-20): NEW, off by default; the off value is the camera as before (core/CameraDirector.ts)
   {
-    id: 'hoops.camFlipOn', label: 'Camera: 1v1 possession flip orbits (1) / cut or chase, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Camera · follow',
+    id: 'hoops.camFlipOn', label: 'Camera: 1v1 possession flip orbits (1) / cut or chase, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Camera · follow',
     source: 'lib/babylon/core/CameraDirector.ts CAM_FLIP_ON',
     hint: 'On: when 1v1 offense and defense swap, the camera orbits round to behind the new offense. Off: it cuts or chases, as before.',
   },
   {
-    id: 'hoops.camDunkHoldOn', label: 'Camera: hold one framing through a dunk (1) / follow as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Camera · dunk',
+    id: 'hoops.camDunkHoldOn', label: 'Camera: hold one framing through a dunk (1) / follow as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Camera · dunk',
     source: 'lib/babylon/core/CameraDirector.ts CAM_DUNK_HOLD_ON',
     hint: 'On: from takeoff to feet-down the camera keeps its bearing on the dunker and any flip waits for feet-down. Off: the follow as before.',
   },
@@ -3273,13 +3273,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'look.ringChevronFit', label: 'Player badge: the pointer under it drawn whole (1) / cut off into a dash, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'look.ringChevronFit', label: 'Player badge: the pointer under it drawn whole (1) / cut off into a dash, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/visual/PlayerRing.ts RING_CHEVRON_FIT',
     hint: 'The small triangle under the badge ran off its picture, leaving a flat dash. 1 draws the whole triangle inside it. Same size badge.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'look.phoneFeetPoolStrong', label: 'Phone: a darker, slightly wider shadow pool under each player (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'look.phoneFeetPoolStrong', label: 'Phone: a darker, slightly wider shadow pool under each player (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/visual/contactShadow.ts PHONE_FEET_POOL_STRONG',
     hint: 'The pool is at least 0.8 dark with a wider soft core. No extra drawing work. Desktop is unchanged, and so is look.phoneFeetPool.',
   },
@@ -3353,13 +3353,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'ui.hudSafeZones', label: 'Phone upright: hint lines and the boost gauge drawn above the touch controls (1) / under them, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.hudSafeZones', label: 'Phone upright: hint lines and the boost gauge drawn above the touch controls (1) / under them, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/hudSafeZones.ts HUD_SAFE_ZONES',
     hint: 'Every mode but the dunk. The lines move up by the height of the controls. A screen with no room above them is left as it was.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'hud.strayIconFix', label: 'Player badge: no basketball outside the hoops games, no badge without its ring (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'hud.strayIconFix', label: 'Player badge: no basketball outside the hoops games, no badge without its ring (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/babylon/visual/strayIcon.ts HUD_STRAY_ICON_FIX',
     hint: 'A skater or fighter shows that sport\'s own badge, and the ride modes no longer leave a badge floating beside the rider in play.',
   },
@@ -3498,7 +3498,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/cam-impact (owner card 2026-12-03, 1v1 on a phone: the upright camera to try side by side, slow-mo on the biggest plays, the kickoff) ──
   {
-    id: 'hoops.highCamUprightPreset', label: '1v1 camera, phone upright: closer, lower preset (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    id: 'hoops.highCamUprightPreset', label: '1v1 camera, phone upright: closer, lower preset (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
     source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_PRESET',
     hint: 'Owner: "Build it to try side by side" (ships OFF). On a phone held upright the 1v1 high camera stands closer, lower and more behind the play (the three knobs below), so the athlete is drawn larger; the rim and the rival are still kept on screen by the same fit. Sideways and wide screens never change. 0 = as before.',
   },
@@ -3534,7 +3534,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'hoops.cam2kHigh', label: 'Hoops high camera: behind the play, looking down the court at the rim (1) / swung to the sideline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    id: 'hoops.cam2kHigh', label: 'Hoops high camera: behind the play, looking down the court at the rim (1) / swung to the sideline, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
     source: 'lib/babylon/core/HighSidelineCam.ts HOOPS_CAM_2K_HIGH',
     hint: '1v1 and 3v3. The camera keeps its height, distance and fit; only its swing toward the sideline becomes 0.',
   },
@@ -3669,7 +3669,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'touch.hideHollowSlots', label: 'Phone: an unused button or stick socket drawn as nothing (1) / a dashed ring, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    id: 'touch.hideHollowSlots', label: 'Phone: an unused button or stick socket drawn as nothing (1) / a dashed ring, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_HIDE_HOLLOW_SLOTS',
     hint: 'The empty dashed circles go; every live button stays exactly where it is (the empty slot keeps its space). 0 = the dashed rings.',
   },
@@ -3681,7 +3681,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'touch.tagsInside', label: 'Phone: HOLD / HOLD UP / TAP ON written inside the button (1) / above it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    id: 'touch.tagsInside', label: 'Phone: HOLD / HOLD UP / TAP ON written inside the button (1) / above it, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_TAGS_INSIDE',
     hint: 'The small tag moves under the button\'s label, inside the circle. The pass button\'s LOB / BOUNCE arrows stay where they are.',
   },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
@@ -5072,13 +5072,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'hud.evoChipCompact', label: 'Hoops: your form chip as one small pill in play (1) / the two-line card, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    id: 'hud.evoChipCompact', label: 'Hoops: your form chip as one small pill in play (1) / the two-line card, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
     source: 'lib/babylon/hoops/evoChip.ts EVO_CHIP_COMPACT',
     hint: 'One line, form and power, with the meter as a thin line under it. Tap it to evolve as before; the tap also shows the trait line.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'hud.shortDefenceHint', label: '1v1 defence hint: the short line with no button names (1) / the long line, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    id: 'hud.shortDefenceHint', label: '1v1 defence hint: the short line with no button names (1) / the long line, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
     source: 'lib/babylon/modes/onevoneRules.ts SHORT_DEFENCE_HINT',
     hint: 'The long line was cut off on an upright phone. The buttons already carry their own labels. The pause screen\'s full list is unchanged.',
   },
@@ -5869,32 +5869,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the switch above at 1. 75 and under add nothing, 99 adds all of it. 10 points is a quarter of the way from 50 to 90, so a quarter of each band.',
   },
   {
-    id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts HAND_CHANGE_SMOOTH_ON',
     hint: '1 = ball crosses first with old arm following and new arm meeting, arm turn capped at 25 deg per frame. 0 = unchanged.',
   },
   {
-    id: 'hoops.contactReactVariedOn', label: 'Varied direction contact reactions (1) / single clip (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    id: 'hoops.contactReactVariedOn', label: 'Varied direction contact reactions (1) / single clip (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts CONTACT_REACT_VARIED_ON',
     hint: '1 = front, left and right upper-body additive contact reactions with forearm turn capped at 25 deg per frame. 0 = unchanged.',
   },
   {
-    id: 'hoops.swatLiveBoardOn', label: 'Swats go straight to live rebound (1) / 900 ms pause (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    id: 'hoops.swatLiveBoardOn', label: 'Swats go straight to live rebound (1) / 900 ms pause (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts SWAT_LIVE_BOARD_ON',
     hint: '1 = swats in 1v1 and 3v3 start the live rebound immediately on the swat frame. 0 = unchanged 900 ms delay.',
   },
   {
-    id: 'hoops.threePtSkillShotOn', label: 'Three-point contest skill shot rule (1) / rim draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    id: 'hoops.threePtSkillShotOn', label: 'Three-point contest skill shot rule (1) / rim draw (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts THREE_PT_SKILL_SHOT_ON',
     hint: '1 = inside the green makes and outside misses with no dice draw in the three-point contest. 0 = unchanged.',
   },
   {
-    id: 'hoops.rimNetFeelOn', label: 'Distinct rim, backboard and net response (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    id: 'hoops.rimNetFeelOn', label: 'Distinct rim, backboard and net response (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts RIM_NET_FEEL_ON',
     hint: '1 = distinct swish, rim-in, rim-out and glass visual and audio responses. 0 = unchanged.',
   },
   {
-    id: 'hoops.shotBodyFeelOn', label: 'Aligned release frame and planted feet in 1v1 and 3v3 (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    id: 'hoops.shotBodyFeelOn', label: 'Aligned release frame and planted feet in 1v1 and 3v3 (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts SHOT_BODY_FEEL_ON',
     hint: '1 = aligns ball release with clip release frame and limits planted-foot slide in 1v1 and 3v3. 0 = unchanged.',
   },
@@ -5942,12 +5942,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── FEL Quality Phase 6 Audio (#31–#36, all default OFF = 0) ──
   {
-    id: 'audio.p6PlantWeight', label: 'Phase 6 audio: plant and takeoff footstep weight on wood and asphalt (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    id: 'audio.p6PlantWeight', label: 'Phase 6 audio: plant and takeoff footstep weight on wood and asphalt (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
     source: 'lib/babylon/audio/phase6/plantWeightSfx.ts P6_PLANT_WEIGHT',
     hint: 'Procedural wood and asphalt footstep weight with 4 anti-repeat variations, grade modifiers, and 90 ms cooldown. Non-dunk, non-Karate-Endless modes only. 0 = off.',
   },
   {
-    id: 'audio.p6CutSqueaks', label: 'Phase 6 audio: sneaker squeaks tied to cuts, stops, and pivots (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    id: 'audio.p6CutSqueaks', label: 'Phase 6 audio: sneaker squeaks tied to cuts, stops, and pivots (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
     source: 'lib/babylon/audio/phase6/cutSqueakSfx.ts P6_CUT_SQUEAKS',
     hint: 'Strict zero-squeak deadzone while standing or walking; fires dual-formant squeak only on lateral cuts, hard stops, and pivots with 280 ms cooldown. 0 = off.',
   },
@@ -5957,17 +5957,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Maps each hoop touch to one of four procedural signatures (swish, rim-in, rim-out, backboard) with bounce damping and 45 ms dedup. 0 = off.',
   },
   {
-    id: 'audio.p6CombatLayers', label: 'Phase 6 audio: layered combat impacts and telegraph release cue (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    id: 'audio.p6CombatLayers', label: 'Phase 6 audio: layered combat impacts and telegraph release cue (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
     source: 'lib/babylon/audio/phase6/combatImpactSfx.ts P6_COMBAT_LAYERS',
     hint: 'Five clean-combat procedural impact stacks (light, heavy, launch, parry, guard break) synced to hit-stop plus stereo telegraph cue. 0 = off.',
   },
   {
-    id: 'audio.p6CrowdMusicDyn', label: 'Phase 6 audio: smooth crowd swell and hysteresis dynamic music (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    id: 'audio.p6CrowdMusicDyn', label: 'Phase 6 audio: smooth crowd swell and hysteresis dynamic music (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
     source: 'lib/babylon/audio/phase6/crowdMusicDyn.ts P6_CROWD_MUSIC_DYN',
     hint: 'Replaces stepped crowd bed jumps with smooth setTargetAtTime ramps and calm/intense music state machine with hysteresis. 0 = off.',
   },
   {
-    id: 'audio.p6MixPhoneOrder', label: 'Phase 6 audio: mix hierarchy, phone translation, and quiet UI bus (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    id: 'audio.p6MixPhoneOrder', label: 'Phase 6 audio: mix hierarchy, phone translation, and quiet UI bus (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
     source: 'lib/babylon/audio/phase6/mixPhoneOrder.ts P6_MIX_PHONE_ORDER',
     hint: 'Enforces voice over sfx over music/crowd over quiet UI bus, -1.2 dB brickwall limiter ceiling, and 3 to 6 dB impact ducking. 0 = off.',
   },

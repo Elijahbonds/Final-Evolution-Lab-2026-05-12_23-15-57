@@ -129,7 +129,7 @@ export interface HighCamParams {
  *  larger while the fit still keeps him, the rival and the rim on screen. More behind is what lets it come closer: from straight behind,
  *  the rim, the rival and the hero stack UP the narrow screen instead of across it. 0 (ships OFF: the owner compares the two on the panel)
  *  = the view exactly as before, on every screen. A wide screen and a phone on its side never change (share 0). */
-export const HIGH_CAM_UPRIGHT_PRESET = 0;
+export const HIGH_CAM_UPRIGHT_PRESET = 1;
 /** `hoops.highCamUprightDistM`: the upright preset's ground distance back from the focus (m; the view's own is HIGH_CAM_DIST_M 11.2). */
 export const HIGH_CAM_UPRIGHT_DIST_M = 8.5;
 /** `hoops.highCamUprightHeightM`: the upright preset's eye height (m; the view's own is HIGH_CAM_HEIGHT_M 6.8): a lower eye flattens the
@@ -149,7 +149,7 @@ export const HIGH_CAM_UPRIGHT_LIFT = 0.28;
  *  distance, the fit (truck, back-away, lens) and the punch are the high view's own, unchanged; this view has no speed-based field of
  *  view at all (CameraDirector widens the lens only to fit), so nothing there needed softening. 0 (ships OFF) = the view as before.
  *  assumption: "2K High" = swing 0 at today's height and distance; the owner's eye is the judge of the framing. */
-export const HOOPS_CAM_2K_HIGH = 0;
+export const HOOPS_CAM_2K_HIGH = 1;
 /** The 2K High view's swing toward the sideline (degrees): 0 = straight behind the play. */
 export const HIGH_2K_SIDE_DEG = 0;
 const cam2kHigh = (p: HighCamParams): HighCamParams => {

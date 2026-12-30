@@ -7,11 +7,11 @@ read on `70db65468`. 283 knobs in `lib/feel-panel/knobs.ts` ship at 0; 5 of them
 
 | Group | Switches | What happens |
 |---|---|---|
-| A, wave 1 | 26 | Basketball, the display in a game, sound. Built and tested, better on paper. |
+| A, wave 1 | 24 | Basketball, the display in a game, sound. **On since 2026-12-30** (what it measured is under the wave's table). |
 | A, wave 2 | 98 | City, story, worlds, progress, menus. The same. |
 | B | 78 | Stays 0: the owner's word, another lane, a server, money, or a locked mode. |
-| C | 48 | Stays 0: measured worse, replaced, or a test aid. |
-| D | 28 | Stays 0 for now: something is missing, named in its row. |
+| C | 49 | Stays 0: measured worse, replaced, or a test aid. |
+| D | 29 | Stays 0 for now: something is missing, named in its row. |
 
 **Group A is a list to look at, not a promise.** Built and tested, but most of it was never seen in a real game
 (`docs/PASS-LEDGER.md`: "nothing in this ledger is proven until a row says so"). Each one is looked at first; one that
@@ -24,7 +24,7 @@ looks or measures worse moves to C or D with its reason.
 | `hoops.handChangeSmoothOn` | A crossing starts from the arms as drawn: 55° in one frame became 25° at most. Weighed against this week's `anim.takeBallOn` and `anim.dribbleArmOn`. |
 | `hoops.contactReactVariedOn` | Three contact reactions (front, left, right) instead of one, arm turn held to 25° a frame. |
 | `hoops.swatLiveBoardOn` | A swat is a live rebound at once, not after 0.9 s. |
-| `hoops.rimNetFeelOn` | Swish, rim in, rim out and glass each look and sound their own way. Not together with `audio.p6RimNetSfx`. |
+| `hoops.rimNetFeelOn` | Swish, rim in, rim out and glass each look and sound their own way. On instead of `audio.p6RimNetSfx`. |
 | `hoops.shotBodyFeelOn` | The ball leaves on the clip's release frame and stays in the hand till then; planted feet slide less. Known: the foot hold slows a striding body for one frame only. |
 | `hoops.apexRecheckOn` | 1v1: a defender who gets under the rim after your take-off is dunked on. |
 | `hoops.camFlipOn` | 1v1: the camera goes round to the new offence instead of cutting. Pair with the next one and with `hoops.cam2kHigh`. |
@@ -34,7 +34,6 @@ looks or measures worse moves to C or D with its reason.
 | `hud.strayIconFix` | No basketball badge outside hoops, none without its ring. |
 | `hud.evoChipCompact` | The form chip as one small pill in play. |
 | `hud.shortDefenceHint` | The 1v1 defence hint fits an upright phone; the long line was cut off. |
-| `hud.v2UnifiedType` | One readable type for the in-game display. Weighed against `ui.inGameKit`, which is on. |
 | `ui.hudSafeZones` | Hint lines and gauges stand above the touch controls on an upright phone. |
 | `touch.hideHollowSlots` | Unused touch buttons are drawn as nothing, not as dashed rings. |
 | `touch.tagsInside` | HOLD and TAP ON are written inside the button. |
@@ -42,7 +41,6 @@ looks or measures worse moves to C or D with its reason.
 | `look.phoneFeetPoolStrong` | A darker pool under each player on a phone, no added draw. |
 | `audio.p6PlantWeight` | Steps with weight on wood and asphalt. Its perfect and early layers have no caller yet. |
 | `audio.p6CutSqueaks` | Shoe squeaks only on cuts, hard stops and pivots. |
-| `audio.p6RimNetSfx` | Four sounds for swish, rim in, rim out, glass. One of this and `hoops.rimNetFeelOn`, not both. |
 | `audio.p6CrowdMusicDyn` | The crowd swells instead of stepping. |
 | `audio.p6MixPhoneOrder` | Voice over effects over crowd over buttons; a limiter. The loudness target is unmeasured. |
 | `audio.p6CombatLayers` | Layered hit sounds in the fights. Must not reach Karate Endless. |
@@ -238,6 +236,7 @@ looks or measures worse moves to C or D with its reason.
 
 | Switch | Why |
 |---|---|
+| `audio.p6RimNetSfx` | One of this and `hoops.rimNetFeelOn`, which is on. This one swaps the recorded rim and glass for made-up tones and skips the net's and the iron's answer; the other keeps the recordings, gives each result its own loudness and pitch, and moves the net. |
 | `hoops.blockDiceOn` | The old dice, kept for going back. |
 | `hoops.stealDiceOn` | The old dice, kept for going back. |
 | `hoops.aiBlockReactOn` | Measured worse: 0 blocks in 9 releases. |
@@ -291,6 +290,7 @@ looks or measures worse moves to C or D with its reason.
 
 | Switch | What is missing |
 |---|---|
+| `hud.v2UnifiedType` | Nothing calls it (`v2HudTypeProps` has no user), so on it would change nothing. `ui.inGameKit`, which is on, already sets the in-game type. |
 | `anim.holdLast` | Never measured: the scripted player does not shoot. 1v1 and 3v3 hold the shot themselves, so it may do nothing now. Missing: one filmed shot, or its removal. |
 | `anim.stopPlant` | Waits for the owner's GO since October; `anim.plantHandBackOn` and `anim.legReachOn` work on the same foot now. Missing: a measurement beside those two. |
 | `venue.iblEnvV1` | Wired, never judged. Missing: one close picture per mood, and its phone cost. |

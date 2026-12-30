@@ -607,7 +607,7 @@ describe('the feel knob catalogue', () => {
     // players-cc0 (owner 2026-12-07, "close the gap" → "Both"): the CC0 face rig and its life, 0 on each = the face before the lane
     expect(def('art.faceRig')).toBe(FACE_RIG); expect(def('art.faceLife')).toBe(FACE_LIFE);
     // lane/cam-impact (owner card 2026-12-03): the upright preset ships OFF (side by side); slow-mo, the buzz, the punch and the kickoff ON
-    expect(def('hoops.highCamUprightPreset')).toBe(HSC.HIGH_CAM_UPRIGHT_PRESET); expect(HSC.HIGH_CAM_UPRIGHT_PRESET).toBe(0);
+    expect(def('hoops.highCamUprightPreset')).toBe(HSC.HIGH_CAM_UPRIGHT_PRESET); expect(HSC.HIGH_CAM_UPRIGHT_PRESET).toBe(1);
     expect(def('hoops.highCamUprightDistM')).toBe(HSC.HIGH_CAM_UPRIGHT_DIST_M); expect(def('hoops.highCamUprightHeightM')).toBe(HSC.HIGH_CAM_UPRIGHT_HEIGHT_M);
     expect(def('hoops.highCamUprightSideDeg')).toBe(HSC.HIGH_CAM_UPRIGHT_SIDE_DEG); expect(def('hoops.highCamUprightLift')).toBe(HSC.HIGH_CAM_UPRIGHT_LIFT); expect(def('hoops.highCamPunchBoost')).toBe(HSC.HIGH_CAM_PUNCH_BOOST);
     expect(HSC.HIGH_CAM_PUNCH).toBe(0.25);   // the share every other high view keeps; the boost is 1v1's

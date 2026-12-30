@@ -4020,3 +4020,15 @@ The owner's words, as the coordinator passed them on. For `lane/switch-on-2`: ev
 `docs/SWITCH-ON.md` (278 switches). Group A goes on in waves, each one looked at in a real game first; what the owner said
 stays off (group B) stays off. Karate Endless, the Dunk Contest, Dunk Duel and the Physics Arena stay as they are. No merge
 and no deploy comes with it.
+
+### The owner's clicks, 2026-12-30 (about 15:20Z, on question cards; as the coordinator passed them on)
+
+- **Basketball:** "New camera", "Contact and rebounds", "Rim, net and shoe sounds", "Skill-only 3-Point contest". The camera
+  goes to the owner on film before it goes in the main version. None of it touches the Dunk Contest or Dunk Duel.
+- **Menus:** "Smoked glass, cyan and gold". The purple glass (`ui.p7PurpleGlass`) stays 0. Real pictures to the owner first.
+- **Outside the games:** "Whole outfits", "Training insights", "Simpler app pages".
+- **Rewards and progress:** "Reputation and rivals", "Daily, weekly challenges", "Player card and badges", "Crew cards".
+- **Not picked:** the solo tournament. `tourney.solo` and `tourney.reputation` stay 0.
+- **New strikes and dodges stay off.**
+- **The world** (moves in the city, city life, story, the Coast, places, magic on the land, light and sky): picked too, on
+  `lane/switch-on-world`.

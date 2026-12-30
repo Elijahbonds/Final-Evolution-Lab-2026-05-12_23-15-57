@@ -149,7 +149,7 @@ export const APEX_RECHECK_K = 0.5;
  * BS-11 switch (feel knob `hoops.apexRecheckOn`, lib/feel-panel/knobs.ts). OFF by default (0): the contact is read once,
  * at the takeoff, exactly as before. 1: the 1v1 flight also re-reads it at the apex (APEX_RECHECK_K). Owner's call to turn on.
  */
-export const APEX_RECHECK_ON = 0;
+export const APEX_RECHECK_ON = 1;
 export function apexRecheckOn(): boolean {
   return feel('hoops.apexRecheckOn', APEX_RECHECK_ON) >= 0.5;
 }
