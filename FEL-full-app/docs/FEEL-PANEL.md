@@ -11091,7 +11091,7 @@ Built and tested, all 0: the owner decides these switch-ons in one review (2026-
 |---|---|---|
 | `homes.on` (group "City · homes") | **1** (2026-12-29) | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
 | `homes.build` | **1** (2026-12-29) | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
-| `homes.city` | **1** (2026-12-29) | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
+| `homes.city` | **0** (1 on 2026-12-29, back to 0 on 2026-12-30: a phone's whole frame +13.7 % on that street, +7.1 % at your gate) | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
 | `homes.doors` | **1** (2026-12-29) | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
 | `homes.nexus` | **0** | 1 = the Buildings shelf in Nexus Studio: the eleven city templates, the five homes and your own. 0 = the shelf exactly as today |
 | `homes.upstairs` | **1** (2026-12-29) | 1 = "Second floor" in the build tool: stairs you walk up, rooms upstairs, a roof you can land on. 0 = one floor, as before |

@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DAY_PARTS, PHONE_MAX_PEOPLE } from '@/lib/adventure/city/cityLifePeople';
 import { cityPieces } from '@/lib/adventure/city/cityBlocks';
-import { DOORS_ALL, type DoorsOn } from '@/lib/adventure/city/cityDoors';
+import { DOORS_ALL, doorsOnList, type DoorsOn } from '@/lib/adventure/city/cityDoors';
+import { cityDoorsOn } from '@/lib/adventure/city/cityUi';
 import { cityDarkArches } from '@/lib/adventure/city/cityArches';
 import { farGeometry } from '@/lib/adventure/city/cityView';
 import { DOORS_OFF } from '@/lib/adventure/city/cityDoors';
@@ -15,6 +16,12 @@ import { standable, wrapCityWorld } from '@/lib/adventure/city/cityWorld';
 import { CITY_SPOT_IDS } from '@/lib/adventure/city/cityReturn';
 import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
 import { buildHubWorld } from '@/lib/adventure/venice/hubWorld';
+import { artsRoomDoors } from '@/lib/adventure/city/cityArts';
+import { sportsRoomDoors } from '@/lib/adventure/city/citySports';
+import { edgesRoomDoors } from '@/lib/adventure/city/cityEdges';
+import { stormRoomDoors } from '@/lib/adventure/city/cityStormside';
+import { houseRoomDoors } from '@/lib/adventure/city/cityHouseRooms';
+import { hollowOf, hollowSouthOf } from './hollow';
 import { homesCityOn, HOMES_CITY } from './knobs';
 import { CELL, edgePoint, floorCells, frontDoor, insideAt, readBuild } from './doc';
 import { homeProblems, insideBoxes, whyNot, yardBoxes } from './plan';
@@ -32,8 +39,8 @@ const world = withStreetWorld(wrapCityWorld(buildHubWorld(), on));
 const kit = new Map([...readKit(file('kit-phone.glb')), ...readKit(file('city-phone.glb'))]);
 
 describe('the street of templates', () => {
-  it('ships on (the owner\'s yes, 2026-12-29); on, only its own pieces change, and no arch moves', () => {
-    expect(HOMES_CITY).toBe(1); expect(homesCityOn()).toBe(true);
+  it('waits at 0 (2026-12-30: over the 5 % a phone was promised); on, only its own pieces change, and no arch moves', () => {
+    expect(HOMES_CITY).toBe(0); expect(homesCityOn()).toBe(false);
     const a = cityPieces(ALL), b = cityPieces(on);
     // the neighbours' plain blocks take the street's colours (dressLooks.farColours); where everything stands, and every other piece, is as it was
     const bare = (p: (typeof a)[number]) => ({ ...p, buildings: p.buildings.map((q) => ({ ...q, wall: '', roof: '' })) });
@@ -44,6 +51,17 @@ describe('the street of templates', () => {
     expect(now.buildings.length).toBe(4 - block.cleared.length);   // their walls are the street's own, with doorways
     for (const x of now.buildings) for (const y of now.buildings) if (x !== y) expect(x.minX < y.maxX && x.maxX > y.minX && x.minZ < y.maxZ && x.maxZ > y.minZ, `${x.id} in ${y.id}`).toBe(false); }
     expect(cityDarkArches(on)).toEqual(cityDarkArches(ALL));
+  });
+  it('as shipped (0) the plain blocks stand, nothing offers a door of the street, the older rooms keep theirs, and an old way back is on open ground', () => {
+    const now = cityDoorsOn(), w = wrapCityWorld(buildHubWorld(), now), pieces = cityPieces(now), blocks = pieces.flatMap((p) => p.buildings);
+    const rooms = [artsRoomDoors, sportsRoomDoors, edgesRoomDoors, stormRoomDoors, houseRoomDoors].flatMap((f) => f(now));   // CityMode's roomDoorsOf
+    expect(now.street).toBeUndefined();
+    for (const id of STREET_CLEARED) expect(blocks.some((q) => q.id === id), id).toBe(true);
+    const offered = [...doorsOnList(now).map((d) => d.id), ...rooms.map((d) => d.id), ...cityDarkArches(now).map((d) => d.id)];
+    expect(offered.length).toBeGreaterThan(20); for (const id of offered) expect(STREET_SPOTS).not.toContain(id);
+    expect(rooms.filter((d) => hollowOf(d, blocks)).length).toBeGreaterThanOrEqual(12);
+    const corner = rooms.find((d) => d.id === 'sts.cornerstore')!; expect(hollowSouthOf(corner, blocks)).not.toBeNull();
+    for (const b of STREET) { const at = streetDoor(b); expect(standable(w, at.back[0], at.back[1]), b.id).toBe(true); }
   });
   it('the far mesh stays inside its cap with everything on', () => { expect(farGeometry(on).idx.length / 3 - farGeometry(DOORS_OFF).idx.length / 3).toBeLessThanOrEqual(4500); });
   for (const b of STREET) it(`${b.id}: stands by its own rules, its plain box inside its walls, its door reached from the street, its way back known`, () => {

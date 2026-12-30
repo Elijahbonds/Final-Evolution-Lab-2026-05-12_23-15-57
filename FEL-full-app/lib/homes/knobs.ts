@@ -1,5 +1,5 @@
-/** HOMES: the switches (lane/homes-cities; lib/feel-panel/knobs.ts, group "City · homes"). Ten are on since 2026-12-29 (the owner: "Yes to the
- *  picks", "Switch on what's built"; docs/OWNER-DECISIONS.md); homes.nexus, homes.visits and homes.account stay 0. */
+/** HOMES: the switches (lane/homes-cities; lib/feel-panel/knobs.ts, group "City · homes"). Nine are on since 2026-12-29 (the owner: "Yes to the
+ *  picks", "Switch on what's built"; docs/OWNER-DECISIONS.md); homes.city went on with them and back to 0 on 2026-12-30 (too dear on a phone); homes.nexus, homes.visits and homes.account stay 0. */
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { feel } from '@/lib/feel-panel/feel';
 import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate
@@ -8,8 +8,9 @@ import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-int
 export const HOMES_ON = 1;
 /** homes.build: 1 = the build tool ("Change your home"). Needs homes.on. */
 export const HOMES_BUILD = 1;
-/** homes.city: 1 = the first street made of building templates, in Stormside (eleven you can go into, with people). */
-export const HOMES_CITY = 1;
+/** homes.city: 1 = the first street made of building templates, in Stormside (eleven you can go into, with people). 0 since 2026-12-30: with it a phone's frame cost
+ *  +13.7 % on that street and +7.1 % at your gate (without it +1.0 and +2.3); the promise is 5. It waits for a cheaper street. world.one counts it as on. */
+export const HOMES_CITY = 0;
 /** homes.doors: 1 = the city's older rooms that fit stand inside their own buildings and are walked into (hollow.ts). */
 export const HOMES_DOORS = 1;
 /** homes.nexus: 1 = the Buildings shelf in Nexus Studio (the same templates, and your own home). A project that holds buildings reads either way. */

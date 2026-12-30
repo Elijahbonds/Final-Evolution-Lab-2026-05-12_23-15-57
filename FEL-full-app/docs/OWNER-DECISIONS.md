@@ -4008,4 +4008,8 @@ What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-c
 The owner: "Yes to the picks", and later the same day "Switch on what's built" (both as the coordinator passed them on). From 0 to 1, on `lane/world-on`:
 `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.doorsFolk`, `homes.cornerDoor`, `homes.upstairs`, `homes.unlocks`, `homes.coast`, `homes.night`,
 `travel.whistle`, `travel.poses`, `world.seams`, `travel.coastStrip`, `world.restore`. Any of them goes back to 0 on the feel panel.
+**2026-12-30: `homes.city` is back at 0, so fourteen are on.** The promise was that whatever costs a phone more than 5 % waits, and the coordinator applied it.
+Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.6 to 8.5), the street +13.7 % (11.7 to 15.8). Without `homes.city`: +2.3 % and
++1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
+doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
