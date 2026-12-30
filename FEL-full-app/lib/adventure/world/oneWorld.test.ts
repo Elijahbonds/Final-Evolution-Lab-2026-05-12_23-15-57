@@ -23,6 +23,8 @@ import { worldSeamsOn } from './seam';
 import { twoGrounds } from './twoGrounds';
 
 afterEach(() => resetFeelForTests());
+/** lane/world-on: the owner's switches are 1 now (2026-12-29); what world.one adds by itself is asked with them put back to 0. */
+const APART = { 'world.seams': 0, 'homes.on': 0, 'homes.city': 0, 'homes.doors': 0, 'homes.coast': 0, 'homes.unlocks': 0, 'homes.night': 0, 'travel.coastStrip': 0, 'world.restore': 0 };
 const set = (o: Record<string, number>) => { setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) expect(setFeelOverride(k, v), k).not.toBeNull(); };
 const parts = () => ({ seams: worldSeamsOn(), home: homesOn(), street: homesCityOn(), doors: homesDoorsOn(), coastHome: homesCoastOn(), moves: showMovesOn(), soft: worldChangeSoftOn(false), react: worldChangeReactOn(), story: worldChangeStoryOn(), strip: travelCoastStripOn() });
 
@@ -33,7 +35,7 @@ describe('world.one', () => {
     expect(parts()).toEqual({ seams: def('world.seams'), home: def('homes.on'), street: def('homes.city'), doors: def('homes.doors'), coastHome: def('homes.on') && def('homes.coast'), moves: def('world.showMoves'), soft: def('world.changeSoft'), react: def('world.changeReact'), story: def('world.changeStory'), strip: def('travel.coastStrip') });
   });
   it('at 1 the parts of the open world count as on; what the owner keeps apart does not', () => {
-    set({ 'world.one': 1 }); expect(Object.entries(parts()).filter(([, v]) => !v)).toEqual([]);
+    set({ ...APART, 'world.one': 1 }); expect(Object.entries(parts()).filter(([, v]) => !v)).toEqual([]);
     expect(worldRestoreOn()).toBe(false); expect(worldChangeSharedOn()).toBe(false); expect(homesUnlocksOn()).toBe(false); expect(homesNight('night')).toBe(0);
     expect(worldChangeSoftOn(true), 'a phone in the city has no draw to spare for marks').toBe(false);
   });
@@ -41,7 +43,7 @@ describe('world.one', () => {
     expect(onCoastStrip(RING.x, RING.z, RING.r + 6)).toBe(false);
     const p = COAST_PLOT.rect; for (const x of [p.minX, p.maxX]) for (const z of [p.minZ, p.maxZ]) expect(onCoastStrip(x, z, 6)).toBe(false);
   });
-  it('one part alone still turns only itself on', () => { set({ 'homes.on': 1 }); expect(parts()).toMatchObject({ home: true, seams: false, coastHome: false, street: false, react: false }); });
+  it('one part alone still turns only itself on', () => { set({ ...APART, 'homes.on': 1 }); expect(parts()).toMatchObject({ home: true, seams: false, coastHome: false, street: false, react: false }); });
 });
 
 describe('the ground under one host', () => {

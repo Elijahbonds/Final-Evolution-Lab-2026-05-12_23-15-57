@@ -11,7 +11,7 @@ import type { AdventureSave } from '@/lib/babylon/adventure/contracts';
 import { GULL_KEY, ISLANDS, mainlandShoreX, zoneGrown } from './zoneLayout';
 
 /** world.restore: 1 = the grey hollows are there (needs world.change); 0 = the Coast is all in colour, as before. */
-export const WORLD_RESTORE = 0;
+export const WORLD_RESTORE = 1;
 export const GREY_FLAG = 'coast.colour';
 export interface Hollow { id: string; bit: number; x: number; z: number; r: number }
 const reef = ISLANDS[1];

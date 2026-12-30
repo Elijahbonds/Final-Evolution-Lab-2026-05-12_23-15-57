@@ -1,5 +1,5 @@
 /**
- * HOMES: what a bigger home is earned by (lane/homes-cities; `homes.unlocks`, ships 0 = everything the other switches show is open). By the
+ * HOMES: what a bigger home is earned by (lane/homes-cities; `homes.unlocks`, on since 2026-12-29; 0 = everything the other switches show is open). By the
  * coordinator's note (docs/HOMES-CITIES-PLAN.md section 12): story chapters and training weeks, never coins. Either road is enough, so
  * somebody who only plays and somebody who only trains both get there, and what is earned is never taken back: a second floor you have
  * stays yours to change. Everything a first home is made of (pieces, colours, templates, a bigger ground floor) is always open. Pure.

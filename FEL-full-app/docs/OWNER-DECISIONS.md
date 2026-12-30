@@ -3962,3 +3962,10 @@ What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-c
 7. **Arena streaming (#55) means late dressing:** the playable arena first, scenery and props just after. Measure first, switch off.
 8. **World Events and their props stay on one switch** (`city.worldEvents`).
 
+
+## 2026-12-29, the open world's fifteen are switched on (`lane/world-on`)
+
+The owner: "Yes to the picks", and later the same day "Switch on what's built" (both as the coordinator passed them on). From 0 to 1, on `lane/world-on`:
+`homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.doorsFolk`, `homes.cornerDoor`, `homes.upstairs`, `homes.unlocks`, `homes.coast`, `homes.night`,
+`travel.whistle`, `travel.poses`, `world.seams`, `travel.coastStrip`, `world.restore`. Any of them goes back to 0 on the feel panel.
+Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.

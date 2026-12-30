@@ -1160,7 +1160,7 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `world.changeShared` **0** (`lib/adventure/change/shared/sharedOn.ts` `WORLD_CHANGE_SHARED`; lane/world-change, NEW, ships OFF, needs a party
   server started with `NETD_GROUND_ON=1`): your party stands on the same changed ground on the Coast (and in the city with `world.changeSoft`).
   0 = nothing built, nothing sent.
-- `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
+- `world.restore` **1** since 2026-12-29 (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, needs `world.change`): three
   grey hollows (the southern dunes, Reef Rock, Gull Key); the land, palms and rocks are grey and no brush grows; light brings the colour back for good (save flag
   `coast.colour`). Finished 2026-12-29, waits for the owner's review. 0 = all in colour, nothing painted.
 - `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
@@ -11056,18 +11056,18 @@ Built and tested, all 0: the owner decides these switch-ons in one review (2026-
 
 | knob | ships | what it does |
 |---|---|---|
-| `homes.on` (group "City · homes") | **0** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
-| `homes.build` | **0** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
-| `homes.city` | **0** | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
-| `homes.doors` | **0** | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
+| `homes.on` (group "City · homes") | **1** (2026-12-29) | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
+| `homes.build` | **1** (2026-12-29) | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
+| `homes.city` | **1** (2026-12-29) | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
+| `homes.doors` | **1** (2026-12-29) | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
 | `homes.nexus` | **0** | 1 = the Buildings shelf in Nexus Studio: the eleven city templates, the five homes and your own. 0 = the shelf exactly as today |
-| `homes.upstairs` | **0** | 1 = "Second floor" in the build tool: stairs you walk up, rooms upstairs, a roof you can land on. 0 = one floor, as before |
-| `homes.unlocks` | **0** | 1 = the second floor (chapter 1, or 2 training weeks) and the coast plot (chapter 2, or 4 weeks) are earned; never coins, and never taken back. 0 = open |
+| `homes.upstairs` | **1** (2026-12-29) | 1 = "Second floor" in the build tool: stairs you walk up, rooms upstairs, a roof you can land on. 0 = one floor, as before |
+| `homes.unlocks` | **1** (2026-12-29) | 1 = the second floor (chapter 1, or 2 training weeks) and the coast plot (chapter 2, or 4 weeks) are earned; never coins, and never taken back. 0 = open |
 | `homes.visits` | **0** | 1 = you may open your door to your party; a member taps Visit and your house stands on their plot until one of you ends it. Party only, nothing typed, nothing kept. Needs the party server redeployed (`p_home`) and, to see each other, `city.presence` |
-| `homes.coast` | **0** | 1 = a second plot on the Coast, behind the beach north of the town, facing the sea: a home of its own, kept beside the first. 0 = the Coast exactly as it was |
-| `homes.night` | **0** | 1 = the windows of your home and the street glow in the evening and at night. 0 = daylight glass at every hour |
-| `homes.doorsFolk` | **0** | 1 = one person at the desk of the older rooms you walk into, by day (needs `homes.doors`). 0 = an empty desk, as before |
-| `homes.cornerDoor` | **0** | 1 = the Corner Store is walked into as well (needs `homes.doors`). 0 = its card and a fade, as before |
+| `homes.coast` | **1** (2026-12-29) | 1 = a second plot on the Coast, behind the beach north of the town, facing the sea: a home of its own, kept beside the first. 0 = the Coast exactly as it was |
+| `homes.night` | **1** (2026-12-29) | 1 = the windows of your home and the street glow in the evening and at night. 0 = daylight glass at every hour |
+| `homes.doorsFolk` | **1** (2026-12-29) | 1 = one person at the desk of the older rooms you walk into, by day (needs `homes.doors`). 0 = an empty desk, as before |
+| `homes.cornerDoor` | **1** (2026-12-29) | 1 = the Corner Store is walked into as well (needs `homes.doors`). 0 = its card and a fade, as before |
 | `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
 
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
@@ -11109,12 +11109,12 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 |---|---|---|
 | `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
 | `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
-| `travel.coastStrip` | 0 (waits for the owner's review) | 1 = a landing strip on the Coast's high grass (`lib/adventure/travel/coastStrip.ts`: 120 x 14 m at x 170, z -126 to -6) with the plane on it. With `world.seams` the plane crosses between the city and the Coast, and the cloud at the sides has a base at 16 to 30 m (`lib/adventure/world/cloudBase.ts`). Needs `travel.plane`. |
+| `travel.coastStrip` | **1** (2026-12-29) | 1 = a landing strip on the Coast's high grass (`lib/adventure/travel/coastStrip.ts`: 120 x 14 m at x 170, z -126 to -6) with the plane on it. With `world.seams` the plane crosses between the city and the Coast, and the cloud at the sides has a base at 16 to 30 m (`lib/adventure/world/cloudBase.ts`). Needs `travel.plane`. |
 | `travel.finds` | 0 (waits for the owner's review) | 1 = 25 sky rings, 12 roof lanterns and a ring over every kicker to find in the city (`lib/adventure/travel/finds.ts`), each once, on this device only. Needs `travel.flow`. |
-| `travel.poses` | 0 (waits for the owner's review) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
+| `travel.poses` | **1** (2026-12-29) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
 | `world.one` | 0 | 1 = the open world acts as one: `world.seams`, `homes.on/city/doors/coast`, `world.showMoves`, `world.changeSoft` (computers), `world.changeReact`, `world.changeStory` and `travel.coastStrip` count as on, and the Coast you fly to has its magic, your home and a sparring ring, under one memory budget. Not included: `world.restore`, `world.changeShared`, `travel.whistle`, `travel.poses`, `traverse.*`. `docs/WORLD-ONE.md` |
-| `world.seams` | 0 | 1 = the city and the Coast are one world to a flyer: the next place is built behind the one you are in (`core/stageGate.ts`), the haze closes, and you come out at the same height, pace and heading. No page load, no loading line. docs/WORLD-SEAMS.md |
-| `travel.whistle` | 0 | 1 = off the ground the same button whistles for your partner: beside you, then under you, then off. Needs `travel.flow`. Numbers in `lib/adventure/travel/wing.ts` WING |
+| `world.seams` | **1** (2026-12-29) | 1 = the city and the Coast are one world to a flyer: the next place is built behind the one you are in (`core/stageGate.ts`), the haze closes, and you come out at the same height, pace and heading. No page load, no loading line. docs/WORLD-SEAMS.md |
+| `travel.whistle` | **1** (2026-12-29) | 1 = off the ground the same button whistles for your partner: beside you, then under you, then off. Needs `travel.flow`. Numbers in `lib/adventure/travel/wing.ts` WING |
 
 First numbers, for the owner to feel: `carryDecay` 6 m/s² (flight faster than its own 14 m/s eases down to it), `edgeFloorM` 1.5 m (the air kept over the sea
 and the hills, where nobody lands), the kicker 5 m long, 3 m wide, 1.5 m high (`lib/adventure/travel/cityRamps.ts`). The four repairs under it have no knob:

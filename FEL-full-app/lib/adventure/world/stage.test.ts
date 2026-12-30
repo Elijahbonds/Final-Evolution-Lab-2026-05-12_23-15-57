@@ -7,7 +7,7 @@ import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 
 const btn = (b: string, pressed: boolean): FelInput => ({ t: 'button', btn: b, pressed } as FelInput);
 describe('the stage', () => {
-  it('ships off, in the constant and in the panel', () => { expect(WORLD_SEAMS).toBe(0); expect(FEEL_KNOB_BY_ID.get('world.seams')?.def).toBe(0); });
+  it('ships on (the owner\'s yes, 2026-12-29), in the constant and in the panel', () => { expect(WORLD_SEAMS).toBe(1); expect(FEEL_KNOB_BY_ID.get('world.seams')?.def).toBe(1); });
   it('a held jump and a held stick are handed on; the page\'s own buttons and a tap are not', () => {
     const h = new Held();
     for (const e of [btn('A', true), btn('B', true), btn('B', false), btn('START', true), { t: 'dpad', dir: 'down', pressed: true } as FelInput, { t: 'stick', side: 'L', x: 0, y: -1 } as FelInput]) h.see(e);

@@ -7,7 +7,7 @@ const run = (why: string, heightIn: number) => ({ why, heightIn }) as never, sce
 describe('your own height', () => {
   it('off: nothing is asked, nothing is scaled', async () => {
     const load = vi.fn(), draw = vi.fn();
-    expect(await drawOwnHeight(scene, {} as never, { load, draw })).toBe(false); expect(load).not.toHaveBeenCalled(); expect(draw).not.toHaveBeenCalled();
+    expect(await drawOwnHeight(scene, {} as never, { on: () => false, load, draw })).toBe(false); expect(load).not.toHaveBeenCalled(); expect(draw).not.toHaveBeenCalled();
   });
   it('on: a tall player is drawn taller, a player with no rating as before', async () => {
     const draw = vi.fn();
