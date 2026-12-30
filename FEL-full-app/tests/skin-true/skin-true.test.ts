@@ -1,6 +1,6 @@
 // ui.skinTrue (lane/skin-true): the skin a player picks is the skin the body has, for every swatch of the Closet, on him and on her.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Color3, Mesh, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
+import { Color3, CreateBox, MaterialPluginBase, Mesh, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 import { light, SKIN_DEEP_KEEP, SKIN_SOFT, skinDeep, skinShown, skinSofter } from '@/lib/closet/skinColour';
 import { applySkinForm, FORM_NONE, formShare, SKIN_FORM, SKIN_FORM_PLUGIN, type SkinFormPlugin } from '@/lib/babylon/core/skinForm';
 import { applySkinOthers, DEEP_SKINS, deepSkinOf, SKIN_GLOW_PLUGIN, SKIN_OTHERS, skinOthersOn } from '@/lib/babylon/core/skinOthers';
@@ -105,6 +105,13 @@ describe('the second round (the owner, 2026-12-30, "Yes to both")', () => {
     for (const k of Object.keys(DEEP_SKINS)) if (k !== 'coach') { expect(share(`/models/rivals/${k}.glb`), k).toBe(formShare(DEEP_SKINS[k]) * SKIN_FORM); expect(share(`/models/rivals/${k}.lod1.glb`), k).toBeGreaterThan(0.4); }
     expect(share(COACH_BODY_URL)).toBeCloseTo(formShare(0.107)); expect(share('/models/rivals/bolt.glb')).toBeNull(); expect(share('/models/rivals/ace.glb', 'onevone', true)).toBeNull(); expect(share('/models/rivals/ace.glb', 'karate')).toBeNull(); expect(deepSkinOf('/models/rivals/constructor.glb')).toBeNull();
     setFeelOverride('ui.skinForm', 0); expect(share('/models/rivals/ace.glb')).toBeNull();
+  });
+  it('a deep skin and a light one never share a shader, whatever the stage adds afterwards (the light one was not drawn: its buffer has no room for the light)', () => {
+    class Stage extends MaterialPluginBase { constructor(m: PBRMaterial) { super(m, 'StageLater', 400, {}); this._enable(true); } getClassName(): string { return 'StageLater'; } isCompatible(): boolean { return true; } }
+    const key = (url: string | null, dress: (m: PBRMaterial) => void = () => {}): string => { const mesh = CreateBox('b', {}, scene), m = new PBRMaterial('skin', scene); mesh.material = m; if (url) applySkinOthers([mesh], scene, { url }); dress(m); new Stage(m); m.isReadyForSubMesh(mesh, mesh.subMeshes[0]); return String(mesh.subMeshes[0].materialDefines); };
+    const deep = key('/models/rivals/ace.glb'), pale = key('/models/rivals/mako.glb'), plain = key(null), player = key(null, (m) => applySkinForm(m, Color3.FromHexString('#241509'), scene));
+    expect(deep.length).toBeGreaterThan(100); expect(new Set([deep, pale, plain, player]).size).toBe(4); expect(key('/models/rivals/lux.glb')).toBe(deep);
+    for (const [k, on] of [[deep, true], [pale, false], [plain, false], [player, true]] as const) expect(k.includes('FEL_SKIN_FORM')).toBe(on);
   });
   it('how light each of them is, is what their file says, and nobody deep is left out', async () => {
     const files = [...readdirSync('public/models/rivals').filter((f) => /^[a-z]+\.glb$/.test(f)).map((f) => `public/models/rivals/${f}`), 'public/models/coach/fel-elijah-coach.prep2.mobile.glb'];

@@ -48,7 +48,10 @@ const CODE = `
 export class SkinFormPlugin extends MaterialPluginBase {
   /** How much of the light this skin gets. */
   share = 0;
-  constructor(m: Material) { super(m, SKIN_FORM_PLUGIN, 322, {}); this._enable(true); }
+  constructor(m: Material) { super(m, SKIN_FORM_PLUGIN, 322, { FEL_SKIN_FORM: false }); this._enable(true); }
+  /** Its own mark on the shader. The engine marks a material with the plugin added LAST only, so a deep skin and a light one that both got a stage plugin afterwards were handed one shader,
+   *  this one's `felForm` in it, and the light skin's buffer was too small for it: it was not drawn at all (3v3, 2026-12-30). */
+  prepareDefines(d: Record<string, unknown>): void { d.FEL_SKIN_FORM = true; }
   isCompatible(): boolean { return true; }   // (on WebGPU nothing is added: the skin as it was)
   getClassName(): string { return 'SkinFormPlugin'; }
   getUniforms(shaderLanguage?: number): { ubo: { name: string; size: number; type: string }[]; fragment: string } { return { ubo: [{ name: 'felForm', size: 4, type: 'vec4' }], fragment: shaderLanguage === 1 ? '' : 'uniform vec4 felForm;' }; }

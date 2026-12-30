@@ -24,7 +24,8 @@ const CODE = `
         finalEmissive = max(finalEmissive - ${SKIN_GLOW.toFixed(3)} * vLightingIntensity.y * max(vAlbedoColor.rgb - surfaceAlbedo, vec3(0.0)), vec3(0.0));
 `;
 export class SkinGlowPlugin extends MaterialPluginBase {
-  constructor(m: Material) { super(m, SKIN_GLOW_PLUGIN, 323, {}); this._enable(true); }
+  constructor(m: Material) { super(m, SKIN_GLOW_PLUGIN, 323, { FEL_SKIN_GLOW: false }); this._enable(true); }
+  prepareDefines(d: Record<string, unknown>): void { d.FEL_SKIN_GLOW = true; }
   isCompatible(): boolean { return true; }
   getClassName(): string { return 'SkinGlowPlugin'; }
   /** GLSL only: on WebGPU nothing is added, the glow is as it was. */
