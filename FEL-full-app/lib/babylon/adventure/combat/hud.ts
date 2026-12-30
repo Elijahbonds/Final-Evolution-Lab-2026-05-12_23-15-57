@@ -7,7 +7,7 @@
 import type { ActorId, AdventureActor } from '../contracts';
 import { fightStateOf } from './fightState';
 import {
-  RESULT_SHOW_SEC, SHIELD_PIP, SHIELD_PIPS_MAX, hasPosture, posture01, postureOn, resultLine, ringEdgeOf, ringOutOn, shieldOn, winHudOn, winResultOn, winStateFor,
+  RESULT_SHOW_SEC, SHIELD_PIP, SHIELD_PIPS_MAX, hasPosture, posture01, postureOn, resultLine, ringEdgeOf, ringOutOn, shieldOn, winBossesOnly, winHudOn, winResultOn, winStateFor,
   type FightResult,
 } from './winConditions';
 
@@ -42,12 +42,18 @@ function targetOf(o: WinHudInput): AdventureActor | null {
 
 const pips = (aura: number): number => Math.min(SHIELD_PIPS_MAX, Math.ceil(aura / SHIELD_PIP));
 
+/** Is a boss the data names in the world and standing? */
+function meteredBossIn(o: WinHudInput): boolean {
+  for (const a of o.actors.values()) if (a.kind === 'boss' && a.stats.hp.cur > 0 && fightStateOf(a).winFoe) return true;
+  return false;
+}
+
 /** The win-condition keys for the HUD this frame; `{}` while advWin.hud is 0. */
 export function combatHud(o: WinHudInput): WinHud {
   if (!winHudOn()) return {};
   const out: WinHud = {};
   const foe = targetOf(o), fs = foe ? fightStateOf(foe) : null;
-  if (postureOn()) {
+  if (postureOn() && (!winBossesOnly() || meteredBossIn(o))) {   // advWin.bossesOnly: no posture row in the hub or against a crowd
     const mine = fightStateOf(o.player), has = !!foe && !!fs && hasPosture(foe, fs);
     out.posture = Math.round(posture01(mine) * 100);
     out.postureOpen = mine.postureOpenSec > 0;
