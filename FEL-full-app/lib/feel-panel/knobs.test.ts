@@ -1,4 +1,5 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
+import { STEADY_PASS_ON } from '../babylon/anim/steadyPass';
 import { HANG_TURN } from '../babylon/anim/rimReach';
 import { DUNK_BOUNCE_LOW, SLAM_BOUNCE_LOW, MADE_BALL_CLEAR } from '../babylon/hoops/madeBallWay';
 import { DUNK_NO_TURN } from '../babylon/hoops/dunkTurn';
@@ -963,6 +964,7 @@ describe('the feel knob catalogue', () => {
     expect([k('anim.captureMovesOn').def, k('anim.captureMovesOn').min, k('anim.captureMovesOn').max, k('anim.captureMovesOn').step, k('anim.captureMovesOn').group]).toEqual([0, 0, 2, 1, 'Anim · hoops']);   // lane/motion-bar: ships off (the owner's eye)
     expect([k('anim.polishCarryOn').def, k('anim.polishCarryOn').min, k('anim.polishCarryOn').max, k('anim.polishCarryOn').step, k('anim.polishCarryOn').group]).toEqual([1, 0, 1, 1, 'Anim · polish']);
     expect([k('anim.polishLand').def, k('anim.polishLand').min, k('anim.polishLand').max, k('anim.polishLand').step, k('anim.polishLand').group]).toEqual([1, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
+    expect([k('anim.steadyPassOn').def, k('anim.steadyPassOn').max, k('anim.steadyPassOn').step]).toEqual([STEADY_PASS_ON, 1, 1]);   // lane/hoops-steps-2
     expect([k('anim.polishKnee').def, k('anim.polishKnee').min, k('anim.polishKnee').max, k('anim.polishKnee').step, k('anim.polishKnee').group]).toEqual([1, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
     expect([k('anim.cleanClipsOn').def, k('anim.cleanClipsOn').min, k('anim.cleanClipsOn').max, k('anim.cleanClipsOn').step, k('anim.cleanClipsOn').group]).toEqual([1, 0, 1, 1, 'Anim · hoops']);   // lane/motion-bar: ships off
     expect(readFileSync('lib/babylon/anim/authored/basketball.ts', 'utf8')).toMatch(/export const LAYUP_GUIDE_ON = 1;/);

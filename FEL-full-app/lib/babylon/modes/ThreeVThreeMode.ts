@@ -211,6 +211,7 @@ import { mountPopGuard, type PopGuardHandle } from '../anim/hoopsAnimFix';   // 
 import { SoundKit } from '../audio/SoundKit';
 import { glassKissSound, driftSound, passThrowClick } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { EffectsKit, applyTrail, type TrailLevel, type AmbientHandle } from '../visual/EffectsKit';
+import { steadyPass } from '../anim/steadyPass';
 import { retreatFor, closeoutFor, defendRunFor, approachFor, stepRouteOn, setModeSlideSteps, slideStepsOn } from '../anim/basketballTree';
 import { TeamOffense3v3, teamOffenseOn, crossesHand } from '../hoops/teamOffense3v3';   // hoops-p03 (1v1/3v3 phase 3): their team offence on bodies
 import { KIT_RENDER, type KitMove } from '../hoops/rivalOffense';   // hoops-p03: the handler's kit moves
@@ -348,6 +349,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // hoops-p01 (measured): a flat 400 ms died inside a spin (a tap 0.1 s in waits ~0.55 s) — the buffer now lives through the lock, then
   // 220 ms after it clears (BUFFER_AFTER_CLEAR_MS, the right stick's rule; hoops/response/pressBuffer)
   const shotBuffer = new PressBuffer();
+  let steadyOff: (() => void) | null = null;   // lane/hoops-steps-2 (anim/steadyPass)
   let threeVenue: VenueHandle | null = null;  // M74
   let farBeach: ReturnType<typeof mountFarBeachTrim> | null = null;   // lane/switch-on-2
   let ctx0: ModeContext | null = null;        // O2: the HUD from the box-out helper
@@ -1306,6 +1308,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     async load(ctx: ModeContext) {
+      steadyOff?.(); steadyOff = steadyPass(ctx.scene);   // lane/hoops-steps-2: a clip that ends on one body no longer freezes another for a frame (anim.steadyPassOn)
       setModeSlideSteps(true);   // lane/hoops-steps: hoops.slideStepsOne may act here (dispose clears it)
       // ONE BUS PER MOUNT, OWNED BY THE HARNESS. This mode built its own, which worked and was
       // INAUDIBLE: the crowd swell and the tier sting are bound to the harness's bus, and there was
@@ -2978,6 +2981,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     dispose() {
+      steadyOff?.(); steadyOff = null;
       setModeSlideSteps(false);
       if (keyBus) keyBus.keyRStick = false;
       perfDrop?.(); perfDrop = null;   // lane/perf-grade
