@@ -19,8 +19,29 @@ import { spawnMeshyProp } from '../visual/meshyProps';
 import { VenueKit } from '../visual/VenueKit';
 import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { boneNode } from '../anim/boneLookup';
-import { batLineAt, batRightSign } from '../anim/authored/baseball';
+import { BAT_RECOVER_SEC, BAT_SWING_SEC, batLineAt, batRightSign } from '../anim/authored/baseball';
 import { feel } from '../../feel-panel/feel';
+import { mountBatHands, type BatHands } from '../anim/batHands';
+
+/** bat-elbow (2026-12-29): THE BAT DOES NOT FLIP AT THE END OF THE SWING. The line between the fists pulls the handle onto itself, signed along the
+ *  authored line; where the two stand square to each other that sign turned over from one frame to the next and threw the barrel 56 degrees across
+ *  (81 with its roll), in the first frame of the way back and again in the blend to the stance. With anim.batEndOn the pull fades out as they come
+ *  square, so the barrel crosses on the authored line: at the launch (up to 0.24 s) and from the follow-through on (0.42 s). In between nothing changes,
+ *  and contact is at 0.30 s. */
+export const BAT_END_ON = 0;
+/** The fade: from / full at (seconds of the swing), and how far from square (the cosine) the pull is whole again. New numbers. */
+export const BAT_END = { launch: 0.24, from: 0.42, full: 0.50, square: 0.7 } as const;
+const rise = (x: number): number => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+/** The share of the fists' pull that is left, 0 to 1. `cos`: between the fists' line and the authored one. Pure. */
+export function endPull(sec: number | null, cos: number, on = feel('anim.batEndOn', BAT_END_ON) >= 0.5): number {
+  if (!on || sec == null || sec <= 0) return 1;
+  // the launch crosses square too (0.13 s, 31 degrees in a frame): in over the first 0.05 s, whole again by 0.24 s, before the zone
+  if (sec < BAT_END.launch) return 1 - rise(sec / 0.05) * (1 - rise((sec - (BAT_END.launch - 0.07)) / 0.07)) * (1 - rise(Math.abs(cos) / BAT_END.square));
+  if (sec <= BAT_END.from) return 1;
+  // the fade comes in over the follow-through and goes out over the last of the way back, where the stance's own pull takes over
+  const back = BAT_SWING_SEC + BAT_RECOVER_SEC, k = rise((sec - BAT_END.from) / (BAT_END.full - BAT_END.from)) * (1 - rise((sec - (back - 0.12)) / 0.12));
+  return 1 - k * (1 - rise(Math.abs(cos) / BAT_END.square));
+}
 
 /** The bat: length, the knob's overhang past the fists, and wrist → fist along the forearm (ANIM-SURGICAL). */
 export const BAT_LEN = 0.86, BAT_KNOB_M = 0.08, BAT_PALM_M = 0.07;
@@ -180,6 +201,8 @@ export function placeTwoHandBat(
   /** BAT-GRIP-2: last frame's grip (batGripHeld's hysteresis), written to the carrier for the look. It starts held: a
    *  batter who spawns in the stance has the bat from the first frame, and one who does not loses it on that frame. */
   let held = true;
+  /** the hands on the handle: made the first time they are asked for */
+  let hands: BatHands | null | undefined;
   const UP = Vector3.Up();
   // IMPROVE (2026-10-06, Derby #13): the placement runs every frame, so it writes into these (no allocation a frame).
   const sL = new Vector3(), sR = new Vector3(), sAlong = new Vector3(), sGrip = new Vector3(), sDir = new Vector3(), sSpan = new Vector3(), sEuler = new Vector3();
@@ -218,13 +241,17 @@ export function placeTwoHandBat(
     (bat.metadata ??= {})[GRIP_KEY] = held;
     if (held !== was) GRIP_REDRAW.get(bat)?.();
     if (sep > BAT_SPLIT_M) {
-      span.scaleInPlace((Vector3.Dot(span, dir) < 0 ? -1 : 1) / sep);
-      const k = BAT_HANDS_PULL * Math.min(1, (sep - BAT_SPLIT_M) / 0.08);
+      const dot = Vector3.Dot(span, dir);
+      span.scaleInPlace((dot < 0 ? -1 : 1) / sep);
+      const k = BAT_HANDS_PULL * Math.min(1, (sep - BAT_SPLIT_M) / 0.08) * endPull(sec, dot / sep);
       dir.scaleInPlace(1 - k).addInPlace(span.scaleInPlace(k)).normalize();
     }
     Quaternion.FromUnitVectorsToRef(UP, dir, bat.rotationQuaternion!);
     // the cylinder is centred on its origin: the knob just past the fists, the barrel out along the line
     bat.position.copyFrom(grip.addInPlace(dir.scaleInPlace(BAT_LEN / 2 - BAT_KNOB_M)));
+    // bat-elbow: the hands closed on the placed handle (anim.batHandsOn, 0); draw only, put back after the picture
+    if (hands === undefined && feel('anim.batHandsOn', 0) >= 0.5) (scene.metadata ??= {}).batHands = hands = mountBatHands(scene, { Left: lh, Right: rh }, bat, BAT_LEN);   // (the metadata: the probe reads it)
+    hands?.step(held);
   });
 }
 
