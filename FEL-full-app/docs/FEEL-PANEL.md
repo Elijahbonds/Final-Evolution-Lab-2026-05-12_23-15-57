@@ -9837,10 +9837,10 @@ traversal switch on the kit holds a body out of faces in the air, which closes b
 
 | knob | default | what it does |
 | --- | --- | --- |
-| `traverse.climb` | 0 | JUMP facing a ledge within standing reach climbs it; in the air a ledge within the hands' reach is caught |
-| `traverse.vault` | 0 | JUMP at a run toward a low thin obstacle carries the body over it |
-| `traverse.superJump` | 0 | stand still, hold DASH to charge, JUMP releases a higher jump (no spin, no ball, no air dash on top) |
-| `traverse.hoverBoard` | 0 | the city's board floats, DASH gives a short boost, off a ledge it glides (needs the city's vehicles switch) |
+| `traverse.climb` | 1 | JUMP facing a ledge within standing reach climbs it; in the air a ledge within the hands' reach is caught |
+| `traverse.vault` | 1 | JUMP at a run toward a low thin obstacle carries the body over it |
+| `traverse.superJump` | 1 | stand still, hold DASH to charge, JUMP releases a higher jump (no spin, no ball, no air dash on top) |
+| `traverse.hoverBoard` | 1 | the city's board floats, DASH gives a short boost, off a ledge it glides (needs the city's vehicles switch) |
 | `traverse.climbGroundM` | 2.2 | tallest ledge climbed from standing (m) |
 | `traverse.grabReachM` | 1.9 | how far above the feet the hands catch a ledge in the air (m) |
 | `traverse.climbSpeed` | 4 | climb rate (m/s) |
@@ -9850,10 +9850,10 @@ traversal switch on the kit holds a body out of faces in the air, which closes b
 | `traverse.hoverFloatM` | 0.35 | how high the board is drawn off the ground (m, drawing only) |
 | `traverse.hoverBoostMult` | 1.35 | boost pace over the board's own |
 | `traverse.hoverGlideSink` | 2.5 | fastest fall while gliding (m/s) |
-| `traverse.wallRun` | **0** | quality wave 10 (pass 12's missing wall-run; its own group "Traversal · wall-run (wave 10)"). In the air at 5 m/s or more, beside a face at least 1.2 m above the feet and within 0.7 m, with the stick held: the body runs along it, level then sinking, and JUMP leaves the wall (`lib/adventure/traverse/traverseWallRun.ts`). One wall an airtime; a run never gains height. Unplayed |
+| `traverse.wallRun` | 1 | quality wave 10 (pass 12's missing wall-run; its own group "Traversal · wall-run (wave 10)"). In the air at 5 m/s or more, beside a face at least 1.2 m above the feet and within 0.7 m, with the stick held: the body runs along it, level then sinking, and JUMP leaves the wall (`lib/adventure/traverse/traverseWallRun.ts`). One wall an airtime; a run never gains height. Unplayed |
 | `traverse.wallRunSec` | 0.9 | the longest a wall-run lasts (s) |
 | `traverse.wallJumpApexM` | 1 | the rise of the jump off the wall (m): all the height a wall adds to one airtime |
-| `traverse.grapple` | **0** | quality wave 14 (audit Phase 11's grapple; its own group "Traversal · grapple (wave 14)"). A LOCK press aims along the stick: the first face ahead within 14 m whose top is 2.4 to 9 m above the feet, with room to stand, pulls the body in a straight line to the lip and it stands on top (`lib/adventure/traverse/traverseGrapple.ts`). Never the world's edge. No line is drawn yet. Unplayed |
+| `traverse.grapple` | 1 | quality wave 14 (audit Phase 11's grapple; its own group "Traversal · grapple (wave 14)"). A LOCK press aims along the stick: the first face ahead within 14 m whose top is 2.4 to 9 m above the feet, with room to stand, pulls the body in a straight line to the lip and it stands on top (`lib/adventure/traverse/traverseGrapple.ts`). Never the world's edge. No line is drawn yet. Unplayed |
 | `traverse.grappleRangeM` | 14 | how far ahead a ledge is reached (m) |
 | `traverse.grappleMaxRiseM` | 9 | the tallest ledge reached, above the feet (m) |
 | `traverse.grappleSpeed` | 18 | the pull's speed (m/s) |

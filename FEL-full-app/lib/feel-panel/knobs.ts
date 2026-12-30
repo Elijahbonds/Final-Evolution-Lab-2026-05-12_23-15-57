@@ -6296,22 +6296,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 12 (audit Phase 11, the traversal kit: climbing, vaults, the super-jump, the hover board). Every switch 0: nobody has played
   // this build; 0 is the open world as before. Every number is a guess until played.
   {
-    id: 'traverse.climb', label: 'Climb: a ledge in reach is caught and climbed in the hub and the city (1) / no climbing, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.climb', label: 'Climb: a ledge in reach is caught and climbed in the hub and the city (1) / no climbing, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB',
     hint: 'Jump at a face within a standing reach, or fly into a ledge within the hands reach. Only onto a top with room to stand. Any traversal switch also makes faces solid in the air. Next game load. Unseen.',
   },
   {
-    id: 'traverse.vault', label: 'Vault: a jump press at a run goes over a low thin obstacle (1) / the plain jump, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.vault', label: 'Vault: a jump press at a run goes over a low thin obstacle (1) / the plain jump, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_VAULT',
     hint: 'Obstacles up to 1.4 m tall and the depth below, with level ground beyond. The Free Run pace gate, 2.6 m/s. Next game load. Unseen.',
   },
   {
-    id: 'traverse.superJump', label: 'Super-jump: stand still, hold dash to charge, jump to let it go (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.superJump', label: 'Super-jump: stand still, hold dash to charge, jump to let it go (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_JUMP',
     hint: 'A strong jump off two feet, no spin and no flip. The charge is kept a beat after dash is let go, so one thumb can do both. From the ground only. Next game load. Unseen.',
   },
   {
-    id: 'traverse.hoverBoard', label: 'Hover board: the city board floats, boosts on dash and glides off a ledge (1) / the board as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.hoverBoard', label: 'Hover board: the city board floats, boosts on dash and glides off a ledge (1) / the board as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_BOARD',
     hint: 'Needs the city bike and board switch. The float is drawing only. The board still steps off where the ground is not flat, so a glide ends the ride. Next game load. Unseen.',
   },
@@ -6363,7 +6363,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality wave 10 (ledger pass 12, the part it left: "no wall-run"). Its own group, so pass 12's pinned group is as it was. The switch 0: nobody
   // has played it; 0 is the open world as before. Every number is a guess until played.
   {
-    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
+    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
     source: 'lib/adventure/traverse/traverseWallRun.ts TRAVERSE_WALL_RUN',
     hint: 'In the air at a run, beside a wall, with the stick held: the body runs along it, sinking, for under a second. Jump leaves the wall. One wall an airtime. Also makes faces solid in the air. Next game load. Unseen.',
   },
@@ -6379,7 +6379,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // quality wave 14 (audit Phase 11's grapple). Its own group. The switch 0: nobody has played it; 0 is the open world as before. Every number is a guess.
   {
-    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
+    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
     source: 'lib/adventure/traverse/traverseGrapple.ts TRAVERSE_GRAPPLE',
     hint: 'Aim with the stick. The first face ahead in range, tall enough and not too tall, with room to stand on top: the body is pulled to the lip and stands. No line is drawn yet. Also makes faces solid in the air. Next game load. Unseen.',
   },

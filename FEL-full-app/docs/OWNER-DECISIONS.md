@@ -4013,3 +4013,15 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 +1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
+
+## 2026-12-30, getting around, city life, story and the world's look (`lane/switch-on-world`)
+
+The owner: "Let's get what's built switched on", then picked feature by feature by multiple choice (as the coordinator passed it on). New strikes and dodges stay off
+("Turn the strikes and dodges off"). "What fails stays 0 with the reason."
+
+**Getting around, all four: "Climb and vault", "Wall-run", "Super-jump, hover board", "Grapple".** From 0 to 1: `traverse.climb`, `traverse.vault`, `traverse.wallRun`,
+`traverse.superJump`, `traverse.hoverBoard`, `traverse.grapple`.
+No button does two things at once. JUMP is always "up": a ledge or a low block in front turns it into a climb or a vault, on a wall it leaves the wall, a second JUMP in the
+air still flies. Standing still and holding DASH, which did nothing, now charges a high jump. R1 (E, or the HOOK button that shows on a phone while a roof is in reach) is the
+grapple alone: it never locks on in the city. The grapple could not be reached in the city before (the hub throws the LOCK press away); its line was already drawn.
+assumption: the borrowed poses (no climb, vault or wall-run clip exists yet) are good enough to switch on.
