@@ -20,7 +20,7 @@ export interface WinHudInput {
 
 export interface WinHud {
   /** The player's posture, and the target's, in hundredths; `*Open` while a broken one is open. */
-  posture?: number;
+  posture?: number | null;
   postureOpen?: boolean;
   foePosture?: number | null;
   foeOpen?: boolean;
@@ -32,10 +32,10 @@ export interface WinHud {
   winLine?: string | null;
 }
 
-/** Whom the HUD reads: the locked foe, else the boss in the fight, else nobody. */
+/** Whom the HUD reads: the locked foe while it stands, else the boss in the fight, else nobody. */
 function targetOf(o: WinHudInput): AdventureActor | null {
   const locked = o.player.lock ? o.actors.get(o.player.lock.actorId) : undefined;
-  if (locked) return locked;
+  if (locked && locked.stats.hp.cur > 0) return locked;
   for (const a of o.actors.values()) if (a.kind === 'boss' && a.stats.hp.cur > 0) return a;
   return null;
 }
@@ -59,7 +59,7 @@ export function combatHud(o: WinHudInput): WinHud {
     out.postureOpen = mine.postureOpenSec > 0;
     out.foePosture = has ? Math.round(posture01(fs) * 100) : null;
     out.foeOpen = has && fs.postureOpenSec > 0;
-  }
+  } else if (postureOn()) { out.posture = null; out.postureOpen = false; out.foePosture = null; out.foeOpen = false; }   // said, not left out: the page keeps a key it does not hear about
   if (shieldOn()) {
     const max = fs?.shieldMax ?? 0;
     out.foeAura = max > 0 ? pips(fs!.shield) : null;

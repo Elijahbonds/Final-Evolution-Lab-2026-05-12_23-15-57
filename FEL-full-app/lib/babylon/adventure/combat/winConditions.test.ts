@@ -1034,9 +1034,9 @@ describe('the HUD (advWin.hud): posture, aura pips, the ring edge, the result li
   it('bosses only: no posture row until a boss the data names is in the world and standing', () => {
     on('posture', 'hud'); knobs({ 'advWin.bossesOnly': 1 });
     const { hud, foe } = fight(); foe.kind = 'monster';
-    expect(hud()).not.toHaveProperty('posture');
+    expect(hud()).toMatchObject({ posture: null, foePosture: null });
     foe.kind = 'boss'; expect(hud()).toHaveProperty('posture', 0);
-    foe.stats.hp.cur = 0; expect(hud()).not.toHaveProperty('posture');
+    foe.stats.hp.cur = 0; expect(hud()).toEqual({ posture: null, postureOpen: false, foePosture: null, foeOpen: false }); expect(html(hud())).toBe('');
   });
   it('off: the HUD publishes nothing, and WinExtras draws nothing', () => {
     const { hud } = fight();

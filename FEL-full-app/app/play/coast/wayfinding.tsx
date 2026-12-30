@@ -23,7 +23,7 @@ export function CoastMiniMap({ quests }: { quests: readonly QuestEntry[] }) {
   const deg = (Math.atan2(Math.sin(me.yaw), -Math.cos(me.yaw)) * 180) / Math.PI;
   const g = goal ? toZoneMap(goal.x, goal.z) : null;
   return (
-    <div data-testid="coast-minimap" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 max-[479px]:left-3 max-[479px]:top-[3.75rem] max-[479px]:translate-x-0 rounded-xl border border-fel-wire-15 bg-black/55 p-1.5 backdrop-blur">
+    <div data-testid="coast-minimap" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 max-[479px]:left-3 max-[479px]:top-[10rem] max-[479px]:translate-x-0 rounded-xl border border-fel-wire-15 bg-black/55 p-1.5 backdrop-blur">
       <p data-testid="coast-minimap-status" className="sr-only" aria-live="polite">{wayStatus(goal, me)}</p>
       <svg aria-hidden="true" className="max-[479px]:h-auto max-[479px]:w-[84px]" width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
         <rect x={0} y={0} width={MAP_W} height={MAP_H} rx={4} fill="#1B4F72" opacity={0.55} />
