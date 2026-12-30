@@ -4025,6 +4025,9 @@ and no deploy comes with it.
 
 - **Basketball:** "New camera", "Contact and rebounds", "Rim, net and shoe sounds", "Skill-only 3-Point contest". The camera
   goes to the owner on film before it goes in the main version. None of it touches the Dunk Contest or Dunk Duel.
+- **Where the new camera stands, 2026-12-30 (about 18:00Z, as the coordinator passed it on):** "Let's make that change for the
+  basketball modes that you said." The new camera in 1v1 everywhere, and in 3v3 on a phone held sideways and on a computer. 3v3 on
+  a phone held upright keeps the camera it has: from behind, six players were drawn 41 % smaller there.
 - **Menus:** "Smoked glass, cyan and gold". The purple glass (`ui.p7PurpleGlass`) stays 0. Real pictures to the owner first.
 - **Outside the games:** "Whole outfits", "Training insights", "Simpler app pages".
 - **Rewards and progress:** "Reputation and rivals", "Daily, weekly challenges", "Player card and badges", "Crew cards".

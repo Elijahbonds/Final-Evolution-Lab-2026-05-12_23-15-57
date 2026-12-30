@@ -47,6 +47,31 @@ looks or measures worse moves to C or D with its reason.
 | `audio.p6CombatLayers` | Layered hit sounds in the fights. Must not reach Karate Endless. |
 | `hoops.threePtSkillShotOn` | 3-point contest: in the green goes in, outside misses, no dice. Open: a random presser scores 16.0 % against a 15 % bar. |
 
+**What wave 1 measured** (all 24 together beside the build of 2026-12-30 before them, same seed and buttons):
+
+| What | Before | All on |
+|---|---|---|
+| 1v1 phone, whole frame, two pages taking turns | 1 | 1.029 (+2.9 %; the bar is 5 %) |
+| 3v3 phone, the same | 1 | 1.002 |
+| 1v1 phone draws, median (most) | 86 (95) | 84 (87) |
+| 3v3 phone draws, median (most) | 180 (185) | 179 (186): the two bouts play out differently, nothing is added |
+| 1v1 arm turn in one frame, most, over 40° | 58°, 6 times | 42°, 4 times |
+| 1v1 body turn in one frame, most | 18° | 14° |
+| 1v1 toe slide while planted, 90 % | 7.3 cm a frame | 8.4 cm a frame: not better, the bouts differ (the switches one by one read 6.8 to 7.5) |
+| 1v1 upright phone, the player's height on the screen | 15 % | 22 %; nobody leaves the picture (7 % of frames before) |
+
+Baskets made in the recordings with all on: 6 in 1v1 and 5 in 3v3, every "in" call scored, the score moved each time.
+
+**The locked modes, this build beside the one before it** (every bone, the camera, the counts, the sounds started and the words, frame by frame):
+
+- **Dunk Contest:** the same in all 900 frames.
+- **Dunk Duel:** the same as a second run of the build before in 898 of 900 frames, every bone in all of them; in the other two the car
+  finished loading a frame apart. Two runs of the build before differ from each other more than that.
+- **Physics Arena:** the same in every bone for 300 frames when both start on the same frame. Without that the rig started the two
+  builds on different frames and the bones read different throughout; all 24 switches set to 0 changed nothing, so it was not a switch.
+- **Karate Endless:** the build before gives two camera paths by itself (they part at frame 271, by 8 cm at most, and meet again). This
+  build gives one of the two, to the last digit, for 330 frames. Knock-outs, hits, damage and health after 720 frames are the same.
+
 ## A, wave 2, the app half: on since 2026-12-30
 
 The owner's own picks (question cards, `docs/OWNER-DECISIONS.md`).
@@ -60,7 +85,7 @@ The owner's own picks (question cards, `docs/OWNER-DECISIONS.md`).
 | `ui.p7First60Onboarding` | A free-game shelf for a signed-out visitor. |
 | `ui.p7ReadableFloor` | Text and tap targets at a readable size. |
 | `ui.p7ClearResultsEmpty` | One clear next step on results and empty screens. |
-| `closet.outfits` | Whole outfits by style. Not measured in a match; the phone row is owed. |
+| `closet.outfits` | Whole outfits by style. An outfit is one merged cloth: 2 to 4 draws fewer on a phone than the starter kit (`docs/OUTFITS.md`), about 2,500 triangles more. |
 | `closet.stageV2` | A shadow under the feet and light that shows cloth. |
 | `mirrorLoop.winsFocus` | Up to three wins and two focus cues on an adult's result card. |
 | `mirrorLoop.planLinks` | Each change beside the plan block that aimed at it. |
