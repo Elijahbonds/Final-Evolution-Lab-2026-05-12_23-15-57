@@ -28,3 +28,24 @@ export async function comeUp(body: { position: { y: number } }, o: ComeUp): Prom
   if (!o.gone()) await o.ahead();
   if (!o.gone()) body.position.y = y;
 }
+
+interface Seen { isInFrustum?: unknown }
+/**
+ * NOT DRAWN WHILE IT WAITS (lane/world-on). Under its spot is not out of the picture: from across the coast an upright phone sees 60 m down, and drew each
+ * waiting body in its dozen pieces behind the hill (85 meshes beside your home there, against 81 allowed). Deeper would stretch the sun's shadow box. So
+ * its parts answer "not in view" until it stands up. `more()` takes in parts that have come since. The joining and the drawing ahead do not ask.
+ */
+export function keepUnseen(body: { getChildMeshes(): readonly Seen[] }): { more(): void; end(): void } {
+  const kept = new Set<Seen>(), no = (): boolean => false;
+  const more = (): void => { for (const m of body.getChildMeshes()) if (!kept.has(m)) { kept.add(m); m.isInFrustum = no; } };
+  more();
+  return { more, end() { for (const m of kept) if (m.isInFrustum === no) delete m.isInFrustum; kept.clear(); } };
+}
+
+/**
+ * Round and round (lane/world-on). A part asked once for its shader, and drawn by nobody, kept the one made for the lights of that moment: the lights
+ * changed, it never matched the joined body's, the joining gave up after four seconds and that person stood in ten pieces for good.
+ */
+export function inTurn<T>(list: T[], gone: (x: T) => boolean): () => T | null {
+  return () => { while (list.length) { const x = list.shift()!; if (gone(x)) continue; list.push(x); return x; } return null; };
+}

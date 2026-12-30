@@ -422,7 +422,7 @@ export const CITY_EXTENSION: HubExtension = {
         if (to === 'city') comeHome();
         if (to === 'city' || guestAt(to) || building.has(to) || gone || (fails.get(to) ?? 0) >= 2) return;
         building.add(to);
-        const made = to === 'coast' ? import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame, hub.rider ?? null)).then((g) => { if (gone) g?.dispose(); else coastNow = g; })
+        const made = to === 'coast' ? import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame, hub.rider ?? null, () => !!wing?.here)).then((g) => { if (gone) g?.dispose(); else coastNow = g; })
           : import('./SanctuaryMode').then((m) => m.mountGardenGuest(ctx, host, nextFrame)).then((g) => { if (gone) g?.dispose(); else garden = g; });
         void made.catch((e) => { fails.set(to, (fails.get(to) ?? 0) + 1); console.warn(`[WORLD] ${to} could not be built in the city`, e); }).finally(() => { building.delete(to); });
       },
