@@ -1,5 +1,30 @@
 # cloth-bar: notes
 
+## 2026-12-30, eleventh entry: the Coast's townsfolk on a phone wear a sewn shirt (`art.clothFar`, OFF)
+
+**What was wrong.** On a phone the four people who give quests on the Coast stand on their `.lod2` bodies for good, and those carry the old crumpled shirt, thinned.
+
+**At 1** they wear the tailor's own shirt, thinned to the same price (`scripts/avatar/tailor/far.py`): `public/models/kits/sets/far/<id>.far.glb`, fetched only for those four files, only in `coast_zone`, only with `art.clothTailored` on. Every
+other far body, and every other mode (Karate Endless uses such bodies too), is as it was. At 0 nothing is fetched. No body file changed. Read when the town loads.
+
+| | triangles, old → new | bytes, old → new |
+|---|---|---|
+| Quill | 179 → 137 | 7,261 → 7,220 |
+| Tusk | 180 → 177 | 8,552 → 8,140 |
+| Yara | 180 → 178 | 13,183 → 12,660 |
+| Lux | 180 → 177 | 10,436 → 9,748 |
+
+"Old" is the shirt's share of the body file: points, triangles and picture. The new files have a few more points (Tusk 160 for 138), since the picture has seams.
+**Two honest costs:** the old shirt still arrives inside the body file, so a phone fetches 37,768 bytes more in all, in four small files; only a new body file could save that. And it is four more requests, once.
+
+**The Coast's phone row, 0 against 1, in the running town:** meshes 289 and 289, materials 186 and 186, textures 132 and 132, triangles 249,720 and 247,430, points 193,184 and 193,224, picture memory by our own count (every picture as if unpacked)
+120.3 and 115.4 MB. Draws in the same four views do not rise. Not measured on a real phone.
+
+**Seen** at talking distance on a phone, front and back, him and her, today beside new: `cloth-bar-film/4-coast-townsfolk-phone.jpg` (it replaced the older phone sheet). Left over: Yara has a speck of white shorts, two or three pixels, at the side;
+small prints are soft at this size; the shorts are still the old ones.
+**A trap, for the next one:** the tailor keeps every rival at one height. The first try went back through the rival's own taller skeleton, and the shirts came out a tenth too small, inside the body, with every count still right. A test holds the size now.
+**Tuned:** the shirt stands 5 mm off the skin (12 at most) and 9 mm off the shorts (30 at most, 23 used). **Tests:** `clothFar.test.ts`.
+
 ## 2026-12-29, tenth entry: a new account wears the uniform of the mode (`closet.starterNoPick`, OFF, the owner is being asked)
 
 **What was wrong.** The first read of a new account's closet writes the starter set into it (Lab tee, Court Shorts, Flight trainers). "A Closet pick always wins" then took it for a pick, so a signed-in player who never dressed wore no uniform
@@ -117,7 +142,7 @@ Seen in the city, him and her, front, side and back, beside the old clothes: `cl
 | 1v1 | Never had it: no line is drawn on heads there (`art.inkHeadOff`) | The same |
 
 The cause: after the body, the outline is drawn again into the depth alone, 15 mm in front of the skin. Close-lying hair is drawn later, lost to it, and left only its own violet hull. The facing rule of lane homes-cities (`18261f25`, 2026-12-29) ended
-that. All seven hair shapes of the cast looked at from three sides in the karate match on a phone (braids, cap, buzz, afro, bun, ponytail and the kit's own): clean. `cloth-bar-film/4-phone.jpg`. No look file was touched.
+that. All seven hair shapes of the cast looked at from three sides in the karate match on a phone (braids, cap, buzz, afro, bun, ponytail and the kit's own): clean. (the sheet `4-phone.jpg` made room for the townsfolk; it is in the history). No look file was touched.
 **Since when:** not traced to its first commit. A locked mode is handed the old line on purpose, so Karate Endless still has the patches, "exactly as it is".
 
 **A correction:** the pale band on a rival's neck I reported in the sixth entry is my film rig (it puts one body's pose on another), not the body. The red eyes were real, and are mended by the same rule.

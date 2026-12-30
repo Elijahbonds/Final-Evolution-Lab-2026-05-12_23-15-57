@@ -4025,6 +4025,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A signed-in player who never dressed: at 1 they wear the numbered jersey in 1v1, the football shirt, the gi (where it is on). Slot by slot: anything else from the Closet wins, and a colour they picked tints the uniform. Somebody who chose the starter tee on purpose cannot be told apart. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena, and nothing changes where a place has no uniform. Reload to change.',
   },
   {
+    // lane/cloth-bar (2026-12-30): ships 0; turning it on is the call of the owner
+    id: 'art.clothFar', label: 'The Coast townsfolk on a phone: the sewn shirt on their light bodies (1) / the shirt in the body file, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothTailored.ts CLOTH_FAR',
+    hint: 'The four people who talk to you on the Coast stand on far bodies on a phone, whose shirt was thinned from the old one. At 1 they wear the shirt of the tailor, thinned to the same number of triangles and no heavier. Only there, only them, and only with art.clothTailored on. Read when the town loads.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
