@@ -309,6 +309,9 @@ export interface LockIn {
   driftM?: number; catchSec?: number;
   /** Knob `anim.polishLand`: a foot slows as it comes down. */
   land?: boolean;
+  /** Knob `anim.legReachOn`: a foot let go of starts from the height it was drawn at. It started from the height it was TAKEN at: one taken 18 cm up, on its way down,
+   *  stood on the floor for ten frames and was put back up there in one, the knee folding 46 to 62 degrees (a hook's and a dunk's landing). */
+  drawn?: boolean;
 }
 /** One foot, one frame (pure): where to draw its ankle (world), or null to leave it where the layers before drew it. Mutates `s`. */
 export function stepLock(s: LockState, i: LockIn): { x: number; y: number; z: number } | null {
@@ -329,7 +332,7 @@ export function stepLock(s: LockState, i: LockIn): { x: number; y: number; z: nu
     const d = Math.hypot(i.c.x - s.at.x, i.c.z - s.at.z);
     // let go: a lock the clip never pulled from (a foot it only touched down) hands straight back; any other catches up in the air
     if (i.h > i.floor + LOCK_LIFT_M || rising || d > drift) { if (d < CATCH_MIN_M) { s.mode = 'free'; return null; } s.mode = 'catch'; s.t = 0; s.from = { ...s.at }; s.last = { ...s.at }; }
-    else { s.drop = Number.isFinite(s.drop) ? floorW + (s.drop - floorW) * Math.exp(-i.dt / LAND_SEC) : -Infinity; return { x: s.at.x, y: Math.max(i.c.y, floorW, s.drop), z: s.at.z }; }   // where it touched down, at the clip's height (a heel it lifts), never under the floor (a foot landing from a catch comes down over LAND_SEC)
+    else { s.drop = Number.isFinite(s.drop) ? floorW + (s.drop - floorW) * Math.exp(-i.dt / LAND_SEC) : -Infinity; const y = Math.max(i.c.y, floorW, s.drop); if (i.drawn) s.at.y = y; return { x: s.at.x, y, z: s.at.z }; }   // where it touched down, at the clip's height (a heel it lifts), never under the floor (a foot landing from a catch comes down over LAND_SEC)
   }
   if (s.mode === 'catch') {
     s.t += i.dt; const u = Math.min(1, s.t / catchSec), ux = Math.min(1, Math.max(0, (u - CATCH_LIFT_FIRST) / (CATCH_XZ_SHARE - CATCH_LIFT_FIRST))), e = ux * ux * (3 - 2 * ux);   // over the floor early, down late: a step, not a skim
@@ -535,7 +538,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       const v = jumped ? 0 : mv / dt, h = c.y - rootY;
       if (!rise && v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1]) l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
       l.lift = jumped ? 0 : stepLift(l.lift, l.shift, Number.isFinite(l.floor) ? h + rise - l.floor : 0, dt);
-      const tg = stepLock(l.s, { c, h, v, floor: l.floor - rise, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw, land });
+      const tg = stepLock(l.s, { c, h, v, floor: l.floor - rise, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw, land, drawn: legReachOn(scene) });
       debug.feet[i] = l.s.mode;
       if (!tg && l.lift < 1e-4) continue;
       const t = tg ? _tgt.set(tg.x, tg.y + l.lift, tg.z) : _tgt.set(c.x, c.y + l.lift, c.z);
