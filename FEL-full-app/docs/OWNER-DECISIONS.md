@@ -2771,10 +2771,10 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
 - **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
   other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
-  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+  `anim.cleanClipsOn` (on since 2026-12-30, see the entry at the end), and the Physics Arena never sees it. A copy that measured worse was thrown away.
 - **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
   and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
-  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (on since 2026-12-30): a bone goes on at the speed it had instead of
   jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
 - **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
   move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
@@ -4029,3 +4029,34 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 +1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
+
+## "Let's get what's built switched on" (owner 2026-12-30, the coordinator's chat)
+
+The owner's words, as the coordinator passed them on. For `lane/switch-on-2`: every on/off switch still at 0 is sorted in
+`docs/SWITCH-ON.md` (278 switches). Group A goes on in waves, each one looked at in a real game first; what the owner said
+stays off (group B) stays off. Karate Endless, the Dunk Contest, Dunk Duel and the Physics Arena stay as they are. No merge
+and no deploy comes with it.
+
+### The owner's clicks, 2026-12-30 (about 15:20Z, on question cards; as the coordinator passed them on)
+
+- **Basketball:** "New camera", "Contact and rebounds", "Rim, net and shoe sounds", "Skill-only 3-Point contest". The camera
+  goes to the owner on film before it goes in the main version. None of it touches the Dunk Contest or Dunk Duel.
+- **Where the new camera stands, 2026-12-30 (about 18:00Z, as the coordinator passed it on):** "Let's make that change for the
+  basketball modes that you said." The new camera in 1v1 everywhere, and in 3v3 on a phone held sideways and on a computer. 3v3 on
+  a phone held upright keeps the camera it has: from behind, six players were drawn 41 % smaller there.
+- **Menus:** "Smoked glass, cyan and gold". The purple glass (`ui.p7PurpleGlass`) stays 0. Real pictures to the owner first.
+- **Outside the games:** "Whole outfits", "Training insights", "Simpler app pages".
+- **Rewards and progress:** "Reputation and rivals", "Daily, weekly challenges", "Player card and badges", "Crew cards".
+- **Not picked:** the solo tournament. `tourney.solo` and `tourney.reputation` stay 0.
+- **New strikes and dodges stay off.**
+- **The world** (moves in the city, city life, story, the Coast, places, magic on the land, light and sky): picked too, on
+  `lane/switch-on-world`.
+## 2026-12-30, the cleaned movement is switched on (`lane/motion-on`)
+
+The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12-30), both as the coordinator passed them on. From 0 to 1: `anim.cleanClipsOn`,
+`anim.polishCarryOn`, `anim.polishLand`, `anim.polishKnee`. Any of them goes back to 0 on the feel panel. No speed, distance, timing window, jump or hitbox changed.
+- **Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena**, at any value (one rule, `lib/babylon/anim/cleanMotion.ts`, with a test). Checked in the real
+  modes with the switches off and on: every joint the same in the first two and the arena, the same bout to the last digit in Karate Endless.
+- **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
+- **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
+- `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.

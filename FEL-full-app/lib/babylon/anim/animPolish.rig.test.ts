@@ -80,7 +80,8 @@ describe('the layer on the hero', () => {
     expect(Vector3.Distance(palm(), ball.getAbsolutePosition()) - BALL_R).toBeGreaterThan(0.05);   // …and back where the clip had it after the draw
     expect(pol.debug.hands.some((w) => w > 0.9)).toBe(true);
   });
-  it('the hand that catches the ball lets go AT ONCE: an arm the ball hangs from is never moved, the drawn ball is where the game put it', () => {
+  it('the hand that catches the ball lets go AT ONCE: an arm the ball hangs from is never moved, the drawn ball is where the game put it (the carry off: on, the next test is the rule)', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishCarryOn', 0);
     expect(pol.debug.hands.some((w) => w > 0.9)).toBe(true);   // reaching from the last test
     const hand = node('RightHand'); const at = ball.getAbsolutePosition().clone();
     ball.setParent(hand);   // the catch: the ball is the hand's now (world transform kept)
@@ -89,7 +90,7 @@ describe('the layer on the hero', () => {
     for (const k of arm) expect(drawn![k].equalsWithEpsilon(before[k], 1e-9)).toBe(true);
     expect(pol.debug.hands.every((w) => w === 0)).toBe(true);
     expect(Vector3.Distance(ball.getAbsolutePosition(), at)).toBeLessThan(1e-6);
-    ball.setParent(null);
+    ball.setParent(null); resetFeelOverride('anim.polishCarryOn');
   });
   it('with the carry on, an arm that takes the ball in one frame is DRAWN going there: at most 10 cm behind, there in eight frames, the game\'s own pose untouched', () => {
     setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishCarryOn', 1); setFeelOverride('anim.polishBlend', 1); for (const k of ['anim.polishFootLock', 'anim.polishLook', 'anim.polishHandBall']) setFeelOverride(k, 0);

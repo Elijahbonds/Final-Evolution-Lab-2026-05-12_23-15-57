@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { Vector3 } from '@babylonjs/core';
 import { resolveThreePointShot } from './threePointSkillShot';
 import { JUMP_GREEN_SCALE } from '../hoops/rulebook';
@@ -21,10 +22,11 @@ function mulberry32(seed: number): () => number {
 const RIM = new Vector3(0, 3.05, -0.6);
 const TO_SHOOTER = new Vector3(0, 0, 7.24);
 
-afterEach(() => resetHoopsPhase4ServerFlags());
+afterEach(() => { resetHoopsPhase4ServerFlags(); resetFeelForTests(); });
 
 describe('#22 One honest shot rule in the 3-point contest (hoops.threePtSkillShotOn)', () => {
   it('switch 0 reproduces today rimDecides result for a fixed seed', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.threePtSkillShotOn', 0);   // it ships 1 since 2026-12-30
     const r1 = mulberry32(42);
     const r2 = mulberry32(42);
     const out = resolveThreePointShot({

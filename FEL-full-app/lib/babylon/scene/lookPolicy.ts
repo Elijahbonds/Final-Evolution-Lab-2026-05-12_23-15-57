@@ -53,6 +53,13 @@ export const isFrozenArena = (modeId: string | null | undefined): boolean => !!m
 export const LOCKED_MODES: ReadonlySet<string> = new Set<string>(['karate']);
 export const isLockedMode = (modeId: string | null | undefined): boolean => !!modeId && (LOCKED_MODES.has(modeId) || isFrozenArena(modeId));
 
+/**
+ * lane/switch-on-2 (2026-12-30): the locked modes and the two dunk contests. A switch turned on in shared code (the badge under the player, the
+ * pool under the feet, the touch deck) asks this and leaves all four exactly as they were, whatever its value.
+ */
+export const DUNK_CONTESTS: ReadonlySet<string> = new Set<string>(['dunk', 'dunkduel']);
+export const isKeptMode = (modeId: string | null | undefined): boolean => isLockedMode(modeId) || DUNK_CONTESTS.has(modeId ?? '');
+
 /** lane/one-look-b: the hoops courts at sunset. The one look reaches them, the FEL Look slices do not: they keep their own sky, grade and bloom
  *  (oneLookCourt.ts). */
 export const ONE_COURTS: ReadonlySet<string> = new Set<string>(['onevone', 'threevthree', 'threepoint']);

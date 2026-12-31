@@ -6,7 +6,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { clamp01, dbToGain } from './synthUtil';
 
-export const P6_MIX_PHONE_ORDER = 0;
+export const P6_MIX_PHONE_ORDER = 1;
 
 export const MIX_TARGETS = {
   masterIntegratedLufs: -16.0,

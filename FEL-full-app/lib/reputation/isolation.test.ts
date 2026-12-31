@@ -87,6 +87,8 @@ describe('who may import lib/reputation', () => {
     'lib/hype/hype.test.ts': 'pass 15: seeds a device store to check what hype reads',
     'lib/adventure/city/cityEvents.test.ts': 'pass 15: checks a finished World Event against the ledger and its caps',
     // quality pass 20 (crews): one reader. It hands the crew card place steps and city rivals as words and links; it decides no stat, score or payout.
+    // the owner's switch-on pictures: a script that builds a made-up player on a local page. It never ships with the app.
+    'scripts/probes/visual-pass/sample-entry.tsx': 'a picture script, not the app: seeds a sample ledger in the test browser and draws the run feed',
     'lib/crews/rivalry.ts': 'pass 20, a surface: the crew card reads the local player\'s step at the crew home place and the live city rivals (read API only)',
     // quality pass 21 (tournaments): one door. It reads the city rival cast and place names (constants), and files a tournament won through the existing World Event entry; it decides no stat, score or payout.
     'lib/tournaments/cast.ts': 'pass 21, a surface and a feed: the solo tournament reads RIVAL_CAST and REP_PLACES, and a title won is counted once through recordWorldEvent (behind tourney.reputation)',

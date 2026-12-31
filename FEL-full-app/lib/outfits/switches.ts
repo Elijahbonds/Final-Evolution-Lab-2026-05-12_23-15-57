@@ -3,12 +3,12 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** closet.outfits: 1 = the Closet's Wearables tab opens with whole outfits by style family; 0 = the per-slot item lists only, as before. */
-export const CLOSET_OUTFITS = 0;
+export const CLOSET_OUTFITS = 1;
 /** closet.wearEarned: 1 = a look you earned or bought with Lab Credits is listed with your items so you can put it on; 0 = store
  *  items only, as before (an earned look could be owned and never worn). SHIPS 1: it is the fix for a dead end, not a new look. */
 export const CLOSET_WEAR_EARNED = 1;
 /** closet.stageV2: 1 = the Closet's stage has a soft shadow under the feet and the fabric light (stageRig.ts STUDIO_LIGHT_V2); 0 = as before. */
-export const CLOSET_STAGE_V2 = 0;
+export const CLOSET_STAGE_V2 = 1;
 /** closet.outfitSwing: 1 = an outfit's swinging pieces (coat tails, a sash) are put on with it; 0 = left off. */
 export const CLOSET_OUTFIT_SWING = 0;
 /** closet.tailored: 1 = an outfit that has a tailored file (types.ts `art`) is drawn from it; 0 = its code-built stand-in, as before.

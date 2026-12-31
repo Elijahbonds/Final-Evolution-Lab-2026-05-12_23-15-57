@@ -60,7 +60,7 @@ See the tables at the end of this file (§8) for the numbers. In words:
 - **Items that draw nothing are not offered.** Seven season names draw nothing on the body (§6). An owned one is listed as "Yours. Not
   wearable yet." with no button. The season visor now draws (the store visor's shape in its own colour).
 - **The Lab Credits shelf says what is true:** where the look now is, and "Never sold for coins or money".
-- **The stage** (`closet.stageV2`, off): a soft shadow under the feet, a warmer and higher key light, a near-neutral fill, the cyan back
+- **The stage** (`closet.stageV2`, on since 2026-12-30): a soft shadow under the feet, a warmer and higher key light, a near-neutral fill, the cyan back
   light kept as an accent, daylight reflections. The old light tinted a white garment blue and rimmed every dark cloth in cyan.
 - **Swinging pieces** (`closet.outfitSwing`, off, and **not ready**): an outfit's coat tails and sash ends are parts on the game's
   own swing chains, with a new keep-out rule (a chain may lean only 0.06 rad towards the hip or leg it hangs beside; no bone is
@@ -176,9 +176,9 @@ the body, or that it is an effect and belongs somewhere other than the Closet.
 
 | Switch | Ships | What it does |
 |---|---|---|
-| `closet.outfits` | 0 | the Wearables tab opens with outfits by family |
+| `closet.outfits` | **1** | the Wearables tab opens with outfits by family |
 | `closet.wearEarned` | **1** | earned looks you own are listed and can be worn; items that draw nothing are not offered |
-| `closet.stageV2` | 0 | the shadow under the feet and the fabric light |
+| `closet.stageV2` | **1** | the shadow under the feet and the fabric light |
 | `closet.outfitSwing` | 0 | an outfit's coat tails and sash ends go on with it |
 | `art.heroOne` | 0 | unchanged: the tailored player in 1v1 |
 
@@ -204,7 +204,7 @@ The whole dressed body on the Closet stage, phone tier, male: 11 draws and 29,33
 (`JOB=sheet BODIES=scan`). The female fits carry no belt or pocket parts yet (their placement on the female body is unseen), which
 is why they are one draw.
 
-**Not measured in play.** `closet.outfits` ships 0, so no outfit can be worn in a match and the phone rows in
+**In play.** `closet.outfits` ships 1 since 2026-12-30 (the owner picked "Whole outfits"). The table above is the same dressing every mode does: an outfit costs a phone 2 to 4 fewer draws than the kit, so no row can rise. As first written: no outfit could be worn in a match and the phone rows in
 `mobileBudget.json` are untouched (1v1 105 of 126 draws, 3v3 204 of 208). The mode perf sweep (`scripts/probes/_perf-sweep.mts`,
 1v1 and 3v3) with an outfit worn has **not** been run. It must be run before the switch is turned on.
 

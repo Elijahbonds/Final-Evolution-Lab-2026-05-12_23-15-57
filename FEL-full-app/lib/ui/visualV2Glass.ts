@@ -40,6 +40,15 @@ export function v2ArenaHubGlassProps(modeId: string | null | undefined, pathname
   return { 'data-fel-v2-arena-glass': '1' };
 }
 
+/**
+ * lane/switch-on-2 (2026-12-30, the owner: "Smoked glass, cyan and gold"): the attribute for a whole page's frame. The two above sit on one list;
+ * a page with this one has every card on it in the same smoked glass (app/styles/visual-v2-glass.css). The switch off: nothing is added.
+ */
+export function v2GlassPageProps(page: 'menu' | 'arena', pathname?: string | null): Record<string, string> {
+  if (!(page === 'arena' ? v2ArenaHubGlassOn('arena', pathname) : v2MenuGlassOn('menu', pathname))) return {};
+  return { 'data-fel-v2-glass-page': page };
+}
+
 /** Needs the running mode id; without one, or in a blocked mode or route, nothing is added. */
 export function v2HudTypeProps(modeId: string | null | undefined, pathname?: string | null): Record<string, string> {
   if (!v2UnifiedHudOn(modeId, pathname)) return {};

@@ -5,7 +5,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { clamp01, createNoiseBuffer, resolvePanDest, schedulePhoneBody } from './synthUtil';
 
-export const P6_COMBAT_LAYERS = 0;
+export const P6_COMBAT_LAYERS = 1;
 export type CombatHitKind = 'light' | 'heavy' | 'launch' | 'parry' | 'guard_break';
 
 export interface CombatImpactOpts {

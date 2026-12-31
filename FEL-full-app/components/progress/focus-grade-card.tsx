@@ -33,7 +33,7 @@ export function FocusGradeCard({ mode, run, live }: FocusGradeCardProps) {
           {grade.letter}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{grade.title}</p>
+          <p className="truncate text-[max(0.72em,12px)] font-bold uppercase tracking-[0.2em] text-fel-white-60">{grade.title}</p>
           <p className="mt-[0.15em] text-[0.88em] leading-snug text-fel-white-85">{FOCUS_COPY.about[grade.kind]}</p>
         </div>
       </div>
@@ -45,7 +45,7 @@ export function FocusGradeCard({ mode, run, live }: FocusGradeCardProps) {
           </li>
         ))}
       </ul>
-      <p className="mt-[0.4em] text-[0.75em] text-fel-white-55">{FOCUS_COPY.noPay}</p>
+      <p className="mt-[0.4em] text-[max(0.75em,12px)] text-fel-white-55">{FOCUS_COPY.noPay}</p>
     </div>
   );
 }

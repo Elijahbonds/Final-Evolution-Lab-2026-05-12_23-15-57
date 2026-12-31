@@ -2,7 +2,8 @@ import { resolveVisualReleaseTimeSec, selectVisualBodyNode, createVisualFootSlid
 import { resolve } from 'path';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import {
   setHoopsPhase4ServerFlags,
   resetHoopsPhase4ServerFlags,
@@ -60,6 +61,10 @@ function makeMockSkeleton() {
   ];
   return { bones, byName: Object.fromEntries(bones.map((b) => [b.name, b.node])) };
 }
+
+// these ship 1 since 2026-12-30: every case here starts with them at 0, and turns on what it is about with the server flags
+beforeEach(() => { setFeelUser(true); setFeelSession(null); for (const id of ['handChangeSmoothOn', 'contactReactVariedOn', 'swatLiveBoardOn', 'threePtSkillShotOn', 'rimNetFeelOn', 'shotBodyFeelOn']) setFeelOverride(`hoops.${id}`, 0); });
+afterEach(() => resetFeelForTests());
 
 describe('Phase 4 Hoops r2 runtime wiring integration (Q-1 .. Q-4, N-1, N-2)', () => {
   afterEach(() => {

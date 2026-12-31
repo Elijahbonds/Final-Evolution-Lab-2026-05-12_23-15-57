@@ -60,7 +60,8 @@ import { introCloseUp } from '../scene/presentationCams';   // lane/variety-pres
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { feel } from '../../feel-panel/feel';
 import { felHeroCamDecay, felHeroCamOn, felHeroCamProfile } from '../scene/felHeroCam';   // FEL Look slice 9 (look.felHeroCam, 0 = today)
-import { highCamParams, highFits, highPose, highSideSpan, HIGH_CAM_EDGE, HIGH_CAM_PUSH_MPS, highStep, highWant, HIGH_CAM_CATCHUP, highPunchShare, KICKOFF_CAM_CLEAN, HIGH_CAM_PULL_MIN, HIGH_CAM_CLEAR_M, THREEVTHREE_CAM, HIGH_CAM_ROOM_ON, HIGH_CAM_LEAD_SEC, highEyeBox, leadPoints, teamCourt, teamFrame, type CourtFrame, type HighState, type P2, type P3 } from './HighSidelineCam';   // lane/hoops-cam: the 1v1 high sideline view
+import type { HighFrame } from './HighSidelineCam';
+import { highCamParams, highGuard, HIGH_GUARD_SEC, highFits, highPose, highSideSpan, HIGH_CAM_EDGE, HIGH_CAM_PUSH_MPS, highStep, highWant, HIGH_CAM_CATCHUP, highPunchShare, KICKOFF_CAM_CLEAN, HIGH_CAM_PULL_MIN, HIGH_CAM_CLEAR_M, THREEVTHREE_CAM, HIGH_CAM_ROOM_ON, HIGH_CAM_LEAD_SEC, highEyeBox, leadPoints, teamCourt, teamFrame, type CourtFrame, type HighState, type P2, type P3 } from './HighSidelineCam';   // lane/hoops-cam: the 1v1 high sideline view
 
 export type CamMode = 'follow' | 'fixed';
 
@@ -316,8 +317,8 @@ export const FLIP_EASE_SEC = 0.15;
  * CAM-4 air hold only when these read on. 0 (the default) keeps the camera exactly as on main: a role change cuts / chases,
  * and a dunk's flight is followed as before.
  */
-export const CAM_FLIP_ON = 0;
-export const CAM_DUNK_HOLD_ON = 0;
+export const CAM_FLIP_ON = 1;
+export const CAM_DUNK_HOLD_ON = 1;
 export function camFlipOn(): boolean { return feel('hoops.camFlipOn', CAM_FLIP_ON) >= 0.5; }
 export function camDunkHoldOn(): boolean { return feel('hoops.camDunkHoldOn', CAM_DUNK_HOLD_ON) >= 0.5; }
 /** A trapezoid orbit: share of the swing done at u (0..1) with an ease of r (share of the time) at each end. */
@@ -668,7 +669,7 @@ export class CameraDirector {
   // trucks (never turns) after the play, critically damped (core/HighSidelineCam.ts). `on()` is the mode's knob (re-read every
   // frame); SELECT / C turns it off and on again for the run. Disarmed (null), or with the knob at 0, every line below is skipped
   // and the follow camera is the one that shipped.
-  private high: { court: CourtFrame; on: () => boolean; frame: () => { play: P2; must: readonly P3[] } } | null = null;
+  private high: { court: CourtFrame; on: () => boolean; frame: () => HighFrame } | null = null;
   private highUserOff = false;
   private highWas = false;
   private highS: HighState | null = null;
@@ -682,9 +683,11 @@ export class CameraDirector {
   private highLeadOut: P3[] = [];
   /** The lens the high view set last frame (phase 8: the fit may widen it); null until its first frame. */
   private highLens: number | null = null;
+  /** lane/switch-on-2: how far the eye has gone up to look over the ball handler (0 with the ball, 1 guarding). */
+  private highGuardS = 0;
   /** Arm (or with null, disarm) the high view. */
-  setHighView(v: { court: CourtFrame; on: () => boolean; frame: () => { play: P2; must: readonly P3[] } } | null): void {
-    this.highTeam = false;
+  setHighView(v: { court: CourtFrame; on: () => boolean; frame: () => HighFrame } | null): void {
+    this.highTeam = false; this.highGuardS = 0;
     this.high = v; this.highS = null; this.highClearCap = null; this.highLast = null; this.highLens = null; this.highPrev = [];
   }
   /** lane/improve-camera (phase 8, 2026-11-22): arm the high view for 3v3 — the same view as 1v1's, framing every body (`bodies()` lists
@@ -747,9 +750,11 @@ export class CameraDirector {
     const dt = Math.min(0.1, eng.getDeltaTime() / 1000);
     const aspect = Math.max(0.2, eng.getRenderWidth() / Math.max(1, eng.getRenderHeight()));
     // lane/cam-impact: the 1v1 view's upright preset (`hoops.highCamUprightPreset`, ships 0 = exactly as before); never the team view
-    const p = highCamParams(this.highTeam ? undefined : aspect);
+    const p0 = highCamParams(this.highTeam ? undefined : aspect, this.highTeam ? aspect : undefined);
     if (this.baseFov === null) this.baseFov = this.camera.fov;
-    const fr = h.frame();
+    const fr = h.frame(), own = Math.min(fr.own ?? 2, fr.must.length);
+    this.highGuardS = snap === true ? (fr.guard ? 1 : 0) : Math.max(0, Math.min(1, this.highGuardS + ((fr.guard ? 1 : -1) * dt) / HIGH_GUARD_SEC));
+    const p = highGuard(p0, aspect, this.highGuardS);
     // a body that TELEPORTED (a possession reset the mode made without a snapTo: the hero more than HIGH_TELEPORT_M in one frame) is
     // a reset too — measured on an upright phone: the hero sat off screen for a few frames while the capped push slid over
     const m0 = fr.must[0];
@@ -802,7 +807,7 @@ export class CameraDirector {
     // THE EDGE PUSH: the hero (the first two points: feet, head) is never left past the frame's edge by the soft truck's lag; the
     // truck slides with him from there (as fast as he runs, so it is a slide, not a jump), and its rate keeps the push
     if (!snap && fr.must.length >= 2) {
-      const hero = fr.must.slice(0, 2), fov0 = (this.baseFov ?? this.camera.fov) * (this.highS.zoom ?? 1), st = this.highS;
+      const hero = fr.must.slice(0, own), fov0 = (this.baseFov ?? this.camera.fov) * (this.highS.zoom ?? 1), st = this.highS;
       const span = (q: number): [number, number] => highSideSpan(h.court, p, st.z, q, hero, fov0, aspect, HIGH_CAM_EDGE, box);
       let [lo, hi] = span(this.highS.pull);
       // where the venue's box leaves no side truck that holds him at this distance, the push comes in along the look as well (a closer
@@ -829,8 +834,15 @@ export class CameraDirector {
     // (a view still backing in from behind scenery does so at the catch-up rate above, never in a jump)
     const pose = highPose(h.court, p, this.highS);
     // a camera punch (pulse): a short push along the look, a share of the follow's
-    const push = (1 - this.beatScale) * highPunchShare(this.highTeam, !motionPolicy().travel);   // lane/cam-impact: + `hoops.highCamPunchBoost` in 1v1
+    let push = (1 - this.beatScale) * highPunchShare(this.highTeam, !motionPolicy().travel);   // lane/cam-impact: + `hoops.highCamPunchBoost` in 1v1
     const eye = new Vector3(pose.eye.x, pose.eye.y, pose.eye.z), target = new Vector3(pose.target.x, pose.target.y, pose.target.z);
+    // …and never so close that the own player leaves the picture (a point with a reach: 1v1 from behind the play)
+    if (push > 0 && fr.must[0]?.r) {
+      const hero = fr.must.slice(0, own), lens0 = (this.baseFov ?? this.camera.fov) * (this.highS.zoom ?? 1), at = this.highS;
+      const holds = (s: number): boolean => { const [l, r] = highSideSpan(h.court, p, at.z, at.pull * (1 - s), hero, lens0, aspect, HIGH_CAM_EDGE); return at.x >= l - 1e-6 && at.x <= r + 1e-6; };
+      for (let i = 0; i < 6 && push > 0.01 && !holds(push); i++) push *= 0.6;
+      if (!holds(push)) push = 0;
+    }
     if (push > 0) eye.addInPlace(target.subtract(eye).scaleInPlace(push));
     // the venue box (as every play camera): a clamp moves the look target with the eye, so the view still never turns. With the court's
     // room on (phase 8) the eye keeps to the widened box the fit used, and to the venue's floor as every play camera does.
