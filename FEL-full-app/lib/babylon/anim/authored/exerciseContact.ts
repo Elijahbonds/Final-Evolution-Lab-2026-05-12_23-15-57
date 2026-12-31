@@ -452,7 +452,7 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
         if (sp || (near > 0 && !holds)) { const to = sp?.[0] ?? spots[s].reduce((x, y) => (Vector3.Distance(x.at, P[hand]) <= Vector3.Distance(y.at, P[hand]) ? x : y)); want.push(flat(to.head, to.up)); share.push(Math.max(sp?.[1] ?? 0, near)); }
         else if (holds) {
           const t = held!.thumb, g1 = t === 'in' ? X.scale(-out) : t === 'out' ? X.scale(out) : t === 'front' ? F.clone() : off(U.scale(Vector3.Dot(b, F)).subtract(F.scale(Vector3.Dot(b, U))), X).normalize();
-          let h = held!.kind === 'bar' ? off(b, g1).normalize() : b.clone();
+          let h = held!.kind === 'bar' || held!.bar ? off(b, g1).normalize() : b.clone();
           if (held!.back) h = spin(h, about(g1, (Vector3.Dot(spin(b, about(g1, 0.1)), F) < Vector3.Dot(b, F) ? 1 : -1) * held!.back / 57.3));
           // (a wrist curl IS the bend: the hand turned in line with the forearm stood dead still, 2026-12-29)
           if (held!.wrists) { const n = spin(n0, turned(h, g1).multiply(bindInv[hand])), a = (bendAt(s, f) * (t === 'out' ? -out : out)) / 57.3; h = h.scale(Math.cos(a)).add(n.scale(Math.sin(a))).normalize(); }
