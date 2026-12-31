@@ -24,6 +24,8 @@ import { applySkinMap, cachedIdentity } from '@/lib/babylon/core/playerIdentity'
 import { Color3 } from '@babylonjs/core';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 
+import { loadStorySave, partnerFromPick, storeStorySave } from '@/lib/babylon/adventure/story/party';
+
 const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), asked = q.get('who') ?? 'guest', rival = /^rival-([a-z]+)$/.exec(asked)?.[1], who = PLAYERS[rival ? 'fresh' : asked], said = answers(who);
 W.__land = { set: setFeelOverride, otherSkin, HERO: DEFAULT_HERO_URL, spawn: CharacterLibrary.spawn.bind(CharacterLibrary), drain: drainLook, trainer: mountTrainerView, skinMap: applySkinMap, hair: (root: any, skeleton: any, hex: string) => { const id = cachedIdentity(); syncHair({ root, skeleton }, resolveHair({ ...(id?.face ?? {}), skinTone: hex }, id?.creator ?? null)); }, through: lightThroughSkin, Color3, linearOf, skinAlbedo, skinContrast, skinOwn, skinOwnFinished, build: buildDunkLandAbsorb, at: ABSORB_BOTTOM_T / LAND_ABSORB_SEC, deep: buildDunkLandAbsorbDeep, deepAt: DEEP_BOTTOM_T / LAND_ABSORB_SEC, clean: mountCleanRigging, shade: mountStylizedShading, shades: STYLIZED_SHADING_PROFILES, feel: setFeelOverride };   // (lane/art-on: a landing put on the player, shots.mts TRY)
 W.__hudNow = {}; setAgentRunHooksAllowed(true);
@@ -45,6 +47,10 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 };
 void (async () => {
   if (q.get('feel')) { const o = JSON.parse(q.get('feel')!) as Record<string, number>; setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) setFeelOverride(k, Number(v)); W.__feel = o; }
+  if (q.get('partner')) {   // the story (&face=story) with a partner who is a person: its element
+    const partner = partnerFromPick({ kind: 'character', creatorSlotId: 'slot-0', element: q.get('partner') as 'fire' });
+    if (partner) storeStorySave({ ...loadStorySave(Date.now()).save, partner }, { now: Date.now(), who: { signedIn: false } }); else W.__err = 'no partner';
+  }
   const def = MODES[q.get('mode') ?? 'onevone']; if (!def) { W.__err = 'no mode'; return; }
   if (rival) {      // the mode's cast is that one person, on this page only; and the dev hook's "hero" is the opponent once he stands there
     (MODE_CAST as Record<string, readonly string[]>)[q.get('mode') ?? 'onevone'] = [rival]; type Node = { parent: Node | null; metadata?: unknown };

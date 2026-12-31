@@ -46,6 +46,8 @@ export interface TraverseKitOpts {
   wallRun?: WallRunTune | null;
   /** The grapple's numbers when traverse.grapple is on; absent or null = no grapple. */
   grapple?: GrappleTune | null;
+  /** lane/switch-on-world: the hook's press where the place throws the LOCK press away (the hub: `walkOnly`), so that one button never also locks on. Asked once a step; true = pressed. */
+  hookAsk?: () => boolean;
 }
 
 export interface TraverseKit extends TraverseHook {
@@ -57,6 +59,8 @@ export interface TraverseKit extends TraverseHook {
   readonly wallRun: Readonly<WallRunState>;
   /** The grapple's state (at rest when it is off). */
   readonly grapple: Readonly<GrappleState>;
+  /** lane/switch-on-world: a press now would hook on to something (the page's button). Changes nothing. */
+  hookReach(a: AdventureActor): boolean;
   reset(): void;
 }
 
@@ -110,7 +114,15 @@ export function createTraverseKit(o: TraverseKitOpts): TraverseKit {
     enterState(a, 'ground', env.bus);
   };
 
+  const tryOut = newGrappleState();
   const kit: TraverseKit = {
+    hookReach(a) {
+      if (!G || gs.on || gs.cd > 0 || s.move !== 'none' || s.hover || wr.on || (a.state !== 'ground' && a.state !== 'air') || (o.enabled && !o.enabled())) return false;
+      tryOut.on = false; tryOut.cd = 0;
+      const air = !(a.grounded && a.state === 'ground');
+      const ok = planGrapple(world, air ? { ...G, stepUp: t.airStepM } : G, a.pos, Math.sin(a.facingYaw), Math.cos(a.facingYaw), tryOut);
+      return ok;
+    },
     get state() { return s; },
     tune: t,
     get airStops() { return airStops; },
@@ -156,7 +168,7 @@ export function createTraverseKit(o: TraverseKitOpts): TraverseKit {
         stepGrappleWait(gs, dt);
         // a LOCK press (nothing to lock on to in the open world): from the ground or the air, never on the board, in a charge, on a
         // wall or in the sim's own homing dash
-        if (inp.lock && !s.hover && !wr.on && !b.homingId && s.charge <= 0) {
+        if ((o.hookAsk?.() || inp.lock) && !s.hover && !wr.on && !b.homingId && s.charge <= 0) {
           const air = !(a.grounded && a.state === 'ground');
           aim(a, w, air);
           if (planGrapple(world, air ? { ...G, stepUp: t.airStepM } : G, a.pos, dir.x, dir.z, gs)) {

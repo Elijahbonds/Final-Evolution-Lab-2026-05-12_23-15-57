@@ -1,6 +1,6 @@
 // QUALITY WAVE 14 (audit Phase 11's traversal kit: the grapple). The pure model on small made-up worlds, then the kit on the real
 // movement sim in a yard of blocks with a no-go wall. Headless: nothing here is seen or felt, and no line is drawn.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REAL_CLIPS } from '@/lib/babylon/anim/clipRegistry';
 import { scopeAllows, scopeForMode } from '@/lib/babylon/anim/clipScope';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
@@ -30,14 +30,17 @@ function world(top = 6, faceZ = 10, deep = 10, o: { edge?: boolean; extra?: Grou
   return { groundY: (x, z) => groundYOf(pieces, x, z), edge: (x, z) => !!o.edge && Math.abs(x) <= 8 && z >= faceZ && z <= faceZ + deep, bounds: { minX: -40, maxX: 40, minZ: -40, maxZ: 40 } };
 }
 
+/** The six moves ship on since 2026-12-30 (the owner's pick); these tests are about each one alone, so they start from all of them off. */
+const movesOff = (): void => { setFeelUser(true); setFeelSession(null); for (const k of ['climb', 'vault', 'superJump', 'hoverBoard', 'wallRun', 'grapple']) setFeelOverride(`traverse.${k}`, 0); };
+beforeEach(movesOff);
 afterEach(() => resetFeelForTests());
 
 describe('traverse.grapple', () => {
-  it('ships OFF, in its own group; the knobs\' numbers are the constants', () => {
-    expect(TRAVERSE_GRAPPLE).toBe(0);
+  it('ships ON (owner 2026-12-30), 0 = off, in its own group; the knobs\' numbers are the constants', () => {
+    expect(TRAVERSE_GRAPPLE).toBe(1);
     expect(grappleOn()).toBe(false);
     expect(FEEL_KNOBS.filter((k) => k.group === 'Traversal · grapple (wave 14)').map((k) => [k.id, k.def])).toEqual([
-      ['traverse.grapple', 0], ['traverse.grappleRangeM', GRAPPLE_RANGE_M], ['traverse.grappleMaxRiseM', GRAPPLE_MAX_RISE_M], ['traverse.grappleSpeed', GRAPPLE_SPEED],
+      ['traverse.grapple', 1], ['traverse.grappleRangeM', GRAPPLE_RANGE_M], ['traverse.grappleMaxRiseM', GRAPPLE_MAX_RISE_M], ['traverse.grappleSpeed', GRAPPLE_SPEED],
     ]);
     expect(grappleTune({ stepUp: 0.45 })).toEqual(GT);
     expect(FEEL_KNOBS.filter((k) => k.group === 'Traversal · quality pass 12').length).toBe(13);
@@ -288,5 +291,28 @@ describe('mounted (traverse.grapple on through the feel panel, in the test only)
     expect(plays).toEqual([GRAPPLE_CLIPS.pull, GRAPPLE_CLIPS.top, 'own_clip']);
     expect(host.player.pos.y).toBe(6);
     mount.dispose();
+  });
+
+  it('the hook button (the hub throws LOCK away): it says when a roof is in reach, a press hooks on, and a press no step could use is not kept', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('traverse.grapple', 1);
+    const w = yard();
+    const host = new AdventureHost({ world: w.source, save: emptyAdventureSave(0), playerSpawn: { pos: { x: 0, y: 0, z: 0 }, yaw: 0 } });
+    const mount = mountTraverse(host, w)!;
+    let fwd = 0;
+    host.setInputSource(host.playerId, (inp: MoveInput) => { inp.camYaw = 0; inp.move.x = 0; inp.move.y = fwd; });
+    const run = (n: number) => { for (let i = 0; i < n; i++) { host.tick(); mount.frame(1 / 60); } };
+    mount.hook(); mount.frame(1 / 60);   // no step between the press and the frame: spent
+    fwd = 1; run(25); fwd = 0; run(1);
+    expect(mount.kit.grapple.grapples).toBe(0);
+    expect(mount.says().hook).toBe(true);
+    const at = { ...host.player.pos }; mount.says(); expect(host.player.pos).toEqual(at);   // asking changes nothing
+    mount.hook(); run(200);
+    expect(mount.kit.grapple.grapples).toBe(1);
+    expect(host.player.pos.y).toBe(6);
+    setFeelOverride('traverse.grapple', 0); setFeelOverride('traverse.climb', 1);
+    mount.dispose();
+    const none = mountTraverse(host, w)!; none.hook();
+    expect(none.says().hook).toBe(false);   // CONTROL: no hook, no button
+    none.dispose();
   });
 });

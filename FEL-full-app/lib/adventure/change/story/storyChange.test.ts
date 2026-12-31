@@ -57,14 +57,15 @@ function stage(o: { x?: number; z?: number; rules?: boolean; seed?: number } = {
 }
 
 describe('world.changeStory: where and when', () => {
-  it('ships 0, and at 0 the mount builds nothing at all', () => {
-    expect(WORLD_CHANGE_STORY).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('world.changeStory')!.def).toBe(0);
+  it('ships 1 (2026-12-30), and at 0 the mount builds nothing at all', () => {
+    expect(WORLD_CHANGE_STORY).toBe(1);
+    expect(FEEL_KNOB_BY_ID.get('world.changeStory')!.def).toBe(1);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('world.changeStory', 0);
     const engine = new NullEngine(), scene = new Scene(engine), s = stage({ rules: false });
     const meshes = scene.meshes.length;
     expect(mountStoryChange(scene, s.host, s.map, { chapterRunning: () => false })).toBeNull();
     expect(scene.meshes.length).toBe(meshes); expect(scene.metadata?.felMagicFx).toBeUndefined();
-    scene.dispose(); engine.dispose();
+    scene.dispose(); engine.dispose(); resetFeelForTests();
   });
   it('a map with no change on it answers exactly from its pieces', () => {
     const map = buildStoryMap(storyWorlds(false)), src = storyWorldSource(map);

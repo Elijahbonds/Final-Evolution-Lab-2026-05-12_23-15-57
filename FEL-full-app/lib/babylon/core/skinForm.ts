@@ -48,7 +48,10 @@ const CODE = `
 export class SkinFormPlugin extends MaterialPluginBase {
   /** How much of the light this skin gets. */
   share = 0;
-  constructor(m: Material) { super(m, SKIN_FORM_PLUGIN, 322, {}); this._enable(true); }
+  constructor(m: Material) { super(m, SKIN_FORM_PLUGIN, 322, { FEL_SKIN_FORM: false }); this._enable(true); }
+  /** Its own mark on the shader. The engine marks a material with the plugin added LAST only, so a deep skin and a light one that both got a stage plugin afterwards were handed one shader,
+   *  this one's `felForm` in it, and the light skin's buffer was too small for it: it was not drawn at all (3v3, 2026-12-30). */
+  prepareDefines(d: Record<string, unknown>): void { d.FEL_SKIN_FORM = true; }
   isCompatible(): boolean { return true; }   // (on WebGPU nothing is added: the skin as it was)
   getClassName(): string { return 'SkinFormPlugin'; }
   getUniforms(shaderLanguage?: number): { ubo: { name: string; size: number; type: string }[]; fragment: string } { return { ubo: [{ name: 'felForm', size: 4, type: 'vec4' }], fragment: shaderLanguage === 1 ? '' : 'uniform vec4 felForm;' }; }
@@ -59,6 +62,10 @@ RegisterClass('BABYLON.SkinFormPlugin', SkinFormPlugin);   // Material.clone bui
 
 /** Give a skin its share of the light for the tone it wears (a screen colour). A skin that never was deep gets no plugin at all. */
 export function applySkinForm(mat: PBRMaterial, tone: Pick<Color3, 'r' | 'g' | 'b'>, scene: { metadata?: unknown }): void {
-  const share = formShare(0.2126 * light(tone.r) + 0.7152 * light(tone.g) + 0.0722 * light(tone.b)) * skinFormAsked(scene), has = mat.pluginManager?.getPlugin<SkinFormPlugin>(SKIN_FORM_PLUGIN) ?? null;
+  applySkinFormAt(mat, 0.2126 * light(tone.r) + 0.7152 * light(tone.g) + 0.0722 * light(tone.b), scene);
+}
+/** The same by the skin's own light (0 to 1), for a body that wears its own photograph (skinOthers.ts). */
+export function applySkinFormAt(mat: PBRMaterial, lum: number, scene: { metadata?: unknown }): void {
+  const share = formShare(lum) * skinFormAsked(scene), has = mat.pluginManager?.getPlugin<SkinFormPlugin>(SKIN_FORM_PLUGIN) ?? null;
   if (has) has.share = share; else if (share > 0) new SkinFormPlugin(mat).share = share;
 }

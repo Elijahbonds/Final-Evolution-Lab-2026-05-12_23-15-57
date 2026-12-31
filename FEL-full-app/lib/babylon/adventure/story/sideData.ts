@@ -1,7 +1,7 @@
 /**
  * The side stories there are (quality pass 24), loaded: `lib/adventure/story/side/*.json` as typed objects. Static imports, so a
- * missing file fails the build. Both are DRAFTS that exercise the system (story/sideStories.ts): one mentor's, one rival's. Neither is
- * approved, and neither is offered while `advStory.sideStories` is 0.
+ * missing file fails the build. One is the mentor's, one the rival's. The owner read every line, wrote four
+ * of them (story/sideStories.ts SIDE_OWNER_LINES) and said yes to both on 2026-12-30. Neither is offered while `advStory.sideStories` is 0.
  */
 
 import mentorLamplight from '@/lib/adventure/story/side/mentor-lamplight.json';

@@ -14,10 +14,10 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 // ── the switches (0 = the open world as before) ─────────────────────────────────────────────────────────────────────────────
-export const TRAVERSE_CLIMB = 0;
-export const TRAVERSE_VAULT = 0;
-export const TRAVERSE_SUPER_JUMP = 0;
-export const TRAVERSE_HOVER_BOARD = 0;
+export const TRAVERSE_CLIMB = 1;
+export const TRAVERSE_VAULT = 1;
+export const TRAVERSE_SUPER_JUMP = 1;
+export const TRAVERSE_HOVER_BOARD = 1;
 
 // ── climbing (assumption: every number) ─────────────────────────────────────────────────────────────────────────────────────
 /** From the ground, a jump press facing a ledge this far above the feet or less is a climb straight up (m): a standing reach. */

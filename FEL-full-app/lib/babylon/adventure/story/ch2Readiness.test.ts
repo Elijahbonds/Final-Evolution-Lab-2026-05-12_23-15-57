@@ -401,7 +401,7 @@ describe('a save in the middle of Chapter 2, in the story as it ships (every new
       const place = storyProgress(back.save);
       expect(place, at).toMatchObject({ kind: 'continue', chapterId: 'ch02' });
       expect(ch02.beats[place.beatNumber! - 1].id).toBe(at);
-      const s = new StorySession({ save: clone(back.save) as AdventureSave, seed: 5 });
+      const s = new StorySession({ save: clone(back.save) as AdventureSave, seed: 5, sideStories: false });   // the side stories ship on since 2026-12-30; they are off here
       expect(s.side, at).toBeNull();
       expect(s.start(), at).toBe('chapter');
       expect([s.runner.chapterId, s.runner.beat?.id]).toEqual(['ch02', at]);

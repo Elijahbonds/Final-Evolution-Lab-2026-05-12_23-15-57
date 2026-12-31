@@ -31,8 +31,8 @@ import { FINE_DIV, loadMasters, mountZoneView, terrainColor } from './zoneView';
 const glb = (file: string) => `data:;base64,${fs.readFileSync(path.resolve(__dirname, '../../../public/models/props/nature', file)).toString('base64')}`;
 
 describe('coast.richGround', () => {
-  it('ships OFF: nobody has seen it', () => {
-    expect(COAST_RICH_GROUND).toBe(0);
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => {
+    expect(COAST_RICH_GROUND).toBe(1);
   });
   it('leaves the shipped dressing alone: zoneProps() is what it was (the phone budget guard still measures the shipped zone)', () => {
     const before = JSON.stringify(zoneProps());

@@ -1045,7 +1045,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
 /** The HUD's objective line: the beat's, else (lane/story, story.shutGateLine) in free roam, standing in a gate that leads nowhere yet,
  *  the line that says so — before, a shut gate did nothing and said nothing. */
 function storyObjective(s: StorySession): string | null {
-  // quality wave 6 (advStory.sideStories, ships 0: s.side is null and this is the line as before): a waiting side story's hint
+  // quality wave 6 (advStory.sideStories, ships 1: s.side is null and this is the line as before): a waiting side story's hint
   return withSideHint(storyObjectiveLine(s), s);
 }
 function storyObjectiveLine(s: StorySession): string | null {

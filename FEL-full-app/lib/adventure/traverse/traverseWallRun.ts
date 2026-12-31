@@ -23,7 +23,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { freeAt, inBounds, type TVec3, type TraverseWorld } from './traverseModel';
 
 /** traverse.wallRun: 1 = run along a wall in the air, and jump off it (new, unplayed); 0 = none, as before. */
-export const TRAVERSE_WALL_RUN = 0;
+export const TRAVERSE_WALL_RUN = 1;
 
 // ── the numbers (assumption: every one) ─────────────────────────────────────────────────────────────────────────────────────
 /** The body has to be moving at least this fast over the ground to take a wall (m/s), and its run along it is held under the cap. */

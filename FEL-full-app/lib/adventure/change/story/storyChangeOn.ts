@@ -17,7 +17,7 @@ import { stoneBoxes, type StoneBox } from '../wayRound';
 import { mountStoryRules, type StoryRules } from './storyRules';
 
 /** world.changeStory: 1 = your magic changes the story worlds' open ground between chapters. Ships 0: the owner decides from the films. */
-export const WORLD_CHANGE_STORY = 0;
+export const WORLD_CHANGE_STORY = 1;
 export const worldChangeStoryOn = (): boolean => (feel('world.changeStory', WORLD_CHANGE_STORY) >= 0.5 || oneWorldOn()) && magicOneOn();
 
 export interface StoryChange extends StoryRules { stats(): { draws: number; tris: number }; /** what the camera must not look through */ camBoxes(): StoneBox[] }

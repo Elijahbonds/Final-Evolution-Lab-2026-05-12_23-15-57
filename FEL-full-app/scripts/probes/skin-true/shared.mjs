@@ -1,0 +1,8 @@
+// Which materials of a running game share a shader though their plugins differ. The engine names a shader by its defines, and of a material's plugins it adds the mark of the one added LAST only: a plugin
+// without a define of its own can hand its shader to a material that does not have it, whose buffer may then be too small (it is not drawn: 3v3, 2026-12-30). A "try-*" job of ../swap-in/hold.sh;
+// read the SHARED line: every pair, with "buffer" where the two differ in size (one can vanish) and "look" where they do not.
+const js = `const by = new Map(), all = new Set(); for (const m of scene.meshes) for (const s of m.subMeshes ?? []) { const w = s._drawWrappers || []; for (const d of w) { const e = d && d.effect, k = m.material && m.material.subMaterials ? m.material.subMaterials[s.materialIndex] : m.material; if (!e || !k || d.defines == null || typeof d.defines !== 'object') continue;
+  const pl = k.pluginManager ? k.pluginManager._plugins.map((p) => p.getClassName()) : [], un = k.pluginManager ? (k.pluginManager._uniformList || []).slice().sort().join() : ''; pl.forEach((p) => all.add(p)); const g = by.get(e) || by.set(e, new Map()).get(e), key = pl.slice().sort().join('+') || '-'; if (!g.has(key)) g.set(key, { un, at: m.name + ' / ' + k.name }); } }
+const out = []; for (const g of by.values()) if (g.size > 1) { const v = [...g.entries()]; out.push((new Set(v.map((x) => x[1].un)).size > 1 ? 'BUFFER ' : 'look ') + v.map((x) => x[0] + ' (' + x[1].at + ')').join('  =  ')); }
+said = 'SHARED ' + JSON.stringify({ shaders: by.size, plugins: [...all].sort(), pairs: out, gl: scene.getEngine()._gl.getError() });`;
+process.stdout.write(JSON.stringify([['shared', js]]));

@@ -22,7 +22,7 @@
         { "id": "sre01", "speaker": "shadow", "text": "[DRAFT] Told you. You would hear me again." },
         { "id": "sre02", "speaker": "shadow", "text": "[DRAFT] You said you were still playing. Are you? Or are you just busy?", "ifFlag": { "flag": "ch02.answer", "is": "playing" } },
         { "id": "sre03", "speaker": "shadow", "text": "[DRAFT] You said not alone. Look around. Who came with you today?", "ifFlag": { "flag": "ch02.answer", "is": "together" } },
-        { "id": "sre04", "speaker": "player", "text": "[REAL-LIFE SLOT: a time the quitting voice came back after you thought you had beaten it: when, and what it said]" }
+        { "id": "sre04", "speaker": "player", "text": "Nobody was watching anymore, and there you were again. You said nobody cared." }
       ],
       "choices": [
         { "id": "play", "text": "[DRAFT] Meet me at the old court", "flag": "side.rival.echo.reply", "value": "play" },
@@ -39,7 +39,7 @@
       "lines": [
         { "id": "sre05", "speaker": "shadow", "text": "[DRAFT] Fine. You played. I will be quiet for a while.", "ifFlag": { "flag": "side.rival.echo.reply", "is": "play" } },
         { "id": "sre06", "speaker": "shadow", "text": "[DRAFT] I only say what you are already thinking. Quiet now. For a while.", "ifFlag": { "flag": "side.rival.echo.reply", "is": "listen" } },
-        { "id": "sre07", "speaker": "player", "text": "[REAL-LIFE SLOT: what you do now when that voice comes back]" },
+        { "id": "sre07", "speaker": "player", "text": "When you talk now, I get quiet and I pray. Then I get up." },
         { "id": "sre08", "speaker": "partner", "text": "[DRAFT] It is not gone. It is just quiet. That is enough for today." }
       ] }
   ]
