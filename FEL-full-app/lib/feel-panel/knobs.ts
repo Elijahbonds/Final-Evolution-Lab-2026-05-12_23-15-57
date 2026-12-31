@@ -4083,6 +4083,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The same opponents, name for name, each in a body made by the same command as the finished man and woman. Only in 1v1, 3v3 and the three-point contest (the Dunk Contest, the Dunk Duel and Karate Endless are locked and keep today’s people), and only people whose new body is finished; everyone else is as before. 0 = nothing of it loads. Takes a new match, or ?art.rivalsOne=1 for one load.',
   },
   {
+    id: 'art.storyOne', label: 'Story people: finished bodies, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/rivalsOne.ts STORY_ONE',
+    hint: 'The partner who walks with you in the story and the person in the Sanctuary, the same people in the bodies made for the basketball opponents. Only people whose new body is finished; everyone else is as before. The shadow rival is your own player, so he follows art.heroOne. 0 = nothing of it loads. Takes a new visit, or ?art.storyOne=1 for one load.',
+  },
+  {
     id: 'art.skinEdge', label: 'Finished players only: soft warm light where skin turns out of the light (1) / a hard edge (0)', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Art · players',
     source: 'lib/babylon/core/skinEdge.ts SKIN_EDGE',
     hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne). Takes a new match.',

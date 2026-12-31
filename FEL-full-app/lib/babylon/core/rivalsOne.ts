@@ -17,6 +17,11 @@ export function readRivalsOne(): number { const u = urlLook('art.rivalsOne'); re
 /** Where they may play: basketball, because the finished bodies wear a basketball kit. Other sports dress their people from the kit system, which
  *  these bodies do not take yet. The dunk contests are left out: they are locked (playerBody.ts LOCKED_MODES, Karate Endless with them). */
 export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 'threepoint'];
+/** art.storyOne: the same bodies for the people of the story (the partner who walks with you, the person in the Sanctuary); 0 = as before. Waits for the owner's look.
+ *  The partner is dealt from the whole roster and changes from visit to visit, so whoever has no finished body yet keeps today's. */
+export const STORY_ONE = 0;
+export function readStoryOne(): number { const u = urlLook('art.storyOne'); return u !== null && Number.isFinite(u) ? u : feel('art.storyOne', STORY_ONE); }
+export const STORY_ONE_MODES: readonly string[] = ['adventure', 'sanctuary'];
 /** Pieces cut from this body's own skin when it is dressed (finishedAcc.ts): what, in which colour, and on which arm the one-sided ones go. */
 export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side }
 export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; /** a cut only opponents wear, in place of `hair` (creator/hair/fineStyles OPPONENT_STYLES) */ cut?: string; hairColour: string; beard?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
@@ -49,12 +54,13 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   zeal: { sex: 'man', skin: '#E4B38F', hair: 'Swept', hairColour: '#B62756', wears: { items: ['chain', 'wristbands'], accent: '#e63946', side: 'Right' } },
 };
 /** Only people whose files are there. The tests hold the two together. */
-export const RIVALS_BUILT: readonly string[] = ['tusk', 'wisp', 'fable', 'grit', 'echo', 'blaze', 'ace', 'bolt', 'colt', 'dash', 'halo', 'jinx', 'kite'];
+export const RIVALS_BUILT: readonly string[] = ['tusk', 'wisp', 'fable', 'grit', 'echo', 'blaze', 'ace', 'bolt', 'colt', 'dash', 'halo', 'jinx', 'kite', 'nyx', 'umber'];
 export const RIVAL_LOOKS: Readonly<Record<string, RivalLook>> = Object.fromEntries(RIVALS_BUILT.map((k) => [k, RIVAL_PLANS[k]]));
 const DIR = '/models/rivals-one/', TODAY = /^\/models\/rivals\/([a-z]+)\.glb$/, MINE = /^\/models\/rivals-one\/([a-z]+)\/\1(?:\.mobile)?\.glb$/;
 /** Pure: the finished file for one of today's opponents, or null (knob off, another sport, nobody built yet, any other body). */
-export function rivalOneUrl(url: string | null | undefined, mode: string | null | undefined, tier: string | null | undefined, on: number): string | null {
-  const key = on >= 0.5 && url && mode && RIVALS_ONE_MODES.includes(mode) && !LOCKED_MODES.includes(mode) ? TODAY.exec(url)?.[1] : undefined;
+export function rivalOneUrl(url: string | null | undefined, mode: string | null | undefined, tier: string | null | undefined, on: number, story = 0): string | null {
+  const here = !!mode && ((on >= 0.5 && RIVALS_ONE_MODES.includes(mode)) || (story >= 0.5 && STORY_ONE_MODES.includes(mode)));
+  const key = here && url && !LOCKED_MODES.includes(mode!) ? TODAY.exec(url)?.[1] : undefined;
   return key && RIVAL_LOOKS[key] ? `${DIR}${key}/${key}${tier === 'mobile' ? '.mobile' : ''}.glb` : null;
 }
 export function rivalOneKey(url: string | null | undefined): string | null { const k = url ? MINE.exec(url)?.[1] : undefined; return k && RIVAL_LOOKS[k] ? k : null; }

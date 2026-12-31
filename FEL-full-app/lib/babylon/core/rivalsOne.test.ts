@@ -9,7 +9,7 @@ import { OPPONENT_STYLES } from '../creator/hair/fineStyles';
 import { LOCKED_MODES as NO_FINISHED_BODY } from './playerBody';
 import { LOCKED_DUNK_MODES } from './cleanRiggingSwitch';
 import { LOCKED_MODES } from '../scene/lookPolicy';
-import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';
+import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, rivalIdentity, rivalOneKey, rivalOneUrl, STORY_ONE, STORY_ONE_MODES } from './rivalsOne';
 
 const built = Object.keys(RIVAL_LOOKS), DIR = 'public/models/rivals-one';
 interface Doc { nodes: { name?: string; mesh?: number; extras?: Record<string, unknown> }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { indices: number }[] }[]; skins: { joints: number[] }[]; accessors: { count: number }[]; materials: { name: string; extras?: { felDress?: { print?: Record<string, unknown> } } }[] }
@@ -30,6 +30,13 @@ describe('art.rivalsOne', () => {
       for (const m of ['dunk', 'dunkduel', 'karate', 'soccer', 'brainbrawl', '', null, undefined]) expect(rivalOneUrl(a.url, m, 'desktop', 1)).toBeNull(); }
     for (const u of ['/models/fel-hero.glb', '/models/players/hero-one/hero-one.glb', '/models/rivals/nobody.glb', '', null]) expect(rivalOneUrl(u, 'onevone', 'desktop', 1)).toBeNull();
     expect(rivalOneKey('/models/players/cast-one/cast-one.glb')).toBeNull(); expect(rivalOneKey(null)).toBeNull();
+  });
+  it('the story has a switch of its own, at 0: each switch moves its own places and no other', () => {
+    expect(STORY_ONE).toBe(0); const story = STORY_ONE_MODES, courts = RIVALS_ONE_MODES;
+    for (const m of [...story, ...courts, 'dunk', 'dunkduel', 'karate', 'coast', null]) for (const t of ['mobile', 'desktop']) {
+      const at = (on: number, s: number): boolean => rivalOneUrl('/models/rivals/tusk.glb', m, t, on, s) !== null;
+      expect(at(0, 0)).toBe(false); expect(at(0, 1), `${m}`).toBe(story.includes(m as string)); expect(at(1, 0), `${m}`).toBe(courts.includes(m as string)); }
+    expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('readRivalsOne(), readStoryOne()) : null;');
   });
   it('the library asks only for an opponent it picked from the roster, and goes back to today\'s file when the new one fails', () => {
     const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
