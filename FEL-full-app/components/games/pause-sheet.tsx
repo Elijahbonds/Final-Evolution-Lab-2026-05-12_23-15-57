@@ -19,6 +19,7 @@ import { PAUSE_SHEET_COPY, PAUSE_QUIT_HREF } from '@/lib/ui/pauseSheet';
 import { sessionStore } from '@/lib/babylon/core/sessionStore';
 import { detectDevice } from '@/lib/ui/controlsScreen';
 import { detectPadFamily } from '@/lib/input/padLabels';
+import { v2PauseGlassProps } from '@/lib/ui/visualV2Glass';
 import { ControlsPanel } from './controls-panel';
 import { HandsUpRing, pauseHowLine, pausedLine } from './paused-layer';
 import { HudButton, HudSheet } from './tv-hud';
@@ -82,7 +83,7 @@ export function PauseSheet({ onResume, actions, kit }: { onResume: () => void; a
   const quit = () => (act ?? fallbackPauseActions()).quit();
   if (kit) {
     return (
-      <HudSheet data-pause-sheet label={PAUSE_SHEET_COPY.title} title={PAUSE_SHEET_COPY.title} eyebrow={kit.title} accent={kit.accent} screen={kit.screen}
+      <HudSheet data-pause-sheet {...v2PauseGlassProps(kit.modeId)} label={PAUSE_SHEET_COPY.title} title={PAUSE_SHEET_COPY.title} eyebrow={kit.title} accent={kit.accent} screen={kit.screen}
         footer={<KitResumeLines />}
         aside={<>
           {kit.extra != null && kit.extra !== false && <div data-pause-extra className="mb-3 flex shrink-0 flex-col items-center border-b border-fel-line pb-3">{kit.extra}</div>}

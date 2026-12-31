@@ -125,6 +125,23 @@ describe('the one button', () => {
     expect(s.asks).toEqual(['board', 'none']);
     expect(travelUi.getSnapshot().way).toBe('plane');
   });
+  it('lane/switch-on-world: R1 is the hook on foot, never in the plane; the hint names each move by the one button that does it', () => {
+    const s = setup(); let hooks = 0; const says = { hook: true, wall: false, charge: false, superJump: true };
+    s.t.useKit({ hook: () => { hooks++; }, says: () => says });
+    const lock = () => s.t.input(neutralInput(), { fuse: false, descendHeld: false, lock: true });
+    lock(); s.t.frame(1);
+    expect(hooks).toBe(1);
+    expect(travelUi.getSnapshot().kit).toEqual(says);
+    s.me.state = 'flight'; s.me.grounded = false; s.t.frame(1);
+    expect(travelUi.getSnapshot().kit).toBeNull();
+    const p = { flown: true, refused: null, near: () => true, getIn: () => {}, getOut: () => {} };
+    s.t.usePlane(p); lock(); expect(hooks).toBe(1);
+    const on = (kit: Partial<typeof says>, over: Partial<TravelState> = {}): string => travelHint({ on: true, way: 'foot', air: false, board: true, ready: false, plane: null, wing: null, kit: { ...says, hook: false, ...kit }, ...over }, 'touch');
+    expect(on({ wall: true }, { air: true })).toMatch(/JUMP off the wall/);
+    expect(on({ charge: true })).toMatch(/JUMP now for a high jump/);
+    expect(on({})).toMatch(/JUMP twice to fly/);
+    expect(on({}, { air: true })).toMatch(/JUMP again to fly/);
+  });
   it('the strip is where the runway is painted, and it is clear and long enough on the real city', () => {
     const paint = cityPieces(DOORS_OFF).flatMap((p) => p.ground).filter((g) => g.color === '#3E4044');
     const S = SKYFIELD_STRIP, world = wrapCityWorld(buildHubWorld());

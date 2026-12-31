@@ -18,8 +18,9 @@ const on = () => { resetFeelForTests(); setFeelUser(true); setFeelSession(null);
 afterEach(() => { resetFeelForTests(); setZoneGrow(true); });
 
 describe('coast.ground: the switch', () => {
-  it('ships OFF, and off hands out nothing', () => {
-    expect(COAST_GROUND).toBe(0);
+  it('ships ON (the owner\'s pick, 2026-12-30), and off hands out nothing', () => {
+    expect(COAST_GROUND).toBe(1); expect(coastGroundOn()).toBe(true);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('coast.ground', 0);
     expect(coastGroundOn()).toBe(false);
     expect(groundAnchors()).toEqual([]);
     expect(groundAnchors('story')).toEqual([]);

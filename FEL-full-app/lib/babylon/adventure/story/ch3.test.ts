@@ -88,7 +88,7 @@ describe('pass 24: story.ch3 as it ships', () => {
   });
 
   it('a session with the switches on lays Chapter 3\'s one encounter over World 2 and nothing else', () => {
-    const s = withKnobs({ 'story.ch2': 1, 'story.ch3': 1 }, () => new StorySession({ save: clone(ch2Done), seed: 3 }));
+    const s = withKnobs({ 'story.ch2': 1, 'story.ch3': 1 }, () => new StorySession({ save: clone(ch2Done), seed: 3, sideStories: false }));
     const plain = map2();
     for (const [id, w] of s.map.worlds) {
       const was = plain.worlds.get(id)!.encounters.map((e) => e.id);

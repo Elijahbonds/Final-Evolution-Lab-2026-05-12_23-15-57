@@ -2622,37 +2622,37 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The Ride button beside your partner (D-pad down / 2). A ridden mount swims: ride straight across the sea between the islands. You get off only where you can stand.',
   },
   {
-    id: 'coast.wayfinding', label: 'Coast zone: the mini-map and your quest goal (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.wayfinding', label: 'Coast zone: the mini-map and your quest goal (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneWayfinding.ts COAST_WAYFINDING',
     hint: 'A map of the land, the shallows, the dock, the bridge and the spots, north up, top centre. Your quest goal is the gold ring, with a line to it from you.',
   },
   {
-    id: 'coast.richGround', label: 'Coast zone: richer ground colour, paths and more dressing (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.richGround', label: 'Coast zone: richer ground colour, paths and more dressing (1) / as shipped (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneDressing.ts COAST_RICH_GROUND',
     hint: 'On: the sand and grass vary, a tide line, worn paths between the places, pale wading lines with marker rocks, reef patches, undergrowth and a back grove. Reload to apply.',
   },
   {
-    id: 'coast.assetDetail', label: 'Coast zone: detailed houses, boat, deck lanterns and sports markers (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.assetDetail', label: 'Coast zone: detailed houses, boat, deck lanterns and sports markers (1) / as shipped (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneAssets.ts COAST_ASSET_DETAIL',
     hint: 'On: windows, flower boxes, steps, awnings and chimneys on the houses; windows, rails, a mast and fenders on the boat; a lantern on every third post; a board rack, net strings, tee markers, start lights. Reload to apply.',
   },
   {
-    id: 'coast.postsInDeck', label: 'Coast zone: the dock and bridge posts drawn inside the decks one mesh (1) / as their own draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.postsInDeck', label: 'Coast zone: the dock and bridge posts drawn inside the decks one mesh (1) / as their own draw (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneView.ts COAST_POSTS_IN_DECK',
     hint: 'Quality wave 11. Frees one draw on the Coast (the place counts 87 of 87, with no room for the activity marker). The same posts in the same places, tinted dark instead of a flat brown. Reload to apply. Unseen.',
   },
   {
-    id: 'coast.creatureAware', label: 'Coast zone: the creatures notice you (1) / wander past you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.creatureAware', label: 'Coast zone: the creatures notice you (1) / wander past you (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneCreatures.ts COAST_CREATURE_AWARE',
     hint: 'On: the Shellhopper comes over to you, the Ember Gull and the Palm Glider watch you walk up but bolt if you run at them, the Reef Stone turns to keep you in view. Reload to apply.',
   },
   {
-    id: 'coast.gulls', label: 'Coast zone: gulls wheeling overhead', def: 0, min: 0, max: 16, step: 1, unit: 'gulls', group: 'Coast · zone',
+    id: 'coast.gulls', label: 'Coast zone: gulls wheeling overhead', def: 8, min: 0, max: 16, step: 1, unit: 'gulls', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneAmbient.ts COAST_GULLS',
     hint: 'How many gulls circle over the Landing, the islands and the surf. One draw and two triangles a gull. 0 is the shipped empty sky. Reload to apply.',
   },
   {
-    id: 'coast.seaGlass', label: 'Coast zone: twenty pieces of sea glass to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.seaGlass', label: 'Coast zone: twenty pieces of sea glass to find (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneFinds.ts COAST_SEA_GLASS',
     hint: 'On: a small teal gem floats at twenty places across the beach, the town, the back land, the three islands and both wading lines. Walk over one to keep it. The count is saved with the creature log. Reload to apply.',
   },
@@ -2663,12 +2663,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the Coast lends you four spells and a slam. Ice freezes a path over the sea, earth raises a wall (standing), a ramp (running) or a pillar (in the air), fire scorches and melts ice, light grows flowers, and a slam leaves a crater. It all mends by itself: stone 20 s, ice 30 s, craters 3 minutes. Houses, people, animals and the games grounds are never touched. Read when the place loads.',
   },
   {
-    id: 'world.changeStory', label: 'Story worlds: your spells change the open ground between chapters (1) / they do not (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    id: 'world.changeStory', label: 'Story worlds: your spells change the open ground between chapters (1) / they do not (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
     source: 'lib/adventure/change/story/storyChangeOn.ts WORLD_CHANGE_STORY',
     hint: 'Needs fx.magicOne. On, with no chapter running, on World 1\'s field and last arena: your earth spell with no foe locked raises a wall, a ramp when you run or a pillar when you jump, for 20 seconds; the others leave their mark. Restless foes walk round stone, and break it if you shut yourself in. No craters there. Read when the place loads.',
   },
   {
-    id: 'world.changeReact', label: 'Changes act on each other, the dark hides you, and light wakes the old lamps on Palm Key (1) / they do not (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'world.changeReact', label: 'Changes act on each other, the dark hides you, and light wakes the old lamps on Palm Key (1) / they do not (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/change/reactOn.ts WORLD_CHANGE_REACT',
     hint: 'Works with world.change, world.changeStory or world.changeSoft. On: water puts out scorch and a burning bush, fire dries a puddle, wind sweeps marks away, lightning runs through puddles that touch. In the story a foe loses you while you stand in a dark patch 5 m off or more. On the Coast five old lamps stand on Palm Key: light wakes them, and a lit one gives back energy. Read when the place loads.',
   },
@@ -2693,7 +2693,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the beach net quest needs a match played to its end screen, then Back to the coast. Off: opening the coast with a spot in the address counts, as before. Reload to apply.',
   },
   {
-    id: 'coast.richSound', label: 'Coast zone: a sound for each event, and birdsong under the palms (1) / the sea and steps only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.richSound', label: 'Coast zone: a sound for each event, and birdsong under the palms (1) / the sea and steps only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneSound.ts COAST_RICH_SOUND',
     hint: 'On: a cue when you find or meet a creature, finish a quest, step into a spot, get on or off your partner, or pick up sea glass; birds sing near the palms. Needs the ocean bed on. Reload to apply.',
   },
@@ -3370,7 +3370,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'ui.placeholderSweep', label: 'City names drawn with no working-note tag at either end (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.placeholderSweep', label: 'City names drawn with no working-note tag at either end (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/placeholderTags.ts PLACEHOLDER_SWEEP',
     hint: 'The city map, the street signs and the "leave this room" card drop a tag at the end of a name too, not only at the start.',
   },
@@ -3690,7 +3690,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'touch.hideWalkHubDpad', label: 'Phone, walk-only places (Venice, the Coast, the city, the Sanctuary): no d-pad (1) / the d-pad, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    id: 'touch.hideWalkHubDpad', label: 'Phone, walk-only places (Venice, the Coast, the city, the Sanctuary): no d-pad (1) / the d-pad, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_HIDE_WALK_HUB_DPAD',
     hint: 'These places read nothing from the d-pad. Its space is kept, so the move stick does not shift. Adventure keeps its d-pad.',
   },
@@ -3732,7 +3732,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
-    id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/minimapPaths.ts VENICE_MINIMAP_PATHS',
     hint: 'Drawn under the courts on the small map, from the world\'s own measurements. Nothing is added to the 3D scene.',
   },
@@ -4591,7 +4591,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Made in code from noise and the game\'s own nature sounds (no recordings), mixed by where you stand and hushed by the rain. They play under each world\'s own bed through the sound effects level, only while that bed plays and the sound is not muted, and the living ones (birds, gulls, the crowd) thin with a drained world\'s life. 0 = as before.',
   },
   {
-    id: 'env.storyStorm', label: 'The storm gathering at the Stormside Courts gate after Chapter 1 (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    id: 'env.storyStorm', label: 'The storm gathering at the Stormside Courts gate after Chapter 1 (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
     source: 'lib/envWeather/plan.ts ENV_STORY_STORM',
     hint: 'Chapter 1 ends with the guide saying a storm is gathering at the next gate. Once Chapter 1 is done (read from the save, never written), the sky darkens, it rains and far thunder rolls as you near the Stormside Courts gate in the hub, and clears as you walk away. No quest, gate or line changes. 0 = as before.',
   },
@@ -4748,12 +4748,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/city-c9 (phase 9 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life II: time, routines, weather, vehicles"). Group "City · life II".
   // Every switch 0 = today's city exactly; city.vehicles and city.lifeSpots ship 1 (measured inside the city phone row both ways up). ──
   {
-    id: 'city.lifeTime', label: 'Lanternside: the city clock lights the day (morning, midday, evening, night) and the regulars keep daily routines', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'city.lifeTime', label: 'Lanternside: the city clock lights the day (morning, midday, evening, night) and the regulars keep daily routines', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_LIFE_TIME',
     hint: 'Your own clock drives the light and the sky through the weather tint (the sun never moves, the bake stays valid): morning, today at midday, golden hour, dusk, night. ?daypart= or ?hour= previews one. The regulars stand at more places by the day part (drill court mornings, the hall at lunch, the bandshell at night) with the same phone caps. Nothing is timed against you.',
   },
   {
-    id: 'city.weather', label: 'Lanternside: the city weather (0 clear, 1 overcast, 2 rain, 3 storm, 4 changing)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'City · life II',
+    id: 'city.weather', label: 'Lanternside: the city weather (0 clear, 1 overcast, 2 rain, 3 storm, 4 changing)', def: 4, min: 0, max: 4, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_WEATHER',
     hint: 'The weather mount reused for the whole city (the sky, the light, the wet ground; the rain sheet follows the rain effects switch, desktop and TV). ?weather= previews one for a load. The drained Block Court rains on its own while Stormside is built.',
   },
@@ -4779,7 +4779,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
   {
-    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_FINDS',
     hint: 'Needs the one motion switch. Five lines of five gold rings to fly through, a lantern on a roof in every district, and a teal ring over the landing of every kicker (a jump, not a flight, takes it). Each counts once, on this device only; nothing is paid and no save is touched. The counts and the places with something left are on the city map. 0 = none. Applies on the next load.',
   },
@@ -4895,7 +4895,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'At 1 the strikes, the guard and the spells you know play there with their look and their sound. A punching bag and two torso trainers stand near where you arrive and take real hits, with a bench, a frame and two onlookers beside them. Nobody there is a fighter, so no person is hit or frightened, and nothing is earned. On touch the strikes get buttons. At a walk-up card the buttons belong to the card. Read when the place loads.',
   },
   {
-    id: 'world.changeSoft', label: 'Venice and Lanternside: your spells leave soft marks that mend (1 = computers, 2 = phones too) / nothing (0)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'City · moves',
+    id: 'world.changeSoft', label: 'Venice and Lanternside: your spells leave soft marks that mend (1 = computers, 2 = phones too) / nothing (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'City · moves',
     source: 'lib/adventure/change/soft/softChangeOn.ts WORLD_CHANGE_SOFT',
     hint: 'Needs world.showMoves and fx.magicOne. On, a spell with no target meets the street ahead and leaves flowers, frost, a puddle or chalk for seconds, only on open level street: never on a building, a bench or a room\'s floor. Nothing is dug, raised, burnt or broken. 2 waits for a phone row with room: a mark keeps one of the effects\' two draws awake. Read when the place loads.',
   },
@@ -6087,18 +6087,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 24. A draft outline of ten beats, not an approved chapter: every spoken line is an open slot that shows as a pause, and it plays in the hub and Stormside as stand-ins because the home continent is not built. For review only. Ships off. Nobody has played it.',
   },
   {
-    id: 'advStory.sideStories', label: 'Story: side stories are offered in free roam (1) / no side stories (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
+    id: 'advStory.sideStories', label: 'Story: side stories are offered in free roam (1) / no side stories (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
     source: 'lib/babylon/adventure/story/sideStories.ts ADV_STORY_SIDE_STORIES',
     hint: 'Pass 24. Short optional arcs for a mentor or a rival, picked up by standing on the south landing of the hub in free roam. The two that exist are drafts with open slots for the owner. The rival one also needs story.ch2 on and Chapter 2 finished. Ships off. Nobody has played it.',
   },
   // quality pass 25 rows (keep this line)
   {
-    id: 'coast.ground', label: 'Coast: the named places, walk lines and anchors are handed to stories, events and roaming that ask (1) / nobody gets any, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
+    id: 'coast.ground', label: 'Coast: the named places, walk lines and anchors are handed to stories, events and roaming that ask (1) / nobody gets any, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
     source: 'lib/adventure/coast/coastGround.ts COAST_GROUND',
     hint: 'Data only: draws nothing and moves nothing. Nothing asks for the anchors yet, so on its own this changes no screen. See docs/COAST-AND-ISLANDS.md.',
   },
   {
-    id: 'coast.events', label: 'Coast: three small things to do turn up (tidy the beach, light the sandbar, show the lookout) (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
+    id: 'coast.events', label: 'Coast: three small things to do turn up (tidy the beach, light the sandbar, show the lookout) (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
     source: 'lib/adventure/coast/coastEvents.ts COAST_EVENTS',
     hint: 'One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only. Unseen and unplayed.',
   },
@@ -6146,12 +6146,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 18 rows (keep this line)
   // quality pass 18 (audit Phase 13, last third: roaming encounters and co-op challenges). Both switches 0: nobody has played this build; 0 is every world as before.
   {
-    id: 'advRoam.encounters', label: 'Adventure roaming: small groups of restless foes may turn up out of sight in a world, to restore or to walk away from (1) / worlds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    id: 'advRoam.encounters', label: 'Adventure roaming: small groups of restless foes may turn up out of sight in a world, to restore or to walk away from (1) / worlds as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
     source: 'lib/babylon/adventure/roam/switches.ts ROAM_ENCOUNTERS',
     hint: 'Pass 18. One group at a time, a warning before it comes, a leash so it lets you go, a day limit. The story sets it aside while a chapter runs. Needs a reload. Ships off. Nobody has played it.',
   },
   {
-    id: 'advRoam.challenges', label: 'Adventure roaming: challenge circles stand in a world, four kinds, played with your partner (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    id: 'advRoam.challenges', label: 'Adventure roaming: challenge circles stand in a world, four kinds, played with your partner (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
     source: 'lib/babylon/adventure/roam/switches.ts ROAM_CHALLENGES',
     hint: 'Pass 18. Hold the ring, restore three groups, guide the cart, break the aura. The partner the game drives is the second player. Two people together is not built. Needs a reload. Ships off. Unplayed.',
   },
@@ -6207,7 +6207,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 28 rows (keep this line)
   // quality pass 28 (audit Phase 16: world audio). Every switch 0: nobody has heard this build; 0 is the city sounding as before, with no new audio node.
   {
-    id: 'audio.districtAmbienceOn', label: 'City: each district has its own ambience, crossfaded at the borders (1) / the hub bed alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    id: 'audio.districtAmbienceOn', label: 'City: each district has its own ambience, crossfaded at the borders (1) / the hub bed alone, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
     source: 'lib/audio/world/worldSwitches.ts DISTRICT_AMBIENCE_ON',
     hint: 'Seven synthesised beds: open air, a far crowd, a market murmur, harbour water, night insects, a city hum, trees. Quieter in a room. A phone plays three at once. Unheard.',
   },
@@ -6217,7 +6217,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Only with the district ambience on. At 1 the beds together are capped at the level of the ocean bed the hub already plays. A guess.',
   },
   {
-    id: 'audio.weatherSoundOn', label: 'City: rain by the ground and muffled in a room, gusts and soft far thunder (1) / the weather sounds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    id: 'audio.weatherSoundOn', label: 'City: rain by the ground and muffled in a room, gusts and soft far thunder (1) / the weather sounds as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
     source: 'lib/audio/world/worldSwitches.ts WEATHER_SOUND_ON',
     hint: 'Reads the weather and never changes it. Heard only when city.weather or the Block Court makes rain. The older rain and thunder stand down while it is on. Thunder swells in over 1.2 s. Unheard.',
   },
@@ -6227,7 +6227,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Only with the weather sound on. At 1 the rain is at the level the older weather beds were measured at. A guess for the gusts and the thunder.',
   },
   {
-    id: 'audio.cityRadioOn', label: 'City: the soundtrack is heard at the radios and fades with distance (1) / one level everywhere, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    id: 'audio.cityRadioOn', label: 'City: the soundtrack is heard at the radios and fades with distance (1) / one level everywhere, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
     source: 'lib/audio/world/worldSwitches.ts CITY_RADIO_ON',
     hint: 'Sets at courts, small places and some rooms. Plays only what the soundtrack already plays, by its own rules. Away from every set the music fades to nothing. Dips under a greeting line or an event prompt. Unheard.',
   },
@@ -6239,18 +6239,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 11 rows (keep this line)
   // quality pass 11 (audit Phase 11: the other districts dressed; interiors). Both 0: nobody has seen this build; 0 is the city and its rooms as before.
   {
-    id: 'city.dressAll', label: 'City: every district that has a dressing spec is dressed by the kit, all twelve (1) / only what the pass 7 and pass 10 switches dress (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    id: 'city.dressAll', label: 'City: every district that has a dressing spec is dressed by the kit, all twelve (1) / only what the pass 7 and pass 10 switches dress (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ALL',
     hint: 'Ten more districts in data, each with its own palette. Three draws at most, the full ring only, held under the kit triangle cap by leaving the farthest pieces out. Vertex colour scenery, not final art. Needs a reload. Unseen.',
   },
   {
-    id: 'city.dressRooms', label: 'City: a room you go into gets its dressing, such as banners, a wall band, lamps, plants, a bench (1) / the room as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    id: 'city.dressRooms', label: 'City: a room you go into gets its dressing, such as banners, a wall band, lamps, plants, a bench (1) / the room as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ROOMS',
     hint: 'All 23 rooms, ten themes. At most two more meshes a room, no texture, nothing solid: a dressing bench can be walked through. Read when you go in. Unseen.',
   },
   // quality pass 15 rows (keep this line)
   {
-    id: 'city.peopleReputation', label: 'Living world: city people are warmer where a place knows you, read from Reputation (1) / everyone reads you as new (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    id: 'city.peopleReputation', label: 'Living world: city people are warmer where a place knows you, read from Reputation (1) / everyone reads you as new (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
     source: 'lib/adventure/city/cityRepLink.ts CITY_PEOPLE_REPUTATION',
     hint: 'Audit Phase 12. Needs rep.reputation and city.peopleReact. It hands the place step to the people, nothing else: no stat, score or payout reads it. Unseen.',
   },
@@ -6260,21 +6260,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs rep.reputation. A fixed calendar; hype rises with the days left, your standing at the venue and a hot rival there, and never falls for resting. It changes words only. Unseen.',
   },
   {
-    id: 'city.worldEvents', label: 'Living world: World Events turn up in the city, short heroic and mentor moments where someone needs a hand (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    id: 'city.worldEvents', label: 'Living world: World Events turn up in the city, short heroic and mentor moments where someone needs a hand (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
     source: 'lib/adventure/city/cityEvents.ts CITY_WORLD_EVENTS',
     hint: 'Four events, one on offer at a time, three a day at most. Walking past ends one quietly. A finished one adds Reputation only (rep.reputation), kept on this device. Unseen.',
   },
   // quality pass 16 rows (keep this line)
   // quality pass 16 (audit Phase 13, first third: elemental skill trees). The switch is 0: nobody has seen or played this build; 0 is the story as before.
   {
-    id: 'advSkills.trees', label: 'Story skills: a skill tree for each of the 8 elements, opened from the story pause screen, and owned skills change your casts a little (1) / no skill trees, every cast as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · skill trees (pass 16)',
+    id: 'advSkills.trees', label: 'Story skills: a skill tree for each of the 8 elements, opened from the story pause screen, and owned skills change your casts a little (1) / no skill trees, every cast as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · skill trees (pass 16)',
     source: 'lib/babylon/adventure/skills/switches.ts ADV_SKILL_TREES',
     hint: 'Audit Phase 13. Ships off. Points are counted from the story level, chapters, restored bosses and the partner bond; giving them all back is free. A whole tree stays inside stated bands (no cooldown under 75%, no cast over 115% strength). Story only: the yard and the Battle Royale never read it. Every number is a guess until played.',
   },
   // quality pass 17 rows (keep this line)
   // quality pass 17 (audit Phase 13: posture and shield breaks, ring-outs, light-burst KOs as win conditions). Every switch 0: nobody has felt this build; 0 is the fight as before.
   {
-    id: 'advWin.posture', label: 'Adventure fights: every fighter has a posture meter that breaks and opens them (1) / no posture (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.posture', label: 'Adventure fights: every fighter has a posture meter that breaks and opens them (1) / no posture (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE',
     hint: 'Pass 17. Guarded hits fill the guard, a parry fills the attacker, clean hits fill a little. Ships off. Nobody has felt it.',
   },
@@ -6294,12 +6294,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 17. A guess. The same fighter cannot be opened again for 4 s after the window.',
   },
   {
-    id: 'advWin.shield', label: 'Adventure fights: a foe with an aura must have it broken before its health moves (1) / no auras (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.shield', label: 'Adventure fights: a foe with an aura must have it broken before its health moves (1) / no auras (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_SHIELD',
     hint: 'Pass 17. Yard brute 40, caster 20, placeholder boss 120 and back with each phase. Story foes have none. Ships off.',
   },
   {
-    id: 'advWin.knockback', label: 'Adventure fights: knockback reads posture and a guarded hit pushes the guard back (1) / the push as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.knockback', label: 'Adventure fights: knockback reads posture and a guarded hit pushes the guard back (1) / the push as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_KNOCKBACK',
     hint: 'Pass 17. An open fighter is pushed 1.6 times as far; a guard takes 0.35 of the push. Ships off.',
   },
@@ -6319,34 +6319,39 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 17. A guess. A second push inside it sends them out; 0 means the edge is the end.',
   },
   {
-    id: 'advWin.postureFinish', label: 'Adventure fights: a finisher on an open foe ends the fight, a boss drops one phase (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.postureFinish', label: 'Adventure fights: a finisher on an open foe ends the fight, a boss drops one phase (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE_FINISH',
     hint: 'Pass 17. Yard foes only, and only once the aura is gone. Never a player. Ships off.',
   },
   {
-    id: 'advWin.result', label: 'Adventure fights: every end writes one result and goes in the light burst (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.result', label: 'Adventure fights: every end writes one result and goes in the light burst (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_RESULT',
     hint: 'Pass 17. Restored, out of the ring, or cleared. Uses the light burst of the combat feel pass. Ships off.',
   },
   {
-    id: 'advWin.airFollow', label: 'Adventure fights: a launcher lifts an open foe for two air hits (1) / launches as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.airFollow', label: 'Adventure fights: a launcher lifts an open foe for two air hits (1) / launches as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_AIR_FOLLOW',
     hint: 'Pass 17. No new clip. The foe comes down on its feet. Ships off.',
   },
   {
-    id: 'advWin.hud', label: 'Adventure fights: posture bar, aura pips, ring edge warning and result line on the HUD (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.hud', label: 'Adventure fights: posture bar, aura pips, ring edge warning and result line on the HUD (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_HUD',
     hint: 'Pass 17. Each part shows only while its own switch is on too. Not seen on a phone yet.',
+  },
+  {
+    id: 'advWin.bossesOnly', label: 'Adventure fights: posture and auras in boss fights only (1) / every foe the data names (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_BOSSES_ONLY',
+    hint: 'Crowds measured 7 to 23 % harder with posture and auras, so they stay as they were. Read only with those switches on. An assumption, for the owner to feel.',
   },
   // quality pass 10 rows (keep this line)
   // quality pass 10 (audit Phase 11: a repeatable dressing kit; one district to final art). Both 0: nobody has seen this build; 0 is the city as before.
   {
-    id: 'city.dressKit', label: 'City: a dressed district is drawn by the dressing kit, Floodlight Hill included when its own switch is on (1) / by the pass 7 builder (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    id: 'city.dressKit', label: 'City: a dressed district is drawn by the dressing kit, Floodlight Hill included when its own switch is on (1) / by the pass 7 builder (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_KIT',
     hint: 'One set of three near meshes for every dressed district, no texture. Floodlight Hill comes out vertex for vertex the same. Needs a reload. Unseen.',
   },
   {
-    id: 'city.dressCrossroads', label: 'City: Crossroads Court is dressed, with lanterns, a compass in the paving, stalls and awnings (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    id: 'city.dressCrossroads', label: 'City: Crossroads Court is dressed, with lanterns, a compass in the paving, stalls and awnings (1) / the city as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_CROSSROADS',
     hint: 'The district a first visit lands in. Vertex colour scenery, three draws at most, near pieces only. A bench can be walked through. No phone record exists at this stop. Needs a reload. Unseen.',
   },
@@ -6354,22 +6359,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 12 (audit Phase 11, the traversal kit: climbing, vaults, the super-jump, the hover board). Every switch 0: nobody has played
   // this build; 0 is the open world as before. Every number is a guess until played.
   {
-    id: 'traverse.climb', label: 'Climb: a ledge in reach is caught and climbed in the hub and the city (1) / no climbing, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.climb', label: 'Climb: a ledge in reach is caught and climbed in the hub and the city (1) / no climbing, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB',
     hint: 'Jump at a face within a standing reach, or fly into a ledge within the hands reach. Only onto a top with room to stand. Any traversal switch also makes faces solid in the air. Next game load. Unseen.',
   },
   {
-    id: 'traverse.vault', label: 'Vault: a jump press at a run goes over a low thin obstacle (1) / the plain jump, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.vault', label: 'Vault: a jump press at a run goes over a low thin obstacle (1) / the plain jump, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_VAULT',
     hint: 'Obstacles up to 1.4 m tall and the depth below, with level ground beyond. The Free Run pace gate, 2.6 m/s. Next game load. Unseen.',
   },
   {
-    id: 'traverse.superJump', label: 'Super-jump: stand still, hold dash to charge, jump to let it go (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.superJump', label: 'Super-jump: stand still, hold dash to charge, jump to let it go (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_JUMP',
     hint: 'A strong jump off two feet, no spin and no flip. The charge is kept a beat after dash is let go, so one thumb can do both. From the ground only. Next game load. Unseen.',
   },
   {
-    id: 'traverse.hoverBoard', label: 'Hover board: the city board floats, boosts on dash and glides off a ledge (1) / the board as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    id: 'traverse.hoverBoard', label: 'Hover board: the city board floats, boosts on dash and glides off a ledge (1) / the board as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_BOARD',
     hint: 'Needs the city bike and board switch. The float is drawing only. The board still steps off where the ground is not flat, so a glide ends the ride. Next game load. Unseen.',
   },
@@ -6421,7 +6426,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality wave 10 (ledger pass 12, the part it left: "no wall-run"). Its own group, so pass 12's pinned group is as it was. The switch 0: nobody
   // has played it; 0 is the open world as before. Every number is a guess until played.
   {
-    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
+    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
     source: 'lib/adventure/traverse/traverseWallRun.ts TRAVERSE_WALL_RUN',
     hint: 'In the air at a run, beside a wall, with the stick held: the body runs along it, sinking, for under a second. Jump leaves the wall. One wall an airtime. Also makes faces solid in the air. Next game load. Unseen.',
   },
@@ -6437,7 +6442,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // quality wave 14 (audit Phase 11's grapple). Its own group. The switch 0: nobody has played it; 0 is the open world as before. Every number is a guess.
   {
-    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
+    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
     source: 'lib/adventure/traverse/traverseGrapple.ts TRAVERSE_GRAPPLE',
     hint: 'Aim with the stick. The first face ahead in range, tall enough and not too tall, with room to stand on top: the body is pulled to the lip and stands. No line is drawn yet. Also makes faces solid in the air. Next game load. Unseen.',
   },
@@ -6459,17 +6464,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 13 rows (keep this line)
   // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
   {
-    id: 'city.peopleReact', label: 'City people: they glance, turn to you, step aside and cheer when you come near (1) / they carry on, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    id: 'city.peopleReact', label: 'City people: they glance, turn to you, step aside and cheer when you come near (1) / they carry on, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
     source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT',
     hint: 'Needs city.lifeNpcs. Kind only: nobody is afraid, cross or after you. The people are the baked crowd, so a wave is a full turn held (the bake has no wave clip) and a cheer is its clap. Nobody is solid. Needs a reload. Unseen.',
   },
   {
-    id: 'city.peopleRemember', label: 'City people: the named ones remember you on this device, after a reload too (1) / everyone is a stranger (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    id: 'city.peopleRemember', label: 'City people: the named ones remember you on this device, after a reload too (1) / everyone is a stranger (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
     source: 'lib/adventure/city/cityMemory.ts CITY_PEOPLE_REMEMBER',
     hint: 'Needs city.peopleReact. Days met, the last day and the last thing they saw, in this browser only: no server, no account, nothing about who you are. 1, 3 and 7 days met make a familiar face, someone who knows you, a friend. Needs a reload.',
   },
   {
-    id: 'city.peopleGreetLines', label: 'City people: a greeting is a short line over the person too (1) / the turn alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    id: 'city.peopleGreetLines', label: 'City people: a greeting is a short line over the person too (1) / the turn alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
     source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_GREET_LINES',
     hint: 'Needs city.peopleReact. One line at a time, drawn by the page over the canvas. With city.peopleRemember on, a familiar face says back again and names the last thing they saw. Needs a reload. Unseen.',
   },
@@ -6659,7 +6664,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Works with the switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
   },
   {
-    id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
+    id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
     source: 'lib/adventure/city/cityDress.ts CITY_DISTRICT_DRESSED',
     hint: 'Item 68. Three draws at most, near pieces only, no texture. Scenery: a bench can be walked through. Unseen.',
   },
@@ -6756,7 +6761,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Visual upgrade, first pass. Ships off (0). Slower phones get smaller detail pictures and fewer glow effects.',
   },
   {
-    id: 'coast.v2BoardwalkLook', label: 'Visual upgrade: Coast and Venice ground gets asphalt grain and depth (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    id: 'coast.v2BoardwalkLook', label: 'Visual upgrade: Coast and Venice ground gets asphalt grain and depth (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts COAST_V2_BOARDWALK_LOOK',
     hint: 'Visual upgrade, first pass. Ships off (0). Painted court lines stay. In the Venice hub only the small grain picture is added, and the hub keeps its current palms, so the hub stays well under its phone memory limit. Never in the Venice dunk.',
   },
@@ -6768,7 +6773,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
-    hint: 'Visual upgrade, first pass. Ships off (0). Readable text, easy-to-tap buttons, short animations, no purple.',
+    hint: 'Visual upgrade, first pass. The menus and the pause card (not in the dunk contest, the dunk duel, the endless karate run or the physics arena). Readable text, easy-to-tap buttons, short animations, no purple.',
   },
   {
     id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',

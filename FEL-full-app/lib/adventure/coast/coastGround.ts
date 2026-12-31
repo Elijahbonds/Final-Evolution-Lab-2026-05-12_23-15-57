@@ -29,7 +29,7 @@ import { ZONE_CREATURES } from './zoneCreatures';
 import { reachableFrom } from './zoneWayfinding';
 
 /** coast.ground: 1 = the Coast's anchors are handed to whoever asks (stories, events, roaming); 0 = nobody gets any. */
-export const COAST_GROUND = 0;
+export const COAST_GROUND = 1;
 export const coastGroundOn = (): boolean => feel('coast.ground', COAST_GROUND) >= 0.5;
 
 // ── the day part (the device's clock; the Coast has no clock of its own) ───────────────────────────────────────────────────

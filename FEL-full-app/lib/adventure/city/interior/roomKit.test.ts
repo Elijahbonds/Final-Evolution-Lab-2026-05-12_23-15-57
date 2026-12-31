@@ -1,7 +1,8 @@
 // lane/city-c4a (2026-12-16): the shared interior kit (docs/WORLD-LOCATIONS-SPEC.md §5.3). A room is data; what is drawn and what is
 // solid come from the same spec; every room can be walked from its door to its desk and back to its way out; the world a room takes
 // over gives the city back when it closes; the controller's in, out and fast-travel-out.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { pieceY } from '@/lib/babylon/adventure/world/pieces';
 import {
   DOOR_W, KIT_KINDS, ROOM_H, ROOM_MAX_TRIS, ROOM_RING_R, entryAt, exitAt, kitSolid, roomBoxes, roomDeskId, roomExitId, roomSolids, roomSpotOf,
@@ -169,6 +170,8 @@ describe('the world a room takes over', () => {
 
 describe('the controller: in, out, and a fast travel from inside', () => {
   it('a room is ONE mesh with no texture; going in hides the city and Venice, puts you inside facing the desk; out puts you at the door', () => {
+    // city.dressRooms ships 1 since 2026-12-30 and hangs the room's dressing (roomDress.test.ts holds it); this case is the bare room
+    setFeelUser(true); setFeelSession(null); setFeelOverride('city.dressRooms', 0); onTestFinished(() => resetFeelForTests());
     const scene = new Scene(new NullEngine());
     const city = new TransformNode('city', scene), venice = new TransformNode('venice', scene);
     const w = withRoomWorld({ pieces: [], area: { minX: 0, maxX: 1, minZ: 0, maxZ: 1 }, spawn: { pos: { x: 0, y: 0, z: 0 }, yaw: 0 }, source: { groundY: () => 0, clear: () => true, rails: { rails: [] } as never, walls: [] } });

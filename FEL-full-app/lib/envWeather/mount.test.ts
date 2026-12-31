@@ -47,7 +47,8 @@ const snap = (r: R) => JSON.stringify({
 beforeEach(() => { knobs.clear(); });
 
 describe('mountEnvWeather', () => {
-  it('every Env · weather knob at its shipped value: nothing mounted, nothing touched (today, exactly)', () => {
+  it('every Env · weather knob at its shipped value but the gathering storm (on since 2026-12-30): nothing mounted, nothing touched (today, exactly)', () => {
+    knobs.set('env.storyStorm', 0);
     for (const mode of ['venice_hub', 'adventure', 'sanctuary']) {
       const r = rig(mode), before = snap(r);
       const world = mode === 'venice_hub' ? 'venice' : mode === 'adventure' ? 'stonerise' : 'sanctuary';

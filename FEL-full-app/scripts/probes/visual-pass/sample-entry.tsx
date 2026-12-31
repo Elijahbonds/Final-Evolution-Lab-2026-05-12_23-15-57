@@ -40,6 +40,10 @@ const SCENES: Record<string, Scene> = {
     const { SplashCard } = await import('@/components/games/boot-splash');
     return { default: () => h('div', { style: { position: 'fixed', inset: 0, background: '#26566f' } }, h(SplashCard, { modeId: 'onevone', title: 'ONES', goal: 'First to 11.', phase: 'paused', onStart: () => {}, onRetry: () => {} })) };
   } },
+  'pause-tap': { path: '/play/golf', bare: true, load: async () => {
+    const { SplashCard } = await import('@/components/games/boot-splash');
+    return { default: () => h('div', { style: { position: 'fixed', inset: 0, background: '#26566f' } }, h(SplashCard, { modeId: 'golf', title: 'GOLF', goal: 'Lowest score wins.', phase: 'paused', onStart: () => {}, onRetry: () => {} })) };
+  } },
   // the cards that stand under a 1v1 result, in the shell's order
   results: { path: '/play/onevone', load: async () => {
     const [{ FocusGradeCard }, { ChallengesCard }, { ReputationRunFeed }] = await Promise.all([import('@/components/progress/focus-grade-card'), import('@/components/progress/challenges-card'), import('@/components/reputation/when-on')]);

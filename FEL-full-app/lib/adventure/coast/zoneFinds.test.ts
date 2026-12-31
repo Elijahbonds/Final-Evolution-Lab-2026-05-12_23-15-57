@@ -18,7 +18,7 @@ const onIsland = (x: number, z: number, isl: { at: readonly [number, number]; ra
 };
 
 describe('coast.seaGlass', () => {
-  it('ships OFF: nobody has played it', () => { expect(COAST_SEA_GLASS).toBe(0); });
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => { expect(COAST_SEA_GLASS).toBe(1); });
 });
 
 describe('where the pieces lie', () => {

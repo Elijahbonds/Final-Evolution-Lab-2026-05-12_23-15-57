@@ -39,7 +39,7 @@ export const RIVAL_AFTER: Readonly<Record<'playerWon' | 'rivalWon', ByHeat>> = {
 export const RIVAL_REMATCH: ByHeat = [
   ['Want a game at {venue} some time?', 'I am at {venue} most days. Come play.'],
   ['Up for another game at {venue}?', 'Good game last time. Again at {venue}?'],
-  ['Rematch at {venue}? I have been practising.', 'Meet me at {venue}. I want another go.'],
+  ['Rematch at {venue}? I have been practicing.', 'Meet me at {venue}. I want another go.'],
   ['Rematch at {venue}. I have something new to show you.', 'Come to {venue}. That last game is still on my mind.'],
   ['{venue}, whenever you are ready. I will be warmed up.', 'Our next game at {venue} is going to be a good one.'],
   ['{venue}. You and me. People are already asking when.', 'The whole place wants our next game at {venue}. So do I.'],

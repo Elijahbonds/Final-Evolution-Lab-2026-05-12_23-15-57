@@ -27,7 +27,7 @@ import {
   COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, PROP_MODELS, ZONE_COLS, ZONE_MAX_X, ZONE_MAX_Z, ZONE_MIN_X, ZONE_MIN_Z, ZONE_ROWS, ZoneStreamer,
   pieceAt, propsDrawnAt, walkable, zonePieces, zoneProps, type PropModel, type StreamRings, type Tier,
 } from '../lib/adventure/coast/zoneLayout';
-import { COAST_STREAM_ON, COARSE_DIV, FINE_DIV } from '../lib/adventure/coast/zoneView';
+import { COAST_POSTS_IN_DECK, COAST_STREAM_ON, COARSE_DIV, FINE_DIV } from '../lib/adventure/coast/zoneView';
 import { COAST_CREATURES_ON, ZONE_CREATURES } from '../lib/adventure/coast/zoneCreatures';
 import { COAST_PARTNER_ON } from '../lib/adventure/coast/zonePartner';
 import { pieceKey } from '../lib/adventure/coast/zoneLayout';
@@ -97,8 +97,9 @@ const MB = 1048576;
 
 /** The files the zone loads (zoneView: PROP_MODELS). */
 export const ZONE_GLBS: readonly string[] = PROP_MODELS.map((m) => (m.kit === 'meshy' ? `/models/meshy/${m.file}` : `/models/props/nature/${m.file}`));
-/** The fixed draws: the sea, the sea floor, the decks and rails, the posts, the boat, the boat spot's ring and sign. */
-export const FIXED_DRAWS = 7;
+/** The fixed draws: the sea, the sea floor, the decks and rails, the posts (their own draw only with coast.postsInDeck at 0), the boat, the boat
+ *  spot's ring and sign. */
+export const FIXED_DRAWS = COAST_POSTS_IN_DECK >= 0.5 ? 6 : 7;
 /** Computed today (+ 5 %): the worst standable piece's place triangles, its place draws, and the place's phone texture MB. */
 export const PLACE_TRIS = 42900;   // coast-d: 40400 → 42900, the town (2,296 triangles, the market kit's 1,044 among them) added (computed 40864)
 // lane/world-change: 87 → 75 with world.change on: all the far ground is one draw; the change's own 9 are in the count (computed 72)
@@ -222,7 +223,7 @@ if (isMain) {
   // wave 8: quality pass 25's marker is in this guard. As shipped (coast.events 0) it adds nothing, so every number above is the
   // number it was. Turned on it must still fit the SAME budgets: no budget number was raised for it.
   const evOff = eventsCost(), evOn = eventsCost(true);
-  ok(COAST_EVENTS === 0 && evOff.draws === 0 && evOff.tris === 0, 'coast.events ships 0: the marker adds no draw and no triangle to the place as shipped');
+  ok(COAST_EVENTS === 1 && COAST_POSTS_IN_DECK === 1 && evOff.draws === 1, 'coast.events ships 1 (2026-12-30) with coast.postsInDeck, whose freed draw it takes: the place is no draw heavier');
   ok(evOn.draws === 1 && COAST_EVENTS_ADDS.meshes === 1 && COAST_EVENTS_ADDS.materials === 1 && COAST_EVENTS_ADDS.textures === 0, `the marker is one mesh, one draw, one material and no texture (got ${JSON.stringify(COAST_EVENTS_ADDS)})`);
   ok(evOn.tris > 0 && evOn.tris <= 1000, `the marker's ring is small (${evOn.tris} triangles, at most 1000)`);
   const drawsOn = now.worstDraws - evOff.draws + evOn.draws, trisOn = now.cost.tris - evOff.tris + evOn.tris;

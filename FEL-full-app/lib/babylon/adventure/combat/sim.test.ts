@@ -58,9 +58,10 @@ function minute(seed: number) {
       }
     }
   }
+  // a finisher on an OPEN boss drops it one phase (advWin.postureFinish, on since 2026-12-30): the one hit that may pass the cap
   for (const e of ar.log.damage) {
     const t = ar.actors.get(e.targetId)!;
-    if (!(Number.isInteger(e.amount) && e.amount >= 0 && e.amount <= hitCap(t) + 0.5)) bad.push(`damage ${e.via} ${e.amount}`);
+    if (!(Number.isInteger(e.amount) && e.amount >= 0 && (e.amount <= hitCap(t) + 0.5 || (t.kind === 'boss' && e.finisher)))) bad.push(`damage ${e.via} ${e.amount}`);
   }
   return { ar, bad, log: ar.log.damage.map((e) => `${e.tSec.toFixed(3)}|${e.sourceId}>${e.targetId}|${e.via}|${e.outcome}|${e.amount}`).join('\n') };
 }

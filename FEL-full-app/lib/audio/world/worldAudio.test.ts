@@ -20,6 +20,7 @@ import {
 
 afterEach(() => { resetFeelForTests(); vi.useRealTimers(); });
 const knob = (id: string, v: number) => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, v); };
+const allOff = () => { for (const id of ['audio.districtAmbienceOn', 'audio.weatherSoundOn', 'audio.cityRadioOn']) knob(id, 0); };
 const rng = (seed: number) => { let x = seed; return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; }; };
 
 /** A fake context that counts every node it makes. */
@@ -82,8 +83,9 @@ const COMMONS = { x: 320, z: 32 }, MARKET = { x: 608, z: 192 }, HARBOR = { x: 41
 const lastGain = (n: FakeNode): number => (n as unknown as { gain: { value: number } }).gain.value;
 
 describe('off is nothing', () => {
-  it('the three switches ship 0, and with them at 0 the layer does not exist: no node, no listener, no timer, nothing asked', () => {
-    expect([DISTRICT_AMBIENCE_ON, WEATHER_SOUND_ON, CITY_RADIO_ON]).toEqual([0, 0, 0]);
+  it('the three switches ship 1 (owner 2026-12-30), and with them at 0 the layer does not exist: no node, no listener, no timer, nothing asked', () => {
+    expect([DISTRICT_AMBIENCE_ON, WEATHER_SOUND_ON, CITY_RADIO_ON]).toEqual([1, 1, 1]);
+    allOff();
     expect(readWorldSwitches()).toEqual({ ambience: false, weather: false, radio: false });
     const r = rig();
     let asked = 0;
@@ -117,7 +119,7 @@ describe('off is nothing', () => {
   });
 
   it('the feel knobs are the switches', () => {
-    knob('audio.districtAmbienceOn', 1);
+    allOff(); knob('audio.districtAmbienceOn', 1);
     expect(readWorldSwitches()).toEqual({ ambience: true, weather: false, radio: false });
     knob('audio.weatherSoundOn', 1); knob('audio.cityRadioOn', 1);
     expect(readWorldSwitches()).toEqual(ALL);

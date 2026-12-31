@@ -37,13 +37,13 @@ describe('OutfitsBrowse', () => {
     const html = render({ look: wearOutfit(bare(), o, 'male', NONE) });
     expect(html).toMatch(/aria-selected="true"[^>]*>Adventurer</);
     expect(html).toContain('Wearing');
-    for (const label of ['Main colour', 'Second colour', 'Trim colour', 'Metal colour']) expect(html).toContain(`aria-label="${label}"`);
+    for (const label of ['Main color', 'Second color', 'Trim color', 'Metal color']) expect(html).toContain(`aria-label="${label}"`);
     for (const t of o.trims) expect(html).toContain(`>${t.label}<`);
     expect(html).toContain('>Take off<');
     // the picker shows the colour the card shows, not the converted value written to the pieces
     expect(html.toLowerCase()).toContain(`value="${o.colours.primary.toLowerCase()}"`);
     const street = render({ look: wearOutfit(bare(), getOutfit('streetwear_first')!, 'female', NONE), body: 'female' });
-    expect(street).not.toContain('aria-label="Metal colour"');
+    expect(street).not.toContain('aria-label="Metal color"');
     expect(street).toContain(`src="${outfitThumb('streetwear_first', 'female')}"`);
   });
   it('a body an outfit is not fitted to cannot wear it', () => {

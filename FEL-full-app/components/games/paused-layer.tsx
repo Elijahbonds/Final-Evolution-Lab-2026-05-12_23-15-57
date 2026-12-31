@@ -27,6 +27,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { sessionStore, type SessionView } from '@/lib/babylon/core/sessionStore';
+import { v2PauseGlassProps } from '@/lib/ui/visualV2Glass';
 import { ControlsPanel } from './controls-panel';
 import { detectDevice } from '@/lib/ui/controlsScreen';
 import { detectPadFamily, pauseDeviceLine, type PadFamily } from '@/lib/input/padLabels';
@@ -129,7 +130,7 @@ export function PausedLayer({ onResume, modeId, hint }: { onResume: () => void; 
     return () => { window.removeEventListener('gamepadconnected', read); window.removeEventListener('gamepaddisconnected', read); };
   }, []);
   return (
-    <button type="button" onClick={onResume} className="absolute inset-0 flex items-center justify-center bg-black/60">
+    <button type="button" onClick={onResume} {...v2PauseGlassProps(modeId)} className="absolute inset-0 flex items-center justify-center bg-black/60">
       <span className="flex flex-col items-center gap-3 text-center">
         <span className="fel-heading text-3xl font-bold text-white">{PAUSED_HEADLINE}</span>
         {how && <span data-pause-device-line className="font-mono text-xs font-bold tracking-wider text-white/70">{how}</span>}

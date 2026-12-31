@@ -191,15 +191,15 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           <ScrollText aria-hidden className="h-5 w-5" /> Quests {questsDone}/{questsTaken}
         </button>
       )}
-      {phase === 'playing' && !panelOpen && <CoastMiniMap quests={ui.quests} />}
+      {phase === 'playing' && !panelOpen && !spot && !person && <CoastMiniMap quests={ui.quests} />}
       {phase === 'playing' && ui.finds && !panelOpen && (
         <p data-testid="coast-glass" aria-label={`Sea glass, ${ui.finds.found} of ${ui.finds.total} found`}
-          className="absolute left-3 top-[7.25rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
+          className="absolute left-3 top-[7.25rem] max-[479px]:top-[3.75rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
           <Gem aria-hidden className="h-5 w-5 text-[#5eead4]" /> {ui.finds.found}/{ui.finds.total}
         </p>
       )}
       {glassNote !== null && ui.finds && !spot && !panelOpen && phase === 'playing' && (
-        <p role="status" data-testid="coast-glass-note" className="absolute inset-x-4 top-[13.5rem] mx-auto max-w-sm rounded-2xl bg-fel-backdrop-75 p-3 text-center text-base text-white">
+        <p role="status" data-testid="coast-glass-note" className="absolute inset-x-4 top-[13.5rem] max-[479px]:top-[15.25rem] mx-auto max-w-sm rounded-2xl bg-fel-backdrop-75 p-3 text-center text-base text-white">
           {glassNote >= ui.finds.total ? <>You found <b>all {ui.finds.total}</b> pieces of sea glass!</> : <>Sea glass: <b>{glassNote} of {ui.finds.total}</b></>}
         </p>
       )}
@@ -313,7 +313,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
       {touch && busRef.current && phase === 'playing' && !mapOpen && !home.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint press={(d) => busRef.current?.emit({ t: 'button', btn: 'R1', pressed: d })} below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function EventPromptView({ prompt }: { prompt: Prompt }) {
   const where = prompt.meters === null ? (prompt.phase === 'offer' || prompt.phase === 'active' ? EVENT_COPY.near : '') : `${prompt.meters} m`;
   return (
     <div role="status" aria-live="polite" data-testid="city-event-prompt" data-event={prompt.id} data-phase={prompt.phase}
-      className="absolute left-1/2 top-24 w-[20rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-fel-backdrop-75 px-4 py-2 text-center text-white">
+      className="absolute left-1/2 top-28 w-[20rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-fel-backdrop-75 px-4 py-2 text-center text-white">
       <p className="text-sm font-bold text-fel-gold">
         {head}
         {prompt.phase === 'active' && <span className="text-fel-white-70"> · {EVENT_COPY.step(prompt.step + 1, prompt.steps)}</span>}

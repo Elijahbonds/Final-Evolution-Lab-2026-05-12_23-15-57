@@ -1,5 +1,5 @@
 // SIDE STORIES (quality pass 24, audit Phase 15 second pass; docs/CHAPTER-3-AND-SIDE-STORIES.md). The system is `advStory.sideStories`,
-// which ships 0. This file holds:
+// which ships 1 since 2026-12-30. This file holds:
 //   - the switch: 0 as shipped, and at 0 a session has no side director, its map is the map as before and nothing is written;
 //   - the model: unlock rules (chapter flags, bond and reputation step as plain numbers), the tracker's four states;
 //   - the authoring lint: the two draft files validate, and each rule is shown to bite by breaking a copy;
@@ -8,7 +8,7 @@
 //   - a scripted playthrough that completes each draft story, the save-and-resume of one from every beat, and the switch turned off
 //     again over a save that is mid side story.
 // Nothing here says a side story plays well: no one has seen one. These are the sim's facts.
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const knob = vi.hoisted(() => ({ v: new Map<string, number>() }));
 vi.mock('@/lib/feel-panel/feel', async (orig) => ({ ...(await orig<Record<string, unknown>>()), feel: (id: string, def: number) => knob.v.get(id) ?? def }));
@@ -30,7 +30,7 @@ import { StorySession, storyExtraEncounters, storyMapWithExtras } from './sessio
 import { shown } from './shown';
 import { SIDE_STORIES, sideEncounters, sideStoryById } from './sideData';
 import { SIDE_START_HOLD_SEC } from './sideDirector';
-import {
+import { SIDE_OWNER_LINES,
   ADV_STORY_SIDE_STORIES, SIDE_ACTIVE_FLAG, SIDE_BEATS, SIDE_XP_MAX, flagsRead, flagsWritten, sideActiveId, sideBeatFlag, sideChapter, sideDoneFlag,
   sideLog, sidePlayable, sideStoriesOn, sideTracker, sideUnlocked, validateSideSet, validateSideStory, type SideContext, type SideStory,
 } from './sideStories';
@@ -95,9 +95,10 @@ const midCh2 = clone(ch2Play.saves.find((x) => x.save.story.beatId === 'b12-bala
 const bothDoneHome = clone(bothDone);
 bothDoneHome.story.checkpoint = { worldId: 'hub', spawnId: 'hub.home' };
 
-describe('pass 24: the side story switch as it ships', () => {
-  it('advStory.sideStories is 0, and at 0 a session has no side director and its map is the map as before', () => {
-    expect(ADV_STORY_SIDE_STORIES).toBe(0);
+describe('pass 24: the side story switch at 0', () => {
+  beforeEach(() => { knob.v.set(SIDE, 0); });
+  it('advStory.sideStories ships 1 (the owner\'s yes, 2026-12-30), and at 0 a session has no side director and its map is the map as before', () => {
+    expect(ADV_STORY_SIDE_STORIES).toBe(1);
     expect(sideStoriesOn()).toBe(false);
     expect(storyExtraEncounters(STORY_INDEX, false)).toEqual([]);
     expect(storyExtraEncounters(STORY_INDEX_CH2, false)).toEqual([]);
@@ -206,19 +207,21 @@ describe('pass 24: the two draft side stories and the authoring lint', () => {
     for (const s of SIDE_STORIES) expect(s.beats.length).toBeLessThanOrEqual(SIDE_BEATS.max);
   });
 
-  it('both are drafts and say so: a placeholder title, every line a [DRAFT] or an open real-life slot, no name of the agent\'s', () => {
+  it('both are drafts but for the four lines that are the owner\'s, word for word (2026-12-30); no slot is open', () => {
+    const own: string[] = [];
     for (const s of SIDE_STORIES) {
       expect(s.placeholder).toBe(true);
       expect(s.title.startsWith(PLACEHOLDER_PREFIX)).toBe(true);
       expect(s.ending!.recap.startsWith(DRAFT_PREFIX)).toBe(true);
-      const lines = chapterLines(sideChapter(s));
-      const slots = lines.filter((l) => /^\[REAL-LIFE SLOT: [^\]]+\]$/.test(l.text));
-      expect(slots.length, s.id).toBe(2);
-      for (const l of lines) if (!slots.includes(l)) expect(l.text.startsWith(DRAFT_PREFIX), l.id).toBe(true);
-      // a player never sees a bracket: a slot is a pause, a draft line is its words
-      for (const l of lines) expect(shown(l.text, false), l.id).not.toMatch(/[\[\]]/);
-      for (const l of slots) expect(shown(l.text, false)).toBe('…');
+      for (const l of chapterLines(sideChapter(s))) {
+        if (SIDE_OWNER_LINES[l.id]) { own.push(l.text); expect(l.text, l.id).toBe(SIDE_OWNER_LINES[l.id]); expect(shown(l.text, false)).toBe(l.text); } else expect(l.text.startsWith(DRAFT_PREFIX), l.id).toBe(true);
+        expect(shown(l.text, false), l.id).not.toMatch(/[\[\]]/);   // a player never sees a bracket
+      }
     }
+    expect(own).toEqual([
+      'I had you help the others before your own work. You asked me what that had to do with you.', 'So. What did you learn out there?',
+      'Nobody was watching anymore, and there you were again. You said nobody cared.', 'When you talk now, I get quiet and I pray. Then I get up.',
+    ]);
   });
 
   it('the rival reads Chapter 2\'s answer and its own choice; no flag dangles', () => {
@@ -252,6 +255,7 @@ describe('pass 24: the two draft side stories and the authoring lint', () => {
     has(bad((s) => { s.title = 'The Dark Lamp'; }), /title must start \[PLACEHOLDER\]/);
     has(bad((s) => { s.placeholder = false; }), /placeholder until the owner writes it/);
     has(bad((s) => { (s.beats[0] as { lines: { text: string }[] }).lines[0].text = 'An unmarked line.'; }), /a line is \[DRAFT\] or a \[REAL-LIFE SLOT/);
+    has(bad((s) => { (s.beats[0] as { lines: { text: string }[] }).lines[1].text += ' And more.'; }), /not the owner's words/);
     has(bad((s) => { (s.beats[2] as { text: string }).text = 'Unmarked'; }), /HUD line must start \[DRAFT\]/);
     has(bad((s) => { s.beats[3].learnSpell = 'mind.barrier'; }), /teaches no spell/);
     // flags: a write that is not its own, a write nothing reads, a read nothing writes
@@ -404,7 +408,7 @@ describe('pass 24: the mentor\'s side story, played by the script on the story a
 
   it('the switch turned off again over a save that is mid side story: it loads, plays free roam, and keeps its place', () => {
     const mid = saves.find((x) => x.save.story.flags[sideBeatFlag(mentor.id)] === 's3-lamp')!.save;
-    const off = new StorySession({ save: clone(mid), seed: 5 });
+    const off = new StorySession({ save: clone(mid), seed: 5, sideStories: false });
     expect(off.side).toBeNull();
     expect(off.start()).toBe('free');
     expect(off.runner.running).toBe(false);
@@ -429,7 +433,7 @@ describe('pass 24: the rival\'s side story, played by the script after a real Ch
   });
 
   it('with the switch off that save loads into free roam in World 2 with no side story and no extra encounter', () => {
-    const s = new StorySession({ save: clone(ch2Done), seed: 5, index: STORY_INDEX_CH2, map: map2() });
+    const s = new StorySession({ save: clone(ch2Done), seed: 5, index: STORY_INDEX_CH2, map: map2(), sideStories: false });
     expect(s.side).toBeNull();
     expect(s.start()).toBe('free');
     expect([...s.map.worlds.values()].flatMap((w) => w.encounters.map((e) => e.id)).filter((id) => id.startsWith('side.'))).toEqual([]);

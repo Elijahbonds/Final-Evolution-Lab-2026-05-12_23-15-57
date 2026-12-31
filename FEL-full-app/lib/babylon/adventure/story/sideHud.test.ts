@@ -1,5 +1,5 @@
 // Quality wave 6 loose end (pass 24 left it; docs/CHAPTER-3-AND-SIDE-STORIES.md §7): the side story hint on the story's HUD
-// line. `advStory.sideStories` ships 0, and at 0 the line is the line as before. On, a waiting side story's hint shows in free
+// line. `advStory.sideStories` ships 1, and at 0 the line is the line as before. On, a waiting side story's hint shows in free
 // roam when the HUD has nothing else to say; an active side story's own beat line shows as a chapter's does. Nothing here
 // was seen: these are the sim's facts and the mode's wiring read from source.
 import { readFileSync } from 'node:fs';
@@ -34,8 +34,8 @@ const fake = (o: { hint?: string | null; side?: boolean; mode?: 'chapter' | 'fre
 };
 
 describe('wave 6: the side story hint on the HUD line', () => {
-  it('the switch ships 0, and with no side director the line is the line given, whatever it is', () => {
-    expect(ADV_STORY_SIDE_STORIES).toBe(0);
+  it('the switch ships 1 (2026-12-30), and with no side director the line is the line given, whatever it is', () => {
+    expect(ADV_STORY_SIDE_STORIES).toBe(1);
     for (const base of [null, 'Reach the gate', '']) {
       expect(withSideHint(base, fake({ side: false }))).toBe(base);
       expect(withSideHint(base, fake({ side: false, mode: 'chapter', running: true }))).toBe(base);
@@ -57,13 +57,13 @@ describe('wave 6: the side story hint on the HUD line', () => {
   });
 
   it('a real session of a finished story, switch off: nothing is added in free roam; after Chapter 1 alone the line is Chapter 2\'s own', () => {
-    const s = new StorySession({ save: clone(bothDone), seed: 3 });
+    const s = new StorySession({ save: clone(bothDone), seed: 3, sideStories: false });
     expect(s.start()).toBe('free');
     expect(s.side).toBeNull();
     expect(withSideHint(s.runner.objective(), s)).toBe(s.runner.objective());
     expect(withSideHint(null, s)).toBeNull();
     s.dispose();
-    const s1 = new StorySession({ save: clone(ch1Done), seed: 3 });
+    const s1 = new StorySession({ save: clone(ch1Done), seed: 3, sideStories: false });
     expect(s1.start()).toBe('chapter');
     expect([s1.runner.chapterId, s1.side]).toEqual(['ch02', null]);
     expect(withSideHint(s1.runner.objective(), s1)).toBe(s1.runner.objective());

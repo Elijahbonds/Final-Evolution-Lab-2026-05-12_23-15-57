@@ -24,7 +24,7 @@ import { Geo } from './cityView';
 import { cityDressKitOn } from './cityDressSwitches';   // quality pass 10: with city.dressKit on the kit draws this district (cityDressKit.ts)
 
 /** city.districtDressed: 1 = Floodlight Hill is dressed (streets, concourses, entrances); 0 = the city exactly as before. */
-export const CITY_DISTRICT_DRESSED = 0;
+export const CITY_DISTRICT_DRESSED = 1;
 export const cityDistrictDressedOn = (): boolean => feel('city.districtDressed', CITY_DISTRICT_DRESSED) >= 0.5;
 
 /** The one district dressed. */

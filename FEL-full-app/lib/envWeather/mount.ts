@@ -52,7 +52,7 @@ export interface EnvWeatherSpec {
 export interface EnvWeatherPlace {
   pick: WeatherPick;
   /** The clock's look now (null or absent: today's light). */
-  look?: () => Look | null;
+  look?: (sky: Sky) => Look | null;   // `sky`: the world's weather this frame (the city lifts a rainy night)
   /** A local sky at the camera (the drained Block Court's rain), already weighted; absent: none can rain locally. */
   localSky?: (x: number, z: number) => Sky | null;
 }
@@ -291,7 +291,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
       let look = composeLook(lookFor(t, worldSky, w), lookFor('own', STORY_STORM.sky, stormW));
       if (place) {   // lane/city-c9: the local rain's look over the world's sky (never doubled), then the clock's
         if (loc) look = composeLook(look, lookFor('own', { cover: Math.max(0, loc.cover - worldSky.cover * w), rain: Math.max(0, loc.rain - worldSky.rain * w), storm: Math.max(0, loc.storm - worldSky.storm * w) }));
-        const clock = place.look?.() ?? null;
+        const clock = place.look?.(worldSky) ?? null;
         if (clock) look = composeLook(look, clock);
       }
       writeLook(look);

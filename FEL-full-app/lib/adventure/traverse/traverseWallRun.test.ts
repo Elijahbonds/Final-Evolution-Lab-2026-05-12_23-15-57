@@ -1,11 +1,11 @@
 // QUALITY WAVE 10 (ledger pass 12, the part it left: "no wall-run"): the wall-run and the wall-jump. The pure model on small
 // made-up worlds, then the kit on the real movement sim in a yard with one wall. Headless: nothing here is seen or felt.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
 import { block, clearBetween, flat, groundYOf, type GroundPiece } from '@/lib/babylon/adventure/world/pieces';
 import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
-import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
 import { createTraverseKit, type TraverseKit } from './traverseHook';
 import { airGainCap, baseApexOf, type TraverseWorld } from './traverseModel';
@@ -33,19 +33,22 @@ function world(top = 6, x0 = -30, x1 = 30, o: { edgeWall?: boolean; extra?: Grou
 }
 const at = (x: number, y: number, z: number) => ({ x, y, z });
 
+/** The six moves ship on since 2026-12-30 (the owner's pick); these tests are about each one alone, so they start from all of them off. */
+const movesOff = (): void => { setFeelUser(true); setFeelSession(null); for (const k of ['climb', 'vault', 'superJump', 'hoverBoard', 'wallRun', 'grapple']) setFeelOverride(`traverse.${k}`, 0); };
+beforeEach(movesOff);
 afterEach(() => resetFeelForTests());
 
 describe('traverse.wallRun', () => {
-  it('ships OFF, in its own group, and leaves pass 12\'s group as it was', () => {
-    expect(TRAVERSE_WALL_RUN).toBe(0);
+  it('ships ON (owner 2026-12-30), 0 = off, in its own group, and leaves pass 12\'s group as it was', () => {
+    expect(TRAVERSE_WALL_RUN).toBe(1);
     expect(wallRunOn()).toBe(false);
     const mine = FEEL_KNOBS.filter((k) => k.group === 'Traversal · wall-run (wave 10)');
-    expect(mine.map((k) => [k.id, k.def])).toEqual([['traverse.wallRun', 0], ['traverse.wallRunSec', WALL_RUN_MAX_SEC], ['traverse.wallJumpApexM', WALL_JUMP_APEX_M]]);
+    expect(mine.map((k) => [k.id, k.def])).toEqual([['traverse.wallRun', 1], ['traverse.wallRunSec', WALL_RUN_MAX_SEC], ['traverse.wallJumpApexM', WALL_JUMP_APEX_M]]);
     expect(FEEL_KNOBS.filter((k) => k.group === 'Traversal · quality pass 12').length).toBe(13);
     expect(wallRunTune({ gravity: 28, airStepM: 0.1 })).toEqual(WT);   // the knobs' numbers are the constants
   });
 
-  it('with the shipped switches nothing is mounted on a host', () => {
+  it('with the six switches at 0 nothing is mounted on a host', () => {
     const pieces: GroundPiece[] = [flat('floor', -30, 30, -30, 30, 0)];
     const src: WorldSource = { groundY: (x, z) => groundYOf(pieces, x, z), clear: (a, b) => clearBetween(pieces, a, b), rails: { id: 'none', segments: [] }, walls: [], bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 } };
     const host = new AdventureHost({ world: src, save: emptyAdventureSave(0), playerSpawn: { pos: { x: 0, y: 0, z: 0 }, yaw: 0 } });

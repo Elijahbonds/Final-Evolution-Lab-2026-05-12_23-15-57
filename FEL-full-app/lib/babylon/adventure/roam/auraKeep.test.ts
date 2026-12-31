@@ -2,7 +2,7 @@
 // again came back with a whole aura, because the roam mount changes a foe's mind by registering it again. roam/auraKeep.ts
 // keeps the aura across that. Both switches ship 0. This file holds: off = registration exactly as before; on = the aura a
 // foe had survives calm and rouse on the real host, through the real director. Nothing here was seen or played.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { fightStateOf } from '../combat/fightState';
@@ -20,6 +20,8 @@ const knobs = (over: Record<string, number>): void => {
   setFeelUser(true); setFeelSession(null);
   for (const [id, v] of Object.entries(over)) expect(setFeelOverride(id, v), id).not.toBeNull();
 };
+/** Auras ship in boss fights only (advWin.bossesOnly); a roaming foe has one when that is 0, which is what this file is about. */
+beforeEach(() => { knobs({ 'advWin.bossesOnly': 0 }); });
 afterEach(() => { resetFeelForTests(); roamUi.set({ line: null, sub: null, bar01: null, tone: 'info' }); });
 
 const DT = 1 / 60;
@@ -47,9 +49,10 @@ function meet(shield: number, day = AURA_DAY) {
 }
 
 describe('wave 6: a roaming foe keeps its aura across calm and rouse', () => {
-  it('both switches ship 0, and with advWin.shield at 0 nothing is read and nothing is put back', () => {
-    expect(WIN_SHIELD).toBe(0);
-    expect(ROAM_ENCOUNTERS).toBe(0);
+  it('both switches ship 1 (owner 2026-12-30); with advWin.shield at 0 nothing is read and nothing is put back', () => {
+    expect(WIN_SHIELD).toBe(1);
+    expect(ROAM_ENCOUNTERS).toBe(1);
+    knobs({ 'advWin.shield': 0 });
     const sb = createSandbox({ seed: 11 });
     const a = sb.host.spawnMonster(MONSTERS.brute, 'test.brute', { x: 4, y: 0, z: 4 });
     expect(keepAura(a)).toBeNull();

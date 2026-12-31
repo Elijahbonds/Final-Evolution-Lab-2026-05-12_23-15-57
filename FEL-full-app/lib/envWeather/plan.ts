@@ -36,7 +36,7 @@ export const ENV_WET_GROUND = 2;
 export const ENV_AMBIENT_BEDS = 0;
 /** env.storyStorm: after Chapter 1 (whose last line says a storm is gathering at the next gate), the storm gathers round the
  *  Stormside Courts gate in the story's hub — 0 / 1. */
-export const ENV_STORY_STORM = 0;
+export const ENV_STORY_STORM = 1;
 
 export type WeatherWorld = 'venice' | 'stonerise' | 'sanctuary';
 export const WEATHER_WORLDS: readonly WeatherWorld[] = ['venice', 'stonerise', 'sanctuary'];

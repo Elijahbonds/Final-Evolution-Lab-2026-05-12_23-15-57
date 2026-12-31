@@ -49,6 +49,16 @@ export function v2GlassPageProps(page: 'menu' | 'arena', pathname?: string | nul
   return { 'data-fel-v2-glass-page': page };
 }
 
+/**
+ * lane/pause-glass (2026-12-30, the same pick): the paused game's card (the kit's sheet in PauseSheet, the controls card in PausedLayer).
+ * Follows `ui.v2MenuGlass`. The locked modes (the dunk contest, the dunk duel, the endless karate run, the physics arenas) get nothing: their
+ * pause is as it was. A frame around the card's look only: no size, place, word or button changes.
+ */
+export function v2PauseGlassProps(modeId: string | null | undefined, pathname?: string | null): Record<string, string> {
+  if (!modeId || !v2MenuGlassOn(modeId, pathname)) return {};
+  return { 'data-fel-v2-pause-glass': '1' };
+}
+
 /** Needs the running mode id; without one, or in a blocked mode or route, nothing is added. */
 export function v2HudTypeProps(modeId: string | null | undefined, pathname?: string | null): Record<string, string> {
   if (!v2UnifiedHudOn(modeId, pathname)) return {};
