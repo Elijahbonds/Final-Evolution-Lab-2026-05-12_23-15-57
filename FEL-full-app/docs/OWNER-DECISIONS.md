@@ -4154,3 +4154,4 @@ As the coordinator passed the clicks on.
 2. **The new opponents' skin tone: "Halfway (Recommended)"**, for all 24: halfway between today's tone and the new bodies' lighter one.
 3. **"Keep those off (Recommended)"**: strikes, dodges and enemy turn-taking, solo tournaments, and every switch held for teen safety or privacy. Other
    finished work goes on as it passes its tests.
+   So `touch.footballSling` 0 to 1: played once with real touches, the full meter's SLING button fires and empties it; at 0 no button did.

@@ -165,10 +165,10 @@ describe('the drift keeps its speed while L2 is down', () => {
 
 describe('football\'s slingshot and the dance list', () => {
   it('the full meter names the device\'s own button; a phone is never told to press L1', () => {
-    expect(FOOTBALL_SLING_BUTTON).toBe(0);
+    expect(FOOTBALL_SLING_BUTTON).toBe(1); expect(FEEL_KNOB_BY_ID.get('touch.footballSling')?.def).toBe(1);
     expect(slingReadyLabel('pad')).toBe('SLINGSHOT READY — L1'); expect(slingReadyLabel('pad', 'xbox')).toBe('SLINGSHOT READY — LB'); expect(slingReadyLabel('keys')).toBe('SLINGSHOT READY — Q');
-    expect(slingReadyLabel('touch')).toBe('SLINGSHOT'); expect(footballSlingOverrides(100)).toBeUndefined();
-    on('touch.footballSling');
+    on('touch.footballSling', 0); expect(slingReadyLabel('touch')).toBe('SLINGSHOT'); expect(footballSlingOverrides(100)).toBeUndefined();
+    resetFeelForTests();   // as it ships
     expect(slingReadyLabel('touch')).toBe('SLINGSHOT READY — SLING');
     expect(footballSlingOverrides(100)?.B).toMatchObject({ label: 'SLING', emit: { t: 'button', btn: 'L1', pressed: true }, hold: false });
     expect(footballSlingOverrides(99)).toEqual({ B: { keep: true } }); expect(footballSlingOverrides(undefined)).toBeUndefined();

@@ -3512,7 +3512,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '3v3. 1 = on a phone the four buttons change as in 1v1: POST UP with the ball, GLASS within 4.5 m of the rim where the board can be used (SCREEN is hidden there), SIT DOWN, STEAL and CHARGE on defense, BOX OUT while a shot is up; a button never changes under a finger. On every device: TRIANGLE / Y (I on the keys) with the ball, or a sideways swipe of PASS, fakes a pass; a held pass stays a lob. A momentum drift keeps its speed while L2 stays down. 0 = the 3v3 as it was. The phone buttons also need touch.deckContext 1.',
   },
   {
-    id: 'touch.footballSling', label: 'Phone football: TRUCK becomes SLING when the slingshot is full (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Touch',
+    id: 'touch.footballSling', label: 'Phone football: TRUCK becomes SLING when the slingshot is full (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Touch',
     source: 'lib/babylon/ui/footballSling.ts FOOTBALL_SLING_BUTTON',
     hint: 'Kickoff return on a phone. The slingshot is L1 on a controller and had no button on a phone. 1 = while the meter is full the TRUCK button reads SLING and fires it; one press and it is TRUCK again. 0 = no button, and the phone\'s meter only says SLINGSHOT.',
   },
