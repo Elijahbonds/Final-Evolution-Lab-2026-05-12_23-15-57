@@ -21,9 +21,11 @@ describe('a rival\'s brows are not eyes', () => {
   it.each(names)('%s: one brow card and one pair of eyeballs, told apart in every file that has them; only the eyeballs take the drawn eyes', async (k) => {
     for (const f of [`${k}.glb`, `${k}.lod1.glb`, `${k}.lod2.glb`]) {
       const b = await load(`${RIVALS}/${f}`); expect(b.eyes.map(isBrowCard).sort(), f).toEqual([false, true]);
-      const brow = b.eyes.find(isBrowCard)!, ball = b.eyes.find((m) => !isBrowCard(m))!, own = brow.material, was = picture(brow); expect(was, f).toBeTruthy();
+      const brow = b.eyes.find(isBrowCard)!, ball = b.eyes.find((m) => !isBrowCard(m))!, own = brow.material, was = picture(brow); expect(!!was, f).toBe(true);
       applyEyes({ root: b.root, meshes: b.eyes }, eyeParams('#5B3A1E', undefined), false);
-      expect(picture(ball), f).toBe(eyeTextureOf(b.root)); expect(brow.material, f).toBe(own); expect(picture(brow), f).toBe(was);
+      // (asked as yes or no: a failing toBe would print the whole scene and run the worker out of memory)
+      expect({ file: f, eyeballsDrawn: picture(ball) === eyeTextureOf(b.root), browKeepsItsMaterial: brow.material === own, browKeepsItsPicture: picture(brow) === was })
+        .toEqual({ file: f, eyeballsDrawn: true, browKeepsItsMaterial: true, browKeepsItsPicture: true });
       // a look without a head still hides both
       applyEyes({ root: b.root, meshes: b.eyes }, eyeParams('#5B3A1E', undefined), true); expect(b.eyes.map((m) => m.isVisible), f).toEqual([false, false]);
       b.scene.dispose();
@@ -31,6 +33,6 @@ describe('a rival\'s brows are not eyes', () => {
   }, 60_000);
   it.each(['candidates/fel-kit-male.glb', 'candidates/fel-kit-female.glb', 'candidates/fel-kit-male.mobile.glb', 'candidates/fel-kit-female.mobile.glb'])('a player\'s own eyes are drawn as before (%s)', async (f) => {
     expect(existsSync(`public/models/${f}`)).toBe(true); const b = await load(`public/models/${f}`); expect(b.eyes.length).toBeGreaterThan(0);
-    applyEyes({ root: b.root, meshes: b.eyes }, eyeParams('#5B3A1E', undefined), false); for (const m of b.eyes) expect(picture(m)).toBe(eyeTextureOf(b.root)); b.scene.dispose();
+    applyEyes({ root: b.root, meshes: b.eyes }, eyeParams('#5B3A1E', undefined), false); for (const m of b.eyes) expect(picture(m) === eyeTextureOf(b.root)).toBe(true); b.scene.dispose();
   }, 60_000);
 });
