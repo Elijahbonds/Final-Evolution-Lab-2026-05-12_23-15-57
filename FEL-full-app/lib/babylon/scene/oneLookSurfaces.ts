@@ -280,6 +280,7 @@ export function oneSurfaceSkip(m: AbstractMesh, mat: Material | null | undefined
   if (m.isDisposed() || !m.name || (!seats && ONE_LEAVE.test(m.name))) return 'name';
   if (m.skeleton || m.morphTargetManager) return 'a body';
   if (m.billboardMode !== 0 || m.infiniteDistance || m.renderingGroupId !== 0) return 'its own pass';
+  if (/^vb_rl_|^vb_court_paint_m$/.test(mat?.name ?? '')) return 'has its own surface';   // lane/rich-look: the showcase court's
   if (!isSurfaceMat(mat)) return 'material';
   if (!seats && ONE_LEAVE.test(mat.name)) return 'material name';
   if (mat.needAlphaBlendingForMesh(m) || mat.needAlphaTesting()) return 'see-through';

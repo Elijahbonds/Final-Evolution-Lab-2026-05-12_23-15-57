@@ -4030,6 +4030,12 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
 
+## 2026-12-30, the graphics are to be rich (`lane/rich-look`)
+
+The owner: "Let's upgrade the graphics too ... the visuals should be rich." They named the biggest console titles as the bar. That bar is for quality
+only: no other game is named in code, docs or game text, and nothing of theirs is copied. First step, on `lane/rich-look`: one showpiece, the 1v1
+court at Venice, behind `art.showcaseCourt` (ships 0), realistic and warm, with no cartoon outline. The recipe and the order for the other places are in
+`docs/RICH-LOOK.md`. Waiting for them: whether the pilot goes on, and whether the look without the outline is the direction for the rest.
 ## 2026-12-30, the people of the story: improved further (`lane/story-people`)
 
 The owner, to the coordinator, after the new skin on the story's people: **"Keep improving them against console competitors"** (as the coordinator passed it on). On today's bodies, until the finished ones are built:
@@ -4102,3 +4108,10 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
 - **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
 - `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.
+
+### 2026-12-30, later: the owner saw the picture sheet and answered (`lane/rich-look`, by multiple choice)
+
+1. **"Yes, whole game."** The realistic look without the cartoon outline is the look for every place: the open world next, then the other Venice courts, then
+   the rest. The locked modes stay as they are. `art.showcaseCourt` therefore ships at 1.
+2. **"Day, then pink."** The new court keeps its clear late-afternoon sky, which turns pink as the match runs down.
+3. **"FEL logo in the sun."** The painted sun stays and the round FEL logo goes in the middle of it, the right way up from the play camera.
