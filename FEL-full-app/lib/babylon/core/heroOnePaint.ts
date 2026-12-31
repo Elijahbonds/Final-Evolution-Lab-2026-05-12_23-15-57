@@ -151,6 +151,8 @@ const V0 = (): Vector4 => new Vector4(0, 0, 0, 0);
 const BEARD_GRAIN = [900, 230] as const;
 /** How much of a side's colour a black garment still shows: about what today's opponents show. assumption: by eye. */
 export const SIDE_ON_BLACK = 0.10;
+/** How bright an opponent's shirt is on its inside, of its own colour. assumption: by eye. */
+export const SHIRT_INSIDE = 0.4;
 export class HeroPaintPlugin extends MaterialPluginBase {
   private mode: Mode = 'off';
   keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
@@ -304,6 +306,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
               #endif
               surfaceAlbedo = mix(mix(p, M.rgb, m), w, t) * shade;
             }
+            #ifdef NORMAL
+            // (an opponent's shirt is one layer of cloth: through the armhole one saw the back's number, bright yellow, on the inside of it. Inside, it is the shirt's own colour, in its own shade)
+            if (P.w > 1.5) surfaceAlbedo = mix(surfaceAlbedo, felHpKT.rgb * ${SHIRT_INSIDE.toFixed(2)}, smoothstep(0.05, 0.25, -dot(normalize(vNormalW), viewDirectionW)));
+            #endif
             if (D.w > 0.5) surfaceAlbedo = D.rgb * (surfaceAlbedo + vec3(${SIDE_ON_BLACK.toFixed(2)} * (1.0 - felHpLum(surfaceAlbedo))));   // (the side's colour is seen on a black shirt too)
             #ifdef FEL_HP_OVER
             surfaceAlbedo = felHpLay(surfaceAlbedo, uv, pow(clamp(shade, 0.02, 1.5), 0.4545));
