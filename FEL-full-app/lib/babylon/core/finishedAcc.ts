@@ -7,7 +7,7 @@ import { clothFieldOf, type ClothBodyField } from '../creator/clothes/bodyField'
 import { blend2, blend3, blendSkin, bodyCMesh, clipKeep, sampleField, type CMesh } from '../creator/clothes/clip';
 import { HeadKit } from '../creator/hair/headKit';
 import { headFieldOf, sampleClear, type HeadField, type HeadLandmarks } from '../creator/hair/headField';
-import { earTop } from '../creator/hair/fineKit';
+import { bandLine } from '../creator/hair/fineKit';
 import { absRest, restSkin } from '../creator/paint/surfaceMap';
 import { CHAIN_THICK, hang, lieOf, linksOf } from './finishedChain';
 import { bareBoneName } from '../anim/boneLookup';
@@ -37,22 +37,18 @@ function steppedOver(F: ClothBodyField, [a, b]: readonly [Float32Array, Float32A
 function strips(body: CMesh, [a, b]: readonly [Float32Array, Float32Array]): CMesh[] {
   const cut = (m: CMesh, f: Float32Array): CMesh => clipKeep(m, sampleField(m, f)).mesh, m = cut(cut(body, a), b), s = a.map((q, i) => (b[i] - q) / 2); return [cut(m, s), cut(m, s.map((q) => -q))];
 }
-/** Where a band goes round the head: its half height, and the height of its middle so far forward (head frame). */
-function bandLine(H: HeadField, wide: boolean): { half: number; at: (z: number) => number } {
-  const L = H.L, half = wide ? 0.0205 : 0.0125, y0 = Math.max(mix(L.brow, L.hairFront, 0.6), L.brow + half + 0.004), y1 = Math.max(earTop(new HeadKit(H)) + half + 0.002, y0 - 0.025), g = (y0 - y1) / Math.max(0.04, L.foreheadZ - 0.032);
-  return { half, at: (z) => y1 + Math.min(y0 - y1, g * Math.max(z, -0.05)) };
-}
-/** Pure: an opponent's headband, one round of cloth drawn tight over the head and the hair under it (cut from a phone's coarse skin it was lumps and scraps behind the ear, with hair through it). Hair more than 14 mm off the scalp is not pressed (assumption: a tail that hangs past, a full afro, which stands over the band). */
-export function ringOf(H: HeadField, rgb: RGB, phone: boolean, hair: readonly { P: ArrayLike<number>; I: ArrayLike<number> }[], wide = false, winding: 1 | -1 = 1): Worn {
-  const k = new HeadKit(H), { half, at } = bandLine(H, wide), cols = phone ? 48 : 96, rows = phone ? [-1, -0.62, 0, 0.62, 1] : [-1, -0.9, -0.62, -0.32, 0, 0.32, 0.62, 0.9, 1], TAU = Math.PI * 2, CAP = 0.014, t = wide ? 0.0045 : 0.0038;
+/** Pure: an opponent's headband, one round of cloth drawn tight over the head and the hair under it (cut from a phone's coarse skin it was lumps and scraps behind the ear, with hair through it). It lies on whatever hair stands under it, an afro too (that one is drawn in where the band goes: fineStyles.ts); hair that hangs is let past from 14 mm off the scalp (assumption). */
+export function ringOf(H: HeadField, rgb: RGB, phone: boolean, hair: readonly { P: ArrayLike<number>; I: ArrayLike<number>; /** it hangs and swings: a tail */ loose?: boolean }[], wide = false, winding: 1 | -1 = 1): Worn {
+  const k = new HeadKit(H), { half, at } = bandLine(k, wide), cols = phone ? 48 : 96, rows = phone ? [-1, -0.62, 0, 0.62, 1] : [-1, -0.9, -0.62, -0.32, 0, 0.32, 0.62, 0.9, 1], TAU = Math.PI * 2, t = wide ? 0.0045 : 0.0038;
   const reach = (a: number, y: number): number => { const b = k.betaAt(a, y); return k.r(a, b) * Math.cos(b); }, ang = Array.from({ length: cols }, (_, c) => (c / cols) * TAU);
-  const mid = ang.map((a) => { let y = at(0); for (let i = 0; i < 5; i++) y = at(Math.cos(a) * reach(a, y)); return y; }), skin = rows.map((v) => ang.map((a, c) => reach(a, mid[c] + v * half)));
+  const mid = ang.map((a) => { let y = at(0); for (let i = 0; i < 5; i++) y = at(Math.cos(a) * reach(a, y)); return y; }); for (let i = 0; i < (phone ? 3 : 12); i++) mid.splice(0, cols, ...mid.map((y, c) => (mid[(c + cols - 1) % cols] + 2 * y + mid[(c + 1) % cols]) / 4));   // (one easy line: no corner over the temple)
+  const skin = rows.map((v) => ang.map((a, c) => reach(a, mid[c] + v * half)));
   let need = ang.map(() => 0);
-  for (const { P, I } of hair) for (let i = 0; i + 2 < I.length; i += 3) {
+  for (const { P, I, loose } of hair) for (let i = 0; i + 2 < I.length; i += 3) {
     const q = [0, 1, 2].map((e) => { const p = [0, 1, 2].map((j) => P[I[i + e] * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); }); if (Math.max(q[0][1], q[1][1], q[2][1]) < mid[0] - 0.06 || Math.min(q[0][1], q[1][1], q[2][1]) > mid[0] + 0.03) continue;
     for (const [u, v] of [[0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5], [0.34, 0.33]]) {
       const p = [0, 1, 2].map((j) => q[0][j] + u * (q[1][j] - q[0][j]) + v * (q[2][j] - q[0][j])), c = Math.round((((Math.atan2(p[0], p[2]) + TAU) % TAU) / TAU) * cols) % cols, s = (p[1] - mid[c]) / half; if (Math.abs(s) > 1.1) continue;
-      const x = Math.hypot(p[0], p[2]) - reach(ang[c], p[1]); if (x > need[c] && x < CAP) need[c] = x;
+      const x = Math.hypot(p[0], p[2]) - reach(ang[c], p[1]); if (x > need[c] && x < (loose ? 0.014 : 0.045)) need[c] = x;
     }
   }
   const by = (q: readonly number[], c: number, d: number): number => q[(c + d + cols) % cols], r0 = phone ? 1 : 2; need = need.map((_, c) => { let m = 0; for (let d = -r0; d <= r0; d++) m = Math.max(m, by(need, c, d)); return m; }); for (let i = 0; i < r0 * 2; i++) need = need.map((q, c) => (by(need, c, -1) + 2 * q + by(need, c, 1)) / 4);
@@ -67,7 +63,7 @@ export function ringOf(H: HeadField, rgb: RGB, phone: boolean, hair: readonly { 
   return { P: Float32Array.from(P), N: lit(P, I, N), UV: Float32Array.from(UV), J: Float32Array.from(J), W: Float32Array.from(W), C: Float32Array.from(C), I: Uint32Array.from(I) };
 }
 /** Pure: the pieces of `items` on this body. */
-export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<Record<string, readonly [number, number, number]>>, items: readonly Piece[], side: Side, under?: ArrayLike<number> | null): Cut[] {
+export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<Record<string, readonly [number, number, number]>>, items: readonly Piece[], side: Side, under?: ArrayLike<number> | null, legEnd = LEG.legsleeve![1]): Cut[] {
   const out: Cut[] = [], other: Side = side === 'Left' ? 'Right' : 'Left';
   const span = (id: AccessoryId, at: Side, limb: 'arm' | 'leg', [from, to]: [number, number], lift: Cut['lift'], colour: Cut['colour']): void => {
     const J = (limb === 'arm' ? ['Arm', 'ForeArm', 'Hand'] : ['UpLeg', 'Leg', 'Foot']).map((n) => joints[at + n]); if (J.some((q) => !q)) return;
@@ -95,12 +91,12 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
     } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'sleeve');
     else if (id === 'armband') span(id, other, 'arm', ARM.armband!, terry(0.0026, 0.012), 'accent');
     else if (id === 'wristbands') for (const s of ['Left', 'Right'] as const) span(id, s, 'arm', ARM.wristbands!, terry(0.0042, 0.018), 'accent');
-    else if (id === 'legsleeve') span(id, other, 'leg', LEG.legsleeve!, cloth(0.0013), 'dark');
+    else if (id === 'legsleeve') span(id, other, 'leg', [LEG.legsleeve![0], legEnd], cloth(0.0013), 'dark');
     else if (id === 'kneesleeve') span(id, side, 'leg', LEG.kneesleeve!, cloth(0.0022), 'dark');
     else if (id === 'crewsocks') for (const s of ['Left', 'Right'] as const) span(id, s, 'leg', LEG.crewsocks!, cloth(0.0022), 'white');
     else if ((id === 'headband' || id === 'wideband') && H) {
       // level over the forehead and the brows, then down to just above the ears, a touch lower behind
-      const { half, at } = bandLine(H, id === 'wideband'), f = new Float32Array(F.n);
+      const { half, at } = bandLine(new HeadKit(H), id === 'wideband'), f = new Float32Array(F.n);
       for (let v = 0; v < F.n; v++) { if (F.headW[v] < 0.5) { f[v] = 1; continue; } const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2], z = p[0] * H.Z[0] + p[1] * H.Z[1] + p[2] * H.Z[2]; f[v] = Math.abs(y - at(z)) - half; }
       out.push({ id, f, lift: terry(id === 'wideband' ? 0.0045 : 0.0038, half), colour: 'accent' });
     }
@@ -370,9 +366,10 @@ export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly Acces
     m.isPickable = false; m.receiveShadows = true; m.material = mat; m.metadata = { felFinishedAcc: true, felNoShapeCache: true, felNoInk: true }; m.renderOutline = false; const bi = ref.getBoundingInfo(); m.setBoundingInfo(new BoundingInfo(bi.minimum.clone(), bi.maximum.clone(), m.computeWorldMatrix(true))); made.push(m);
   };
   const c = scarf ? Color3.FromHexString(scarf.hex).toLinearSpace() : null, knit: RGB = c ? [c.r, c.g, c.b] : [0, 0, 0];
-  const band = on && H ? items.find((q) => q === 'headband' || q === 'wideband') : undefined, flat = items.filter((q) => q !== band), cuts = cutsOf(F, H, joints, scarf ? [...flat, 'scarf'] : flat, side, scarf?.under); if (on) for (const q of cuts) for (let v = 0; v < F.n; v++) if (!on.bare[v]) q.f[v] = 1;
+  const band = on && H ? items.find((q) => q === 'headband' || q === 'wideband') : undefined, flat = items.filter((q) => q !== band), cuts = cutsOf(F, H, joints, scarf ? [...flat, 'scarf'] : flat, side, scarf?.under, on ? 1.66 : undefined);   // (an opponent's leg sleeve stops short of his sock: run into it, its end was torn by the sock's coarse edge on a phone)
+  if (on) for (const q of cuts) for (let v = 0; v < F.n; v++) if (!on.bare[v]) q.f[v] = 1;
   const meshOf = (g: Mesh): { P: ArrayLike<number>; I: ArrayLike<number>; J: ArrayLike<number>; W: ArrayLike<number> }[] => { const q = restSkin(g), I = g.getIndices(); return q && I ? [{ P: q.P, I, J: q.J, W: q.W }] : []; };
-  const ring = band ? ringOf(H!, rgb(1), phone, (on!.hair ?? []).flatMap(meshOf), band === 'wideband', F.winding) : null;
+  const ring = band ? ringOf(H!, rgb(1), phone, (on!.hair ?? []).flatMap((m) => meshOf(m).map((q) => ({ ...q, loose: !!(m.metadata as { felHairSway?: boolean } | null)?.felHairSway }))), band === 'wideband', F.winding) : null;
   const cut = both(both(ring, clothOf(F, cuts, { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], scarf: knit, sleeve: on?.sleeve ? (Color3.FromHexString(on.sleeve).toLinearSpace().asArray() as unknown as RGB) : rgb(0.12, 0.004) })), scarf && H ? hoodOf(F, H, knit, phone, scarf.ear) : null);
   // (dull: the low sun drew small bright spots on it that read as skin. The hood has no weave: its rows run together at the crown, and the ribs drew stripes over the brow)
   if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.specularIntensity = 0; if (scarf) m.sheen.isEnabled = false; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }

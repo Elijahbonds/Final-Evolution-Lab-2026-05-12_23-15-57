@@ -93,6 +93,8 @@ export function scalpAsMade(meshes: readonly AbstractMesh[], tier: string): numb
   return n;
 }
 
+/** A white sock, in linear light. */
+const SOCK: RGB = [0.82, 0.82, 0.8];
 /** Dress it. The materials must be this body's own copies (mirrorLook.ownMaterials) and the finishing pass already run. */
 export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier: string, can: HeroCan = canFor(id.body as never)): DressedHero {
   const phone = tier === 'mobile', out: DressedHero = { hair: 'own', skin: 0, cloth: 0 }, f = id.face;
@@ -134,7 +136,8 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       p.parts = zones.map((z) => z.part);
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i]; if (!z) { p.rects[i].set(2, 2, 2, 2); continue; }
-        const r = z.rect ?? FULL, made = z.sat === 'main' ? top : pale, own = z.part === 'hair' ? false : !pick[z.part === 'soles' ? 'shoes' : z.part];
+        // (an opponent in dark shoes: his kit's pale colour is his letters' yellow, and socks and laces are white)
+        const own_ = 'signature' in id && pick.shoes && (z.part === 'soles' || z.part === 'shoes'), r = z.rect ?? FULL, made = own_ ? SOCK : z.sat === 'main' ? top : pale, own = z.part === 'hair' ? false : !pick[z.part === 'soles' ? 'shoes' : z.part];
         const c = z.part === 'soles' || own ? made : part[z.part], b = own ? (sheet.keys?.panel ?? KEYS.panel) : panelOn(z.part === 'soles' ? part.shoes : c);
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
         const pn = z.part === 'soles' && !own ? part.shoes : dark(z, c) ? ([c[0] * PANEL_SHADE, c[1] * PANEL_SHADE, c[2] * PANEL_SHADE] as RGB) : dyed && z.sat === 'main' ? inked : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
@@ -142,7 +145,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
         // an opponent's shirt in the courts' colour (rivalsOne.ts `court`): the file's own cloth, folds and letters, with only the cloth's hue moved
         const court = (id as { shirt?: string }).shirt; if (court && asMade && z.part === 'tops' && z.sat === 'main') { const to = linearOf(court); p.mains[i].set(to[0] / Math.max(top[0], 1e-3), to[1] / Math.max(top[1], 1e-3), to[2] / Math.max(top[2], 1e-3), 3); }
         if (plain && z.sat === 'main') p.panels[i].set(c[0], c[1], c[2], p.panels[i].w);   // (the shadow rival's: one colour all over, so its letters are not seen)
-        const tr = plain && z.sat === 'main' ? c : trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
+        const tr = plain && z.sat === 'main' ? c : own_ ? (z.part === 'soles' ? part.shoes : SOCK) : trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
       }
       if (sheet.print) {
         const j = id.jersey ?? { number: 0, name: '' }, key = `${j.number}|${j.name}`;

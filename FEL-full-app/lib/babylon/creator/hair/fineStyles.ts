@@ -2,7 +2,7 @@
 // is one of a few families (coily, brushed waves, loose locks, tied, two puffs, plaits) with its own numbers, made on the head it is worn on (fineKit.ts). The ids are the
 // catalog's, so whatever a player saved or bought keeps its name and gets this hair; the durag and the headwrap are fineCovers.ts's, the hijab finishedAcc.ts's.
 
-import { curls, DEG, FB, Scalp, combed, crown, earTop, packed, tufts, fall, fineLine, lock, net, rootsOf, sparse, spotAt, toTie, type Layer, type Spot } from './fineKit';
+import { bandLine, curls, DEG, FB, Scalp, combed, crown, earTop, packed, tufts, fall, fineLine, lock, net, rootsOf, sparse, spotAt, toTie, type Layer, type Spot } from './fineKit';
 import { add, clamp, cross, dot, hash, keyed, len, mix, noise3, norm, scale, smooth, sub, type V3 } from './geo';
 import { angOf, dirOf } from './headField';
 import { rayEllipsoid, tail, type Ctx } from './prims';
@@ -76,7 +76,7 @@ const fadeAt = (c: Ctx, y0: (a: number) => number, band: number, floor = 0) => (
 interface Loose {
   part?: number; to: [number, number][]; gap?: number; wide?: number; wave?: { amp: number; period: number }; body?: number; messy?: number; ragged?: number; lift?: number; rise?: number; fall?: number;
   /** the longest a lock is, and that at the sides as a share of it */
-  length?: number; sides?: number; /** no lock is longer than this at its place (metres): a cut edge that ends at the line instead of hanging over it in teeth */ trim?: (q: Spot) => number; band?: number; /** it lies on the skull: nothing heaped beside the parting */ flat?: boolean; /** cut to one line */ even?: boolean; comb?: (q: Spot) => V3; keep?: (q: Spot) => boolean; line?: (a: number) => number; face?: number; streak?: (i: number, q: Spot) => boolean; swing?: boolean; base?: number; curlEnds?: boolean;
+  length?: number; sides?: number; /** no lock is longer than this at its place (metres): a cut edge that ends at the line instead of hanging over it in teeth */ trim?: (q: Spot) => number; band?: number; /** it lies on the skull: nothing heaped beside the parting */ flat?: boolean; /** cut to one line */ even?: boolean; comb?: (q: Spot) => V3; keep?: (q: Spot) => boolean; line?: (a: number) => number; face?: number; streak?: (i: number, q: Spot) => boolean; swing?: boolean; base?: number; curlEnds?: boolean; /** see FallSpec */ hug?: boolean;
   /** a phone's curls: fields of coils on the same locks, for bent ribbons of its few triangles drew as zigzags */ coils?: boolean
 }
 function loose(c: Ctx, o: Loose): Scalp {
@@ -102,7 +102,7 @@ function loose(c: Ctx, o: Loose): Scalp {
     const id = li * 1000 + i, side = Math.sign(q.p[0] - px) || 1, back = smooth(...((o.length ?? 1) < 0.07 ? [0.03, -0.05] : [0.0, -0.075]) as [number, number], q.p[2]), wall = smooth(0.85, 0.35, q.d[1]) * ((o.length ?? 1) > 0.07 ? smooth(42, 74, deg(q.a)) : 1);
     const own = o.comb?.(q), ahead = o.flat ? smooth(0.0, 0.05, q.p[2]) : 0, comb: V3 = own ?? (ahead ? [side, 0, -0.75 * ahead] : null) ?? [mix(side * (1 - back), 0, wall), -wall, mix(-0.12 - 0.88 * back, -0.15 * back, wall)];
     const to = keyed(o.to, deg(q.a)) + (o.ragged ?? 0.012) * 2 * (hash(id, 3) - 0.5), long = (o.length ?? 1) * (0.8 + 0.35 * hash(id, 4)) * mix(o.sides ?? 1, 1, smooth(L.ear.top, L.ear.top + 0.06, q.y)), cutTo = o.trim ? Math.min(long, o.trim(q)) : long;
-    const F = fall(c, q, { to, length: cutTo, off: (off * (o.lift ?? 1) + over(q)) * press, comb, seed: id, messy: o.messy, wave: o.wave, rise: (o.rise ?? 0.05) * (1 - 0.5 * wall) * (li === 2 && (o.length ?? 1) > 0.07 ? 0.5 : 1), fall: o.fall, lies: (!!o.keep || many) && c.tier === 'mobile', cap: many && o.flat && !puffed ? 0.0036 + 0.0008 * li : undefined, face: o.face ?? (o.flat ? 76 : undefined), body: (o.body ?? 0) * press, swept: o.flat ? 0.22 * ahead : undefined, straight: o.flat, part: o.flat ? px : undefined, snug: o.flat ? 0.75 : undefined });
+    const F = fall(c, q, { to, length: cutTo, off: (off * (o.lift ?? 1) + over(q)) * press, comb, seed: id, messy: o.messy, wave: o.wave, rise: (o.rise ?? 0.05) * (1 - 0.5 * wall) * (li === 2 && (o.length ?? 1) > 0.07 ? 0.5 : 1), fall: o.fall, lies: (!!o.keep || many) && c.tier === 'mobile', cap: many && o.flat && !puffed ? 0.0036 + 0.0008 * li : undefined, face: o.face ?? (o.flat ? 76 : undefined), body: (o.body ?? 0) * press, swept: o.flat ? 0.22 * ahead : undefined, straight: o.flat, part: o.flat ? px : undefined, hug: o.hug, snug: o.flat ? 0.75 : undefined });
     if (F.P.length < 4) return;
     all.push({ ...F, wide: (o.wide ?? 0.02) * at(c, 1, 1.5, 2.4) * (many ? 0.62 : 1) * (0.8 + 0.4 * hash(id, 5)) * (q.e < 0.01 ? 0.8 : 1), band: o.coils ? FB.cut + (li ? 4 : 2) : li === 0 ? FB.lock + (i % 3) : o.band ?? FB.lock + Math.floor(3 * hash(id, 6)), shade: (li === 0 && depths.length > 1 ? (sheet ? 0.88 : 0.66) : li === 1 && depths.length > 2 ? 0.86 : 1) * (sheet ? 0.94 + 0.12 * hash(id, 7) : 0.88 + 0.24 * hash(id, 7)), long: sheet, streak: o.streak?.(id, q) ? 1 : 0, flat: li === 0, soft: (!!o.flat || !!o.keep || (o.length ?? 1) < 0.07) && q.e > (o.keep ? 0 : 0.02), even: !!o.even, close: !!o.flat || !!o.keep, short: !!o.keep, inner: (q.e > 0.012 && Math.abs(q.p[0] - px) > 0.02) || (!!o.keep && c.tier === 'mobile') });
   }));
@@ -229,10 +229,12 @@ R['High-Top Fade'] = (c) => {
 };
 R.Afro = (c) => afro(c, 0.058);
 /** An afro standing `out` off the head. */
-function afro(c: Ctx, out: number): void {
+function afro(c: Ctx, out: number, phone = 24, banded = false): void {
+  // (`banded`: drawn in where a headband goes, two thirds of the way at the band's middle, back to its own shape 3 cm above and below. assumption: by eye)
+  const line_ = banded ? bandLine(c.k) : null, tied = (q: Spot): number => (line_ ? 1 - 0.66 * Math.exp(-(((q.p[1] - line_.at(q.p[2])) / 0.019) ** 2)) : 1);
   const k = c.k, ctr: V3 = [0, 0.03, -0.016], rad: V3 = [k.L.halfWidth + out, k.L.top - 0.03 + out, (k.L.foreheadZ - k.L.back) / 2 + out - 0.006];
   const L = k.L, line = (a: number): number => keyed([[0, L.hairFront], [28, L.hairFront - 0.003], [44, L.hairFront - 0.014], [56, earTop(k) + 0.018], [63, earTop(k) - 0.008], [70, L.ear.bottom + 0.026], [80, L.ear.bottom + 0.016], [108, L.ear.bottom + 0.008], [126, L.nape + 0.014], [180, L.nape]], deg(a));
-  coily(c, { line, full: true, solid: 0.8, soft: 0.01, h: (q) => Math.max(0.004, (rayEllipsoid(q.d, ctr, rad) - k.r(q.a, q.b, true)) * Math.pow(smooth(-0.002, mix(0.034, 0.012, smooth(45, 75, deg(q.a))), q.e), 0.6) * (0.93 + 0.08 * noise3(q.d[0] * 4, q.d[1] * 4, q.d[2] * 4) + 0.06 * noise3(q.d[0] * 13, q.d[1] * 13, q.d[2] * 13))), curls: 5600, curl: 0.0068, n: at(c, 40, 24, 16), per: 2, layers: at(c, 4, 3, 2) });
+  coily(c, { line, full: true, solid: 0.8, soft: 0.01, h: (q) => Math.max(0.004, tied(q) * (rayEllipsoid(q.d, ctr, rad) - k.r(q.a, q.b, true)) * Math.pow(smooth(-0.002, mix(0.034, 0.012, smooth(45, 75, deg(q.a))), q.e), 0.6) * (0.93 + 0.08 * noise3(q.d[0] * 4, q.d[1] * 4, q.d[2] * 4) + 0.06 * noise3(q.d[0] * 13, q.d[1] * 13, q.d[2] * 13))), curls: 5600, curl: 0.0068, n: at(c, 40, phone, 16), per: 2, layers: at(c, 4, 3, 2) });
 }
 R.Mohawk = (c) => { coily(c, { h: (q) => mix(0.0016, 0.052 * (1 - 0.35 * smooth(0, -0.09, q.p[2])), smooth(0.030, 0.016, Math.abs(q.p[0]))), fade: (q) => mix(0.45, 1, smooth(0.042, 0.034, Math.abs(q.p[0]))), wall: (q) => smooth(0.038, 0.034, Math.abs(q.p[0])), solid: 0.72, curls: 700, curl: 0.012, n: at(c, 60, 40, 20) }); };
 R.Frohawk = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => mix(top(q, 0.002, 0.007, e, e + 0.05), 0.046 * (1 - 0.3 * smooth(-0.02, -0.1, q.p[2])), smooth(0.052, 0.022, Math.abs(q.p[0]))), fade: (q) => Math.max(fadeAt(c, () => e + 0.03, 0.05, 0.3)(q), smooth(0.05, 0.03, Math.abs(q.p[0]))), wall: (q) => smooth(0.06, 0.056, Math.abs(q.p[0])), solid: 0.6, curls: 480, curl: 0.013, n: at(c, 46, 36, 18) }); };
@@ -376,10 +378,12 @@ export const FINE_STYLES: Readonly<Record<string, Recipe>> = R;
 export const OPPONENT_STYLES: Readonly<Record<string, { like: string; make: Recipe }>> = {
   'Full Bun': { like: 'Bun', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 32 * DEG, { knot: 0.006 }); strays(c, S, knot, at(c, 10, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.04, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.15, 0])), 0.05, 2.4); } },
   'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true, blunt: true }); } },
-  'Short Afro': { like: 'Afro', make: (c) => afro(c, 0.033) },
+  /** the same afro on a coarser net on a phone: with his headband and his chain it was 600 triangles over what a phone body may be */
+  'Light Afro': { like: 'Afro', make: (c) => afro(c, 0.058, 20, true) },
+  'Short Afro': { like: 'Afro', make: (c) => afro(c, 0.033, 24, true) },
   /** the same braids with fewer bends on a phone, so that she and her wristbands stay under what a phone body may weigh */
   'Light Box Braids': { like: 'Box Braids', make: (c) => boxBraids(c, 0.0045) },
-  'Swept Bob': { like: 'Bob', make: (c) => { const L = c.k.L; loose(c, { part: -0.034, to: [[0, L.chin.y + 0.012], [90, L.chin.y - 0.002], [180, L.chin.y - 0.012]], ragged: 0.0035, even: true, flat: true, rise: 0.02, body: 0.005, face: 58, wave: { amp: 0.0006, period: 0.09 }, swing: c.tier !== 'mobile' }); fringe(c, -0.034); } },
+  'Swept Bob': { like: 'Bob', make: (c) => { const L = c.k.L; loose(c, { part: -0.034, to: [[0, L.chin.y + 0.012], [90, L.chin.y + 0.002], [180, L.chin.y - 0.004]], ragged: 0.0035, even: true, hug: true, flat: true, rise: 0.02, body: 0.005, face: 58, wave: { amp: 0.0006, period: 0.09 }, swing: c.tier !== 'mobile' }); fringe(c, -0.034); } },
   'Combed Back': { like: 'Swept', make: (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0025); loose(c, { keep: (q) => q.y > e + 0.008, gap: at(c, 0.0098, 0.0082, 0.013), wide: at(c, 0.0125, 0.0085, 0.017), length: 0.1, sides: 0.34, to: [[0, L.nape - 0.01], [180, L.nape - 0.01]], comb: (q) => [q.p[0] * 0.8, -0.12 * smooth(L.ear.top + 0.05, L.ear.top, q.y), -1], messy: 0.03, rise: 0.08, fall: 0.06, face: 0, ragged: 0.004, body: 0.003, swing: false }); } },
   'Short Twists': { like: 'Twists', make: (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0055, to: [[0, mix(L.mouth.y, L.top, 0.36)], [90, mix(L.mouth.y, L.top, 0.1)], [180, L.neckTop + 0.012]], length: 0.15, uneven: 0.007, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 22, sides: 6, end: 0.85, messy: 0.12 }); } },
 };

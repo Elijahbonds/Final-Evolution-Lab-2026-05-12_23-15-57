@@ -36,7 +36,7 @@ export function readRivalTone(): number { const u = urlLook('art.rivalTone'); re
  *  the two as the eye counts lightness and colour, and what the tone has to be for that. Not the middle of two file colours: today's legs are far darker and redder than the tone they are made from. */
 export const HALF_TONE: Readonly<Record<string, string>> = {
   grit: '#653E2C', nyx: '#613322', blaze: '#DF9979', ace: '#482B1E', umber: '#5F3121', bolt: '#C38E6F', echo: '#5D2F1F', tusk: '#5B311F', wisp: '#DAA485', fable: '#CE9777',
-  colt: '#C49073', dash: '#583221', halo: '#D7A387', jinx: '#E19E81', kite: '#D8A07E',
+  colt: '#C49073', dash: '#583221', halo: '#D7A387', jinx: '#E19E81', kite: '#D8A07E', lux: '#462A1D', mako: '#CF9674', orbit: '#CB794E', quill: '#D7997E',
 };
 /** Somebody not built yet, so not measured: what the measured ones needed, by how light the tone is (share of red, green and blue kept at 0.08 of the light and under, and at 0.5 and over). */
 const HALF_DEEP = [0.67, 0.56, 0.54], HALF_LIGHT = [0.84, 0.73, 0.68];
@@ -51,7 +51,7 @@ export function rivalTone(key: string, t: number): string {
 /** Today's dark trainers. assumption: by eye beside today's. */
 const SHOES = '#1B1B1F';
 /** In the story today's bands are cream, whatever the person's colour: the match's accent read as orange there on the finished bodies (the coordinator, 2026-12-31). The same cream as Nyx's sleeve. */
-export const STORY_BAND = '#DCCFA6';
+export const STORY_BAND = '#EBD29A';
 /** The looks as planned; a person joins the game's list below once their files are in public/models/rivals-one/. */
 export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   tusk: { sex: 'man', skin: '#6B432D', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full', wears: { items: ['chain'], accent: '#f1a208', side: 'Right' } },
@@ -63,25 +63,25 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   bolt: { sex: 'man', skin: '#DBAE8F', hair: 'Swept', cut: 'Combed Back', hairColour: '#0B0B0B', shoes: SHOES, wears: { items: ['headband'], accent: '#111418', side: 'Right' } },
   colt: { sex: 'man', skin: '#D9AC8E', hair: 'Twists', cut: 'Short Twists', hairColour: '#E6D9C4', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
   dash: { sex: 'man', skin: '#6D442D', hair: 'Fade', hairColour: '#492F27', wears: { items: ['headband', 'armsleeve'], accent: '#8d5bd6', side: 'Right' } },
-  echo: { sex: 'woman', skin: '#6F4230', hair: 'Box Braids', cut: 'Light Box Braids', hairColour: '#0B0B0B', shoes: SHOES, court: '#5E4E93', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
+  echo: { sex: 'woman', skin: '#6F4230', hair: 'Box Braids', cut: 'Light Box Braids', hairColour: '#0B0B0B', shoes: SHOES, court: '#675791', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
   grit: { sex: 'man', skin: '#7C503A', hair: 'Buzz', hairColour: '#0B0B0B', wears: { items: ['armsleeve', 'legsleeve'], accent: '#111418', side: 'Right' } },
   halo: { sex: 'woman', skin: '#E5B89D', hair: 'Ponytail', cut: 'Full Ponytail', hairColour: '#553927', wears: { items: ['headband'], accent: '#f1a208', side: 'Right' } },
   jinx: { sex: 'man', skin: '#F0B498', hair: 'Swept', hairColour: '#2F2C27', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
   kite: { sex: 'woman', skin: '#E5B492', hair: 'Bun', cut: 'Full Bun', hairColour: '#563125', wears: { items: ['headband', 'wristbands'], accent: '#111418', side: 'Left' } },
-  lux: { sex: 'man', skin: '#60402D', hair: 'Afro', hairColour: '#0B0B0B', wears: { items: ['headband', 'chain'], accent: '#e63946', side: 'Right' } },
+  lux: { sex: 'man', skin: '#60402D', hair: 'Afro', cut: 'Light Afro', hairColour: '#0B0B0B', wears: { items: ['headband', 'chain'], accent: '#e63946', side: 'Right' } },
   mako: { sex: 'man', skin: '#E5B391', hair: 'Cropped', hairColour: '#0B0B0B', wears: { items: ['legsleeve'], accent: '#1d3557', side: 'Right' } },
-  nyx: { sex: 'woman', skin: '#6F402C', hair: 'Bob', cut: 'Swept Bob', hairColour: '#0B0B0B', shoes: SHOES, wears: { items: ['armsleeve'], accent: '#111418', side: 'Left' }, sleeve: '#DCCFA6' },
+  nyx: { sex: 'woman', skin: '#6F402C', hair: 'Bob', cut: 'Swept Bob', hairColour: '#0B0B0B', shoes: SHOES, wears: { items: ['armsleeve'], accent: '#111418', side: 'Left' }, sleeve: '#EBD29A' },
   orbit: { sex: 'man', skin: '#E19669', hair: 'Buzz', hairColour: '#492F27', wears: { items: [], accent: '#e76f51', side: 'Right' } },
-  quill: { sex: 'woman', skin: '#E5AE93', hair: 'Bob', hairColour: '#9B9484', wears: { items: ['wristbands'], accent: '#e76f51', side: 'Right' } },
+  quill: { sex: 'woman', skin: '#E5AE93', hair: 'Bob', cut: 'Swept Bob', hairColour: '#D8CCB2', wears: { items: ['wristbands'], accent: '#e76f51', side: 'Right' } },
   rook: { sex: 'man', skin: '#E6A47A', hair: 'Cropped', hairColour: '#2A1A12', wears: { items: ['headband'], accent: '#457b9d', side: 'Right' } },
   sol: { sex: 'man', skin: '#E2AF8F', hair: 'Wavy', hairColour: '#0B0B0B', wears: { items: ['wristbands', 'armsleeve'], accent: '#111418', side: 'Right' } },
-  umber: { sex: 'woman', skin: '#70432F', hair: 'Afro', cut: 'Short Afro', hairColour: '#0B0B0B', shoes: SHOES, court: '#3F6A5C', wears: { items: ['headband'], accent: '#e63946', side: 'Right' } },
+  umber: { sex: 'woman', skin: '#70432F', hair: 'Afro', cut: 'Short Afro', hairColour: '#0B0B0B', shoes: SHOES, court: '#4F715B', wears: { items: ['headband'], accent: '#e63946', side: 'Right' } },
   volt: { sex: 'man', skin: '#DBAC8F', hair: 'Taper', hairColour: '#4B3D31', wears: { items: ['armsleeve', 'legsleeve'], accent: '#2a9d8f', side: 'Right' } },
   yara: { sex: 'woman', skin: '#C28C71', hair: 'Braided Ponytail', hairColour: '#17110E', wears: { items: ['wristbands'], accent: '#457b9d', side: 'Right' } },
   zeal: { sex: 'man', skin: '#E4B38F', hair: 'Swept', hairColour: '#B62756', wears: { items: ['chain', 'wristbands'], accent: '#e63946', side: 'Right' } },
 };
 /** Only people whose files are there. The tests hold the two together. */
-export const RIVALS_BUILT: readonly string[] = ['tusk', 'wisp', 'fable', 'grit', 'echo', 'blaze', 'ace', 'bolt', 'colt', 'dash', 'halo', 'jinx', 'kite', 'nyx', 'umber'];
+export const RIVALS_BUILT: readonly string[] = ['tusk', 'wisp', 'fable', 'grit', 'echo', 'blaze', 'ace', 'bolt', 'colt', 'dash', 'halo', 'jinx', 'kite', 'nyx', 'umber', 'lux', 'mako', 'orbit', 'quill'];
 export const RIVAL_LOOKS: Readonly<Record<string, RivalLook>> = Object.fromEntries(RIVALS_BUILT.map((k) => [k, RIVAL_PLANS[k]]));
 const DIR = '/models/rivals-one/', TODAY = /^\/models\/rivals\/([a-z]+)\.glb$/, MINE = /^\/models\/rivals-one\/([a-z]+)\/\1(?:\.mobile)?\.glb$/;
 /** Pure: the finished file for one of today's opponents, or null (knob off, another sport, nobody built yet, any other body). */

@@ -53,7 +53,7 @@ describe('art.rivalsOne', () => {
     expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('fitForName(String(opts.name ?? opts.tint)).accent : null, storyOneHere(');
   });
   it('a cut of their own is one the hair library builds and nobody can pick', () => {
-    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(7); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
+    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(9); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
   });
   it('the skin is halfway between the roster’s tone and today’s look (the owner), the roster’s at 0, and never deeper than a body may wear', () => {
     expect(RIVAL_TONE).toBe(0.5); const l = (h: string): number => { const [r, g, b] = linearOf(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -66,7 +66,7 @@ describe('art.rivalsOne', () => {
     // in the story every band is today's cream and the shirt is the file's own; on a court the match's accent, and the shirt in the court's own colour where one colour cannot do both
     for (const k of ['umber', 'bolt', 'echo', 'nyx']) { const court = rivalIdentity(k, '#FF8800')!, story = rivalIdentity(k, '#FF8800', true)!; expect([court.signature.accent, story.signature.accent], k).toEqual(['#FF8800', STORY_BAND]); expect([court.shirt, story.shirt], k).toEqual([RIVAL_PLANS[k].court, undefined]); expect(court.palette.shoes).toBe(story.palette.shoes); }
     expect(Object.keys(RIVAL_PLANS).filter((k) => RIVAL_PLANS[k].court)).toEqual(['echo', 'umber']); expect(Object.keys(RIVAL_PLANS).filter((k) => RIVAL_PLANS[k].shoes)).toEqual(['bolt', 'echo', 'nyx', 'umber']);
-    expect(rivalIdentity('nyx', '#FF8800')!.signature.sleeve).toBe('#DCCFA6'); expect(rivalIdentity('blaze', '#FF8800')!.signature.sleeve).toBeUndefined();
+    expect(rivalIdentity('nyx', '#FF8800')!.signature.sleeve).toBe('#EBD29A'); expect(rivalIdentity('blaze', '#FF8800')!.signature.sleeve).toBeUndefined();
   });
   it('the shadow wears a plain light top where the player owns no shirt but the first ones; a bought or a numbered one stays', () => {
     const plain = identityFrom({ look: { face: {} } }, { body: 'kit-male' } as never, null), own = { ...plain, palette: { ...plain.palette, jersey: '#C9A7E8' }, wardrobe: { ...plain.wardrobe, tops: 'top_lab' }, jersey: { number: 0, name: '' } } as typeof plain;

@@ -36,6 +36,12 @@ export function earTop(k: HeadKit): number {
   y = Math.min(k.L.ear.top, y > k.L.ear.bottom ? y + 0.003 : k.L.ear.top); ears.set(k, y); return y;
 }
 
+/** Where a headband goes round the head: its half height, and the height of its middle so far forward (head frame). Level over the brow, then down to just above the ears, a touch lower behind. */
+export function bandLine(k: HeadKit, wide = false): { half: number; at: (z: number) => number } {
+  const L = k.L, half = wide ? 0.0205 : 0.0125, y0 = Math.max(mix(L.brow, L.hairFront, 0.6), L.brow + half + 0.004), y1 = Math.max(earTop(k) + half + 0.002, y0 - 0.025), g = (y0 - y1) / Math.max(0.04, L.foreheadZ - 0.032);
+  return { half, at: (z) => y1 + Math.min(y0 - y1, g * Math.max(z, -0.05)) };
+}
+
 export class Scalp {
   private line: V3[] = [];
   readonly low: (a: number) => number;
@@ -160,6 +166,8 @@ export function lock(c: Ctx, P: readonly V3[], N: readonly V3[], o: LockLook, at
 }
 
 export interface FallSpec {
+  /** below the ears no lock stands further out than the head is wide there: one that came round it fast ran on straight and stuck out behind (a bob on a phone) */
+  hug?: boolean;
   /** where it ends: a height, or a length */
   to?: number; length: number;
   /** metres off the head at the root (the hair under it), and how fast it turns down */
@@ -222,6 +230,7 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
   // over the shoulder it bends, it never kinks
   for (let s = 0; s < 14; s++) for (let i = 1; i < P.length - 1; i++) if (P[i][1] < chinY + 0.035) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
   if (o.to != null && o.to < chinY) for (let s = 0; s < 10; s++) { const was = N.slice(); for (let i = 1; i < N.length - 1; i++) if (P[i][1] < chinY + 0.05) N[i] = norm(add(scale(was[i], 0.5), add(was[i - 1], was[i + 1]), 0.25)); }   // (its face turns as slowly)
+  if (o.hug) for (let i = 1; i < P.length; i++) { const x = P[i]; if (x[1] > L.ear.y) continue; const a = Math.atan2(x[0], x[2]), b = k.betaAt(a, L.ear.y), top = k.r(a, b) * Math.cos(b) + o.off + 0.005, R = Math.hypot(x[0], x[2]); if (R > top) P[i] = [(x[0] * top) / R, x[1], (x[2] * top) / R]; }
   if (o.wave) { let s = 0; const ph = 6.28 * hash(o.seed, 9); for (let i = 1; i < P.length; i++) { s += st; const T = norm(sub(P[i], P[i - 1])), side = norm(cross(T, N[i])), k1 = o.wave.amp * smooth(0.015, 0.08, s); P[i] = add(add(P[i], side, k1 * Math.sin((s / o.wave.period) * 6.28 + ph)), N[i], o.wave.amp * low(P[i]) * smooth(0.035, 0.12, s) * 0.5 * (1 + Math.cos((s / o.wave.period) * 6.28 + ph))); } }
   return { P, N };
 }

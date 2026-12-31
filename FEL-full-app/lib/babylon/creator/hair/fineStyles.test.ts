@@ -44,6 +44,9 @@ describe('the hair library', () => {
     }
   });
   it('its picture ships, one for a computer and one for a phone', () => { for (const f of Object.values(FINE_FILES)) expect(existsSync(`public${f}`), f).toBe(true); expect(Math.max(FB.coils, FB.curl)).toBeLessThan(FINE_BANDS); });
+  it.each(['desktop', 'mobile'] as const)('a bob hangs down behind on a %s: no lock runs on out past the head', (tier) => {
+    const { H } = heads['cast-one'], g = make('cast-one', 'Swept Bob', tier), k = new HeadKit(H); let far = 0; for (let v = 0; v < g.verts; v++) { const x = g.hf[v * 3], y = g.hf[v * 3 + 1], z = g.hf[v * 3 + 2], a = Math.atan2(x, z), b = k.betaAt(a, H.L.ear.y); if (z < -0.02 && y < H.L.ear.y - 0.01) far = Math.max(far, Math.hypot(x, z) - k.r(a, b) * Math.cos(b)); } expect(far).toBeGreaterThan(0); expect(far).toBeLessThan(0.014);
+  });
   it.each(['hero-one', 'cast-one'])('%s: every style, alone and with the longest beard, stays inside the budget and is drawn from the sheet', (f) => {
     for (const tier of ['desktop', 'mobile', 'crowd'] as const) for (const style of HAIR_STYLES) {
       const g = make(f, style, tier, tier === 'crowd' ? null : 'long'); expect(g.tris, `${style} ${tier}`).toBeLessThanOrEqual(HAIR_BUDGET[tier].tris);
