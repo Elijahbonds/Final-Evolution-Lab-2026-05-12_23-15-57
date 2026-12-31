@@ -7,6 +7,9 @@ import { defenceHintShown } from '@/lib/ui/defenceHint';
 import { hintFor, type HintState } from '../modes/onevoneRules';
 import { touchHint } from './hudHints';
 import { DriftPress } from './threesDeck';
+import { CALLOUT_SPOT, calloutCss } from '../premium/juiceStyles';
+import { PILL_HALF_PX, PILL_SLOT_TOP_PX, uprightCalloutSpot, uprightPillSpot } from './uprightCallout';
+import { LINE_SLOT_TOP } from '@/lib/ui/hudZones';
 import { oneVOneDeckFor, oneVOneDeckOverrides, oneVOneDeckSlots, slotSig, type OneVOneDeck } from './touch2k';
 
 afterEach(() => resetFeelForTests());
@@ -62,5 +65,24 @@ describe('1v1 hints on a phone', () => {
     expect(touchHint(hintFor(DEF), 'onevone')).toContain('SHOOT = STEAL ON THE CROSSOVER');
     resetFeelForTests();
     expect(touchHint('SQUARE (L) SHOOT', 'onevone')).toBe('SHOOT');
+  });
+});
+
+describe('the message on an upright phone: off the buttons, in the slot for lines', () => {
+  // the real 1v1 / 3v3 page on a 390 x 844 phone: a stage 792 px tall, the deck's top button from 514 to 578 px down it
+  const STAGE = 792, BUTTONS_TOP = 514;
+  const box = (top: number): [number, number] => [(top / 100) * STAGE - PILL_HALF_PX, (top / 100) * STAGE + PILL_HALF_PX];
+  it('the usual spot is on the top button; the new one starts at the line slot and is far above the buttons, under a full slot too', () => {
+    expect(PILL_SLOT_TOP_PX).toBe(parseFloat(LINE_SLOT_TOP) * 16);
+    expect(box(CALLOUT_SPOT.top)[1]).toBeGreaterThan(BUTTONS_TOP);   // the fault
+    const empty = uprightPillSpot(STAGE, null); expect(empty.left).toBe(50); expect(Math.round(box(empty.top)[0])).toBe(PILL_SLOT_TOP_PX);
+    for (const lines of [64, 100, 150, 200]) { const [a, b] = box(uprightPillSpot(STAGE, lines).top); expect(a).toBeGreaterThan(lines); expect(b).toBeLessThan(BUTTONS_TOP); }
+    expect(calloutCss('#fff', empty)).toContain(`top:${empty.top}%`);
+  });
+  it('no screen, no deck: the usual spot; only 1v1 and 3v3 ask, and the 3v3 keeps its spot behind the play', () => {
+    expect(uprightCalloutSpot(null)).toBeNull();
+    expect(MODE).toContain('ctx.juice.calloutSpot = () => uprightCalloutSpot(');
+    expect(src('lib/babylon/modes/ThreeVThreeMode.ts')).toContain('behind() ? CALLOUT_SPOT_BEHIND : uprightCalloutSpot(eng.getRenderingCanvas())');
+    for (const f of ['DunkMode', 'DunkDuelMode', 'KarateEndlessMode', 'PhysicsArenaMode', 'ThreePointMode']) { let t = ''; try { t = src(`lib/babylon/modes/${f}.ts`); } catch { continue; } expect(t, f).not.toContain('uprightCallout'); }
   });
 });

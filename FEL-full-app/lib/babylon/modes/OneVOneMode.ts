@@ -298,6 +298,7 @@ import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round
 import type { AmbientHandle } from '../visual/EffectsKit';
 import { StickFrame } from '../core/StickFrame';   // lane/move-feel-2: a held stick keeps its court frame
 import { retreatScreenOn } from '../core/HoopsStick';   // lane/touch-2k: "right runs right" (the backpedal read by screen direction)
+import { uprightCalloutSpot } from '../ui/uprightCallout';
 import { DriftPress } from '../ui/threesDeck';   // lane/touch-fix-1: the L2 press a drift used does not plant (the 3v3's own rule)
 import { oneVOneDeckFor, deckContextOn } from '../ui/touch2k';   // lane/touch-2k: the touch deck's labels follow the play
 import { feel } from '../../feel-panel/feel';   // lane/hoops-cam: the camera knob
@@ -1523,6 +1524,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       highDir = ctx.camDirector;
       ctx.camDirector.setHighView({ court: ONEVONE_CAM_COURT, on: () => feel('hoops.oneVOneCam', ONEVONE_CAM) >= 0.5, frame: highFrame });
       ctx.camDirector.snapTo(me.root.position, RIM);
+      ctx.juice.calloutSpot = () => uprightCalloutSpot(ctx.scene.getEngine().getRenderingCanvas());   // lane/touch-fix-1: on an upright phone the message lay over the top button
       assertSpawned(ctx.scene, { hero: me.root, minWorldMeshes: 6, modeId: 'onevone' });
       lm.mark('rigs');
       resetPositions();
