@@ -4162,3 +4162,10 @@ As the coordinator passed the clicks on.
 2. **The story's save:** a signed-in adult's story save may be matched with their account's copy as soon as they enter the city, instead of only when they open the story.
 3. **The court and rim files** are open to `lane/travel`, for walking onto a court into the game, behind a switch that ships 0. The dunk contest and Karate Endless stay locked.
 4. **Friends in the air:** build it, behind a switch that ships 0. The party server's redeploy is not part of this yes and still needs its own.
+
+## The next version, the Dunk Contest's faces and the rich city (owner 2026-12-31, by multiple choice)
+
+1. **Main: "Yes, once green"** for 6164164a1. No deploy with it: the owner deploys from their own machine.
+2. **"Yes, fix the eyebrows"**: `lane/brow-fix` goes into the locked Dunk Contest. Nothing else there changes with it.
+3. **The five contest opponents get their own skin, hair and eyes back: "Yes, pictures first".** Built on a lane, and shown before it goes in.
+4. **The rich city: "Yes, turn it on".** `art.richCity` 0 to 1. A try on a real phone comes before the deploy.

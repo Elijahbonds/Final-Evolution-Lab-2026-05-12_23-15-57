@@ -5353,6 +5353,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/agents/yardDress.ts ART_YARD_DRESSED',
     hint: 'Phase 1 of the agent hub plan. The owner-only agent yard gets the code-made ground (paving under the ranks and the path, grass and sand round it), palms down both sides, cypresses along the back, flowering trees at the gate, and street furniture: lamps, benches, bins, bollards at the gate, a fence at the back, a bus shelter on the path. Nothing planted stands where a body, a desk or the walk in is. The first place the nature and street sets are used outside their test scene.',
   },
+  // ── lane/rich-city (2026-12-31; the owner, on the rich court: "Yes, whole game", its sky "Day, then pink"; on: "Yes, turn it on", 2026-12-31). ──
+  {
+    id: 'art.richCity', label: 'City: Crossroads Court and the street to the market in the rich look, with the light by the hour (1) / the city as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/adventure/city/richCity.ts ART_RICH_CITY',
+    hint: 'The first part of the open world in the look of the rich court: stone, blacktop, crossings and grass on the ground, the shade of the buildings and trees on it, the street and nature sets on it, shopfronts and lit windows on the walls, a clear sky that turns gold, pink and night. It replaces what is drawn there today. Nothing solid changes. Read at the next load.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',

@@ -16,6 +16,7 @@ import type { LightRigHandle } from '@/lib/babylon/scene/LightRig';
 import { mountEnvWeather, type EnvWeather } from '@/lib/envWeather/mount';
 import { isIdentity, type Sky, type WeatherPick } from '@/lib/envWeather/plan';
 import { blockCourtSky, cityHour, lightUnder } from './cityTime';
+import { richCityOn, richLookUnder } from './richCity';   // lane/rich-city
 
 export interface CityTimeOpts {
   lights: LightRigHandle | null | undefined;
@@ -43,12 +44,13 @@ export function mountCityTime(scene: Scene, o: CityTimeOpts): CityTime {
     if (t - last >= 1000 * CLOCK_EVERY_S) { last = t; hour = hourNow(); }
     return hour;
   };
+  const rich = richCityOn();   // lane/rich-city: the hour is in the light itself, so no tint is laid over it here
   const want = o.clock || o.pick !== 'clear' || o.blockRain;
   const weather = want ? mountEnvWeather(scene, {
     world: 'venice', lights: o.lights, phone: o.phone,
     place: {
       pick: o.pick,
-      ...(o.clock ? { look: (sky: Sky) => { const L = lightUnder(read(), sky); return isIdentity(L) ? null : L; } } : {}),
+      ...(o.clock ? { look: (sky: Sky) => { const L = rich ? richLookUnder(read(), sky) : lightUnder(read(), sky); return isIdentity(L) ? null : L; } } : {}),
       ...(o.blockRain ? { localSky: (x: number, z: number) => blockCourtSky(x, z) } : {}),
     },
   }) : null;
