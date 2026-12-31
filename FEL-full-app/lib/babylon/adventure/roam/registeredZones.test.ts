@@ -33,9 +33,9 @@ afterEach(() => { resetFeelForTests(); roamUi.set({ line: null, sub: null, bar01
 const PW_ZONE = 'pw.zone.east';
 
 describe('wave 8: roaming zones of a registered world (pass 26\'s hook)', () => {
-  it('both switches ship 0; with worlds.proving 0 the zones are pass 18\'s own list, the same entries in the same order', () => {
+  it('worlds.proving ships 0, encounters 1; with worlds.proving 0 the zones are pass 18\'s own list, the same entries in the same order', () => {
     expect(WORLDS_PROVING).toBe(0);
-    expect(ROAM_ENCOUNTERS).toBe(0);
+    expect(ROAM_ENCOUNTERS).toBe(1);
     for (const ids of [['sandbox'], ['hub', 'w1'], ['hub', 'w1', 'w2'], ['hub', 'w1', PROVING_ID], [PROVING_ID], []]) {
       const a = roamZonesFor(ids), b = zonesOf(ids);
       expect(a).toEqual(b);
@@ -120,8 +120,8 @@ describe('wave 8: roaming zones of a registered world (pass 26\'s hook)', () => 
 });
 
 describe('wave 8: posture across calm and rouse (advWin.posture)', () => {
-  it('ships 0; a foe\'s posture record is not written by the re-registration the roam mount does, switch off or on', () => {
-    expect(WIN_POSTURE).toBe(0);
+  it('ships 1; a foe\'s posture record is not written by the re-registration the roam mount does, switch off or on', () => {
+    expect(WIN_POSTURE).toBe(1);
     for (const on of [0, 1]) {
       resetFeelForTests();
       if (on) knobs({ 'advWin.posture': 1 });

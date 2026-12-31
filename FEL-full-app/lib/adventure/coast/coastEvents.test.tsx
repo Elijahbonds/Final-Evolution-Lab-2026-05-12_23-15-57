@@ -82,8 +82,9 @@ const dayFor = (id: string, part: CoastPart): number => { for (let d = 20000; d 
 const landing = (): Pt => { const s = arrivalSpawn().pos; return [s.x, s.z]; };
 
 describe('coast.events: the switch', () => {
-  it('ships OFF', () => { expect(COAST_EVENTS).toBe(0); expect(coastEventsOn()).toBe(false); });
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => { expect(COAST_EVENTS).toBe(1); expect(coastEventsOn()).toBe(true); });
   it('off: the mode mounts nothing, builds no mesh, reads no storage, and the page draws nothing', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('coast.events', 0);
     const engine = new NullEngine(), scene = new Scene(engine);
     const store = new SpyStore();
     const g = globalThis as { window?: unknown };

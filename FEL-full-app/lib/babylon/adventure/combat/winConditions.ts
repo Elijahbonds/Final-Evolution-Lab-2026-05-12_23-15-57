@@ -33,10 +33,10 @@ import { elementMultiplier, type ActorId, type AdventureActor, type AdventureBus
 import { skillTreesOn } from '../skills/switches';
 import type { FightState } from './fightState';
 import { HIT } from './tuning';
-import { knockbackScale, postureBreakSec, postureDrainPerSec, postureMax, shieldOn } from './winSwitches';
+import { knockbackScale, postureBreakSec, postureDrainPerSec, postureMax, shieldOn, winBossesOnly } from './winSwitches';
 
 export {
-  WIN_POSTURE, WIN_SHIELD, WIN_KNOCKBACK, WIN_RING_OUT, WIN_POSTURE_FINISH, WIN_RESULT, WIN_AIR_FOLLOW, WIN_HUD,
+  WIN_BOSSES_ONLY, winBossesOnly, WIN_POSTURE, WIN_SHIELD, WIN_KNOCKBACK, WIN_RING_OUT, WIN_POSTURE_FINISH, WIN_RESULT, WIN_AIR_FOLLOW, WIN_HUD,
   POSTURE_MAX, POSTURE_DRAIN_PER_SEC, POSTURE_BREAK_SEC, KNOCKBACK_SCALE, RING_TEETER_SEC, SHIELD_PIP, SHIELD_PIPS_MAX,
   postureOn, shieldOn, knockbackOn, ringOutOn, postureFinishOn, winResultOn, airFollowOn, winHudOn,
   postureMax, postureDrainPerSec, postureBreakSec, knockbackScale, ringTeeterSec,
@@ -59,6 +59,12 @@ export const POSTURE = {
 /** Does this body have a posture meter? Every fighter who is not a foe; a foe only when the data names it (story set pieces stay as they are). */
 export function hasPosture(a: AdventureActor, fs: FightState): boolean {
   return (a.kind !== 'monster' && a.kind !== 'boss') || fs.winFoe;
+}
+
+/** Is this hit part of a fight posture belongs to? With `advWin.bossesOnly` (the default) one of the two must be a boss the data names, so a crowd never opens you. */
+export function postureFight(attacker: AdventureActor | null, afs: FightState | null, target: AdventureActor, tfs: FightState): boolean {
+  if (!winBossesOnly()) return true;
+  return (target.kind === 'boss' && tfs.winFoe) || (!!attacker && !!afs && attacker.kind === 'boss' && afs.winFoe);
 }
 
 /** 0..1 of the meter. */

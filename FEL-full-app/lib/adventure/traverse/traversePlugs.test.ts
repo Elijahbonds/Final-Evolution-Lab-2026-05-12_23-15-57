@@ -1,6 +1,6 @@
 // Where the wall-run and the grapple plug in (lane/world-integrate): nothing registered is the kit as it was; a registered move gets the
 // ground of the place you are in, holds the body alone, and is dropped when you change places or go indoors.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
 import { buildHubWorld } from '@/lib/adventure/venice/hubWorld';
@@ -10,6 +10,9 @@ import { mountTraverse, unmountTraverse } from './traverseMount';
 import { plugTraverse, plugsOn, type TraverseGround, type TraversePlugId, type TraversePlugMove } from './traversePlugs';
 
 const outs: Array<() => void> = [];
+/** The six moves ship on since 2026-12-30 (the owner's pick); these tests are about each one alone, so they start from all of them off. */
+const movesOff = (): void => { setFeelUser(true); setFeelSession(null); for (const k of ['climb', 'vault', 'superJump', 'hoverBoard', 'wallRun', 'grapple']) setFeelOverride(`traverse.${k}`, 0); };
+beforeEach(movesOff);
 afterEach(() => { for (const o of outs.splice(0)) o(); resetFeelForTests(); });
 
 /** A stand-in move: takes the body when `want`, lifts it 0.1 m a step for `n` steps, and writes down what it was asked. */

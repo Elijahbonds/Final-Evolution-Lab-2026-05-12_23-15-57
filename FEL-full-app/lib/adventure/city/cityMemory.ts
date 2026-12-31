@@ -17,7 +17,7 @@
 import { NPC_SCHEDULES } from './cityLifePeople';
 
 /** city.peopleRemember: 1 = the named people remember you on this device; 0 = everyone is a stranger and the storage is untouched. */
-export const CITY_PEOPLE_REMEMBER = 0;
+export const CITY_PEOPLE_REMEMBER = 1;
 
 /** The storage key. The version is in the key AND in the value: a later shape reads this one as a fresh start. */
 export const CITY_MEMORY_KEY = 'fel.city.people.v1';

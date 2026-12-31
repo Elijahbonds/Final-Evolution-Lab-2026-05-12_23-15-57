@@ -41,7 +41,7 @@ import { DialogueBox } from '@/components/adventure/DialogueBox';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { RebindPanel } from '@/components/adventure/RebindPanel';
 import { SkillTreeEntry } from '@/components/adventure/skill-tree-entry';   // quality pass 16 (advSkills.trees, ships 0)
-import { SideStoryEnd, SideStoryTracker, useSideEnding } from '@/components/adventure/SideStories';   // quality pass 30 (advStory.sideStories, ships 0: draws nothing)
+import { SideStoryEnd, SideStoryTracker, useSideEnding } from '@/components/adventure/SideStories';   // quality pass 30 (advStory.sideStories, ships 1: draws nothing)
 import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';

@@ -3,7 +3,7 @@
 // jsdom), the real shell and the real AgeStep inside a host render (tests/helpers/driveRender), mount effects run on demand,
 // fetch / track / cookies / sessionStorage are stand-ins, the Babylon stage is a stub. The flag is the shell's `ageBands` prop
 // (app/try/page.tsx passes isTryAgeBandsEnabled()).
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drive, findAll, settle, type Found } from '@/tests/helpers/driveRender';
 
 const fx = vi.hoisted(() => ({ effects: [] as Array<() => unknown>, track: [] as unknown[][] }));
@@ -22,6 +22,10 @@ import { AGE_QUESTION } from '@/lib/privacy/ageScreen';
 import { cameraAllowed, forgetAgeForTests, readSessionAge, KEYS } from '@/lib/screen/store';
 import { TRY_MINOR_COOKIE, tryMinorCookieHeader, tryMinorInCookieString } from '@/lib/privacy/tryMinorFlag';
 
+// The gate counts by birth year, so "14 years ago, birthday tomorrow" has no date to stand for it on December 31: tomorrow
+// is next year. The clock is held in the middle of this year, whatever day the suite runs. Timers stay real.
+vi.useFakeTimers({ toFake: ['Date'], now: new Date(new Date().getFullYear(), 6, 15, 12) });
+afterAll(() => { vi.useRealTimers(); });
 const NOW = new Date();
 const THIS_YEAR = NOW.getFullYear();
 const SESSION_KEY = KEYS.sessionAge;

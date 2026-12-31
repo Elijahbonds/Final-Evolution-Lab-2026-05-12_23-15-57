@@ -11,7 +11,7 @@ const EVENTS: CoastEvent[] = ['seen', 'met', 'quest', 'glass', 'glassAll', 'spot
 const palm = zoneProps().find((p) => p.model.startsWith('palm') && p.y > 1)!;
 
 describe('coast.richSound', () => {
-  it('ships OFF: nobody has heard it', () => { expect(COAST_RICH_SOUND).toBe(0); });
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => { expect(COAST_RICH_SOUND).toBe(1); });
 
   it('CONTROL: off, the soundscape is the shipped one, cue for cue, and an event is silent', () => {
     const a = record(), b = record();

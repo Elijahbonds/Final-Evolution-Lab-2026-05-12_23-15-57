@@ -1,6 +1,6 @@
 'use client';
 
-// Quality pass 30 (wave 8 loose ends of pass 24; knob advStory.sideStories, ships 0; no new switch). The side stories on the
+// Quality pass 30 (wave 8 loose ends of pass 24; knob advStory.sideStories, ships 1; no new switch). The side stories on the
 // page: a small TRACKER on the story's pause screen (beside the SKILLS entry) and the END CARD of a finished side story, which
 // is the chapter's own card (StoryEndCard, kind "side"). Both read lib/babylon/adventure/story/sideUi.ts, which a story session
 // binds only while side stories are on: with the switch off the tracker has no rows and no ending is ever set, so both draw
