@@ -5322,6 +5322,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/street/streetOne.ts ART_STREET_ONE',
     hint: 'The street set: ten kinds of street furniture in painted metal, steel, wood and concrete, each with a near and a far shape. Metal shines in the late sun and the lamps glow. It shares the nature set light, so trees and furniture sit in one picture. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Nothing in the city, the Coast or Venice reads it yet: 1 changes only its test scene.',
   },
+  // ── lane/rich-city (2026-12-31; the owner, on the rich court: "Yes, whole game", its sky "Day, then pink"). Off until the owner has seen it. ──
+  {
+    id: 'art.richCity', label: 'City: Crossroads Court and the street to the market in the rich look, with the light by the hour (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/adventure/city/richCity.ts ART_RICH_CITY',
+    hint: 'The first part of the open world in the look of the rich court: stone, blacktop, crossings and grass on the ground, the shade of the buildings and trees on it, the street and nature sets on it, shopfronts and lit windows on the walls, a clear sky that turns gold, pink and night. It replaces what is drawn there today. Nothing solid changes. Read at the next load.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',

@@ -2,6 +2,7 @@
 // (docs/RICH-LOOK.md). One page load a run: seeded, on a virtual clock, played to AT seconds by a fake pad at a cut backing, then frozen and drawn at full size.
 //   ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <SITE> rl --dev
 //   SITE=<dir> OUT=<dir> PROFILES=desktop,portrait TAGS='{"now":{},"new":{"art.showcaseCourt":1}}' [VIEWS=play,low,wide] [DUNK=1] [DUMP=1] npx tsx scripts/probes/rich-look/look.mts
+// MODE=city STILL=1 QUERY='&at=crossroads&hour=13&weather=clear' EYES='{"street":[[eye],[at],fov]}' photographs another mode, the player standing (docs/RICH-CITY.md).
 // COST: a tag that ends in a digit (new0, new2) holds that computer level. COST=n: instead of pictures, both tags' pages stay open and take turns drawing the play camera's frame n times (phones: at the phone's own size)
 import { chromium, type Page } from 'playwright-core';
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ const TAGS = JSON.parse(process.env.TAGS ?? '{"now":{}}') as Record<string, Reco
 const WANT = (process.env.VIEWS ?? 'play,low,wide').split(',').filter(Boolean);
 fs.mkdirSync(OUT, { recursive: true });
 const PROF: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
-  portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desk720: { width: 1280, height: 720, dpr: 1, phone: false }, desktop: { width: 1600, height: 900, dpr: 1, phone: false },
+  small: { width: 390, height: 844, dpr: 1, phone: true }, portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desk720: { width: 1280, height: 720, dpr: 1, phone: false }, desktop: { width: 1600, height: 900, dpr: 1, phone: false },
 };
 // where each view stands: camera, looks at, field of view (the 1v1 rim is at 0, 3.05, -0.6; play runs to z 14.5)
 const EYES: Record<string, [number[], number[], number]> = {
@@ -47,7 +48,7 @@ const INIT = `(() => {
     navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
     vt = Math.max(vt, 3e5); window.__t0 = performance.now(); window.__reps = []; let nth = 0; ${process.env.EVE ? 'dev.scene.metadata.felHoops.force(1, true);' : ''}   // EVE=1: the last points of a match, when its dusk has come
     e.onEndFrameObservable.add(() => { if (window.__freeze) return; const g = (performance.now() - window.__t0) / 1000, sc = dev.scene, press = (i, on) => { pad.buttons[i].pressed = on; pad.buttons[i].value = on ? 1 : 0; }; pad.timestamp = performance.now();
-      if (!window.__dunk) { pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; press(0, (g % 1.5) < 0.12); if (g >= ${AT}) { window.__freeze = true; window.__held = window.__hold(sc); } return; }
+      if (!window.__dunk) { if (${process.env.STILL ? 1 : 0}) { if (g >= ${AT}) { window.__freeze = true; window.__held = window.__hold(sc); } return; } pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; press(0, (g % 1.5) < 0.12); if (g >= ${AT}) { window.__freeze = true; window.__held = window.__hold(sc); } return; }
       // the dunk: the rival out of the way, sprint held, straight at the ring, the shot button inside the dunk's range; then the replay's own frames
       const M = sc.metadata.onevone, h = dev.hero().getAbsolutePosition(), d = Math.hypot(h.x, h.z + 0.6), D = window.__dunk; D.f++;
       
@@ -71,7 +72,7 @@ async function open(tag: string, prof: string): Promise<{ p: Page; close: () => 
   const p = await ctx.newPage(); p.setDefaultTimeout(Math.max(20000, LIMIT - Date.now())); let loud = 0;
   p.on('console', (m) => { if (/FEL-RICH|HOOPS-REPLAY|1V1-MOVE\] .*dunk/.test(m.text()) || (/error/.test(m.type()) && !/404|GL Driver/.test(m.text()) && ++loud <= 12)) console.log(`  [${name}] ${m.text().slice(0, 700)}`); });
   p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 300)}`));
-  await p.goto(`http://rl.local/rl.html?mode=onevone&perf=off&seed=7&feel=${encodeURIComponent(JSON.stringify(TAGS[tag]))}${v.phone ? '' : '&tier=' + (process.env.TIER ?? 'desktop')}${Q}`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://rl.local/rl.html?mode=${process.env.MODE ?? 'onevone'}&perf=off&seed=7&feel=${encodeURIComponent(JSON.stringify(TAGS[tag]))}${v.phone ? '' : '&tier=' + (process.env.TIER ?? 'desktop')}${Q}`, { waitUntil: 'domcontentloaded' });
   await until(p, '!!(window.__freeze === true || window.__err)', 'never reached AT'); const err = await p.evaluate('window.__err'); if (err) throw new Error(String(err));
   return { p, close: () => Promise.race([ctx.close(), new Promise<void>((q) => setTimeout(q, 15000))]), got, name };
 }
@@ -87,7 +88,7 @@ const save = (name: string, url: unknown): void => fs.writeFileSync(`${OUT}/${na
 const profs = (process.env.PROFILES ?? 'desktop').split(',');
 if (COST) {
   for (const prof of profs) {
-    const pages = []; for (const tag of Object.keys(TAGS)) { const o = await open(tag, prof); if (/\d$/.test(tag)) await o.p.evaluate(`window.__FEL_DEV__.scene.metadata.felShowcase.hold(${tag.slice(-1)})`); await o.p.evaluate(REST); await o.p.evaluate('window.__rest()'); await o.p.evaluate('window.__settle()'); pages.push({ tag, ...o, ms: [] as number[] }); console.log(`${o.name} ready ${sec()} ${JSON.stringify(await o.p.evaluate('window.__counts()'))}`); }
+    const pages = []; for (const tag of Object.keys(TAGS)) { const o = await open(tag, prof); if (!process.env.MODE && /\d$/.test(tag)) await o.p.evaluate(`window.__FEL_DEV__.scene.metadata.felShowcase.hold(${tag.slice(-1)})`); await o.p.evaluate(REST); await o.p.evaluate('window.__rest()'); await o.p.evaluate('window.__settle()'); pages.push({ tag, ...o, ms: [] as number[] }); console.log(`${o.name} ready ${sec()} ${JSON.stringify(await o.p.evaluate('window.__counts()'))}`); }
     for (let r = 0; r < COST && Date.now() < LIMIT - 30000; r++) for (const o of r % 2 ? [...pages].reverse() : pages) o.ms.push(await o.p.evaluate(`(() => { const sc = window.__FEL_DEV__.scene, gl = sc.getEngine()._gl, px = new Uint8Array(4), T = []; for (let i = 0; i < 5; i++) { const a = window.__rn(); window.__draw(1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); T.push(window.__rn() - a); } return T.sort((x, y) => x - y)[2]; })()`) as number);
     const med = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];
     for (const o of pages) { const pair = o.ms.map((m, i) => m / pages[0].ms[i]); console.log(`COST ${prof} ${o.tag}: median ${med(o.ms).toFixed(1)} ms, ${((med(pair) - 1) * 100).toFixed(1)} % over ${pages[0].tag} (${o.ms.map((m) => m.toFixed(0)).join(' ')})`); await o.close(); }

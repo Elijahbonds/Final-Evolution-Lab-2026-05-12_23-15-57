@@ -29,7 +29,7 @@ describe('the switch', () => {
   it('a scene says which build it is; anything but a phone is the computer build', () => {
     expect(natureTierOf(sceneOf('mobile'))).toBe('mobile'); expect(natureTierOf(sceneOf('tv'))).toBe('desktop'); expect(natureTierOf(sceneOf())).toBe('desktop'); expect(natureTierOf(null)).toBe('desktop');
   });
-  it('only the test scene uses the set: no file of the app outside the folder imports it', () => {
+  it('only the test scene and the rich city (lane/rich-city, art.richCity 0, fetched only when on) use the set: no other file outside the folder imports it', () => {
     const hits: string[] = [], walk = (dir: string): void => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f); if (f === 'node_modules' || f.startsWith('.')) continue;
@@ -38,7 +38,7 @@ describe('the switch', () => {
       }
     };
     for (const d of ['lib', 'app', 'components']) walk(d);
-    expect(hits).toEqual([]);
+    expect(hits.sort()).toEqual(['richCityPlan.ts', 'richCityView.ts'].map((f) => join('lib', 'adventure', 'city', f)));
   });
 });
 

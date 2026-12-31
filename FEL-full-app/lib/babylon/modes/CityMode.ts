@@ -49,6 +49,7 @@ import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adve
 import { citySportsDoors, sportsDoorById, sportsRoomDoors, type SportsDoor } from '@/lib/adventure/city/citySports';
 import { mountSportsView } from '@/lib/adventure/city/citySportsView';
 import { mountDressKitLater } from '@/lib/adventure/city/cityDressLater';   // quality pass 10
+import { mountRichCityLater } from '@/lib/adventure/city/richCity';   // lane/rich-city
 
 import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c6 (phase 6, wheels and edges): their doors and start grids (city.edges), their near-only mesh and rings, their rooms
@@ -362,6 +363,8 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/city-c9: life II — the clock's light and the weather (env-weather), the racks, the ride and the errand places (near only)
     const two = mountLifeTwo(ctx.scene, view.root, two0, { tier, streamOn, lights: ctx.lights, rider: hub.rider ?? null, inRoom: () => !!rooms?.inside() || indoors(), inVenicePark: inPark, groundY: (x, z) => hub.world.source.groundY(x, z), peopleStands: () => life?.stats().stands ?? [] });
     lifeTwoNow = two;
+    // lane/rich-city (art.richCity, 0 = null: nothing fetched, the city as before): Crossroads Court and its street, and the light by the hour
+    const rich = mountRichCityLater(ctx.scene, view.root, { tier, lights: ctx.lights, view, hour: () => two?.hour() ?? null, sky: () => two?.sky() ?? null, at: () => host.player.pos });
     // quality pass 13 (city.peopleReact 0 = null: nothing built, no storage read): city-c8's people glance, wave, greet and remember
     const react = life ? mountCityReact(ctx.scene, { tier, life, player: host.player, inRoom: () => !!rooms?.inside() || indoors() }) : null;
     // quality pass 15 (every switch 0 = nothing connected, null: nothing built, no storage read): reputation handed to the people, World Events
@@ -593,6 +596,7 @@ export const CITY_EXTENSION: HubExtension = {
         life?.dispose();   // lane/city-c8
         two?.dispose(); lifeTwoNow = null;   // lane/city-c9
         together?.dispose();   // lane/city-c10
+        rich?.dispose();
         view.dispose();
       },
     };

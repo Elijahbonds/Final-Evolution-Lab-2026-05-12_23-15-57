@@ -24,7 +24,7 @@ describe('the switch', () => {
     expect(mountStreet(s, row('lamp', 4, 5))).toBeNull(); expect(mountStreetShowcase(s)).toBeNull();
     expect([s.meshes.length, s.materials.length, s.textures.length, s.transformNodes.length]).toEqual(before);
   });
-  it('only the test scene uses the set: no file of the app outside the folder imports it', () => {
+  it('only the test scene and the rich city (lane/rich-city, art.richCity 0, fetched only when on) use the set: no other file outside the folder imports it', () => {
     const hits: string[] = [], walk = (dir: string): void => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f); if (f === 'node_modules' || f.startsWith('.')) continue;
@@ -32,7 +32,7 @@ describe('the switch', () => {
       }
     };
     for (const d of ['lib', 'app', 'components']) walk(d);
-    expect(hits).toEqual([]);
+    expect(hits.sort()).toEqual(['richCityPlan.ts', 'richCityView.ts'].map((f) => join('lib', 'adventure', 'city', f)));
   });
 });
 
