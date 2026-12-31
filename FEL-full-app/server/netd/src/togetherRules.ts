@@ -27,13 +27,19 @@ export const CITY_CLAMP = { minX: -260, maxX: 1290, minZ: -560, maxZ: 750 } as c
 export const CITY_ACTS = ['idle', 'walk', 'run', 'bike', 'board'] as const;
 export type CityAct = (typeof CITY_ACTS)[number];
 
+/** lane/travel (friends in the air): how a member is off the ground, with their height. ADDITIVE: `act` stays what an older build can show. */
+export const AIR_WAYS = ['fly', 'plane', 'partner'] as const;
+export type AirWay = (typeof AIR_WAYS)[number];
+/** The highest a member can be said to be (m): the flight's own ceiling is 120. */
+export const AIR_TOP = 130;
+
 /** A look's colours (the hero's own palette: lib/babylon/core/playerIdentity palette and face). Hex only. */
 export const LOOK_KEYS = ['skin', 'hair', 'top', 'bottom', 'shoes'] as const;
 export type LookKey = (typeof LOOK_KEYS)[number];
 export type CityLook = Partial<Record<LookKey, string>>;
 
 /** One member's place, as relayed. */
-export interface CityPlace { x: number; z: number; yaw: number; act: CityAct; look?: CityLook }
+export interface CityPlace { x: number; z: number; yaw: number; act: CityAct; look?: CityLook; /** off the ground: how, and how high (m). Both or neither */ air?: AirWay; y?: number }
 
 /** How long after Start together's countdown a game can still be watched (ms): a party game is minutes long. [TUNE] */
 export const WATCH_MAX_MS = 30 * 60_000;
@@ -56,7 +62,7 @@ export function cleanLook(raw: unknown): CityLook | null {
 /**
  * A p_city frame's place, cleaned: x and z clamped to CITY_CLAMP and rounded to 5 cm, the facing wrapped to (−π, π] and rounded to
  * 0.01 rad, `act` one of CITY_ACTS (else idle), the look only when `lookAllowed` (an adult's ticket) and well formed. Null when x or
- * z is missing or not a number.
+ * z is missing or not a number. `air` (one of AIR_WAYS) and `y` (0 to AIR_TOP, 5 cm) come together or not at all.
  */
 export function cleanPlace(msg: Record<string, unknown>, lookAllowed: boolean): CityPlace | null {
   const x = clampN(msg.x, CITY_CLAMP.minX, CITY_CLAMP.maxX), z = clampN(msg.z, CITY_CLAMP.minZ, CITY_CLAMP.maxZ);
@@ -66,6 +72,8 @@ export function cleanPlace(msg: Record<string, unknown>, lookAllowed: boolean): 
   if (yaw <= -Math.PI) yaw += Math.PI * 2;
   const act = (CITY_ACTS as readonly string[]).includes(msg.act as string) ? (msg.act as CityAct) : 'idle';
   const place: CityPlace = { x: round(x, 20), z: round(z, 20), yaw: round(yaw, 100), act };
+  const y = clampN(msg.y, 0, AIR_TOP);
+  if (y !== null && (AIR_WAYS as readonly string[]).includes(msg.air as string)) { place.air = msg.air as AirWay; place.y = round(y, 20); }
   const look = lookAllowed ? cleanLook(msg.look) : null;
   if (look) place.look = look;
   return place;

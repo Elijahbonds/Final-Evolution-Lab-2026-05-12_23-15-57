@@ -1,6 +1,7 @@
 // lane/city-c10 (2026-12-17): city-c9's rig entry (the REAL mode through runMode, no React / Next; bundled by ../hoops-gap/build.mjs with
 // ENTRY=../city-c10/entry.mjs), plus a party connection for the two-tab loopback and fake friends for the phone sweep:
 //   ?netd=ws://127.0.0.1:<port>/party&ticket=<signed>&party=create|<CODE>   the page's party (a PartyClient on that netd) before the mode
+//   &air=1       (lane/travel) the friends fly, in a plane and on a partner; with {"travel.friendsAir":1} too
 //   ?fake=<n>   n friends handed to the figures (setProbeFriends) a few metres round the player, walking — the budget measures their draw
 // With ?feel={"city.presence":1}. Read-only: nothing here ships.
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
@@ -56,7 +57,7 @@ setAgentRunHooksAllowed(true);
             const s = (performance.now() - t0) / 1000;
             setProbeFriends(Array.from({ length: fake }, (_, i) => {
               const a = (i / fake) * Math.PI * 2 + s * 0.25;
-              return { peer: `fake${i}`, name: ['BO', 'CY', 'DEE', 'EZ', 'FAY'][i % 5], x: st.x + Math.sin(a) * (4 + i), z: st.z + Math.cos(a) * (4 + i), yaw: a + Math.PI / 2, act: 'walk', look: looks[i % looks.length], at: performance.now() };
+              return { peer: `fake${i}`, name: ['BO', 'CY', 'DEE', 'EZ', 'FAY'][i % 5], x: st.x + Math.sin(a) * (4 + i), z: st.z + Math.cos(a) * (4 + i), yaw: a + Math.PI / 2, act: 'walk', ...(q.get('air') ? { act: 'run', air: ['fly', 'plane', 'partner'][i % 3], y: st.y + 1.5 + i } : {}), look: looks[i % looks.length], at: performance.now() };
             }));
           };
           W.__fakeTimer = setInterval(tick, 50);

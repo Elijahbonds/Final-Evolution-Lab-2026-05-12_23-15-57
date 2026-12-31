@@ -110,6 +110,8 @@ import { mountPlaneView } from '@/lib/adventure/travel/planeView';
 import { rampGround } from '@/lib/adventure/travel/templates';
 import { Wing, WING } from '@/lib/adventure/travel/wing';
 import { mountWingView } from '@/lib/adventure/travel/wingView';
+import { airOf, friendsAirOn } from '@/lib/adventure/city/cityPresenceAir';
+import { travelUi } from '@/lib/adventure/travel/travel';
 import { COAST_STRIP } from '@/lib/adventure/travel/coastStrip';
 import { openSides } from '@/lib/adventure/world/cloudBase';
 import { SoundKit } from '../audio/SoundKit';
@@ -431,7 +433,7 @@ export const CITY_EXTENSION: HubExtension = {
     const gateSpawn = (): { pos: { x: number; y: number; z: number }; yaw: number } => { const q = cityDoorById('sts.gardengate')!; return { pos: { x: q.back[0], y: 0, z: q.back[1] }, yaw: Math.atan2(q.face[0] - q.back[0], q.face[1] - q.back[1]) + Math.PI }; };
     const wingView = wing ? mountWingView(ctx.scene, everywhere ?? view.root, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
-    const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
+    const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride, ...(friendsAirOn() ? { air: () => airOf(travelUi.getSnapshot().way, !host.player.grounded, host.player.pos.y) } : {}) }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
     const R = restoreRule(readDeviceStory());
     cityLifeIn = restoreDrawn(R) ? { at: () => host.player.pos, sources: cityDrainSources(doors, R.preview ?? 0), cores: coreSpots(citySpots(doors)) } : null;

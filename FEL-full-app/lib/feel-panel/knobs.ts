@@ -4595,6 +4595,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
   {
+    id: 'travel.friendsAir', label: 'Lanternside: your party is seen flying, in the plane and on a partner (1) / running below (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/city/cityPresenceAir.ts TRAVEL_FRIENDS_AIR',
+    hint: 'Needs your party in the city (city.presence) and the one motion switch, and a party server with this build: an older one drops the height, and friends run below as before. Party only, never strangers; a height is passed on and never kept. A flyer lies along the flight, a plane and a partner are small toys in one more draw. Applies on the next load.',
+  },
+  {
     id: 'travel.moves', label: 'Travel: the body shows the take-off, the landing flare, the whistle and the hop onto the board (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_MOVES',
     hint: 'Needs the one motion switch. The city and the coast. Into the air: gathered, then long, the arms pressed down. Low and coming down: the chest up, the legs reaching for the floor. The whistle: a hand to the lips. The board rolls over once from your hip to under your feet as you hop. Looks only: nothing about how you move changes. Best seen with the flying poses on. 0 = none. Applies on the next load.',
