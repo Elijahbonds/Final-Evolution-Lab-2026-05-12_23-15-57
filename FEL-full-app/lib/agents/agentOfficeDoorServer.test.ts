@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const owner = vi.hoisted(() => ({ allowed: true }));
-vi.mock('@/lib/agents/yardAccess', () => ({ requireYardOwner: async () => owner.allowed }));
+// The mock has to carry every export the owner page reads, not just the gate: a factory mock replaces the whole
+// module, so a missing name throws when the page calls it. The page also reads the yard's four feature switches and
+// the office's displays switch, all of which default off in a real build — () => false is what "unset" means here.
+// They are deliberately NOT what this file is testing: its subject is the doorway flag, which stays exact-'1' below.
+vi.mock('@/lib/agents/yardAccess', () => ({
+  requireYardOwner: async () => owner.allowed,
+  isYardInteractEnabled: () => false,
+  isYardLogEnabled: () => false,
+  isYardFreshnessEnabled: () => false,
+  isYardKeysEnabled: () => false,
+  isOfficeScreensEnabled: () => false,
+}));
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); } }));
 vi.mock('@/app/owner/agent-yard/loader', () => ({ AgentYardLoader: () => null }));
 
