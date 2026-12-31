@@ -243,7 +243,8 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   let nav: NavBounds | null = null;
   if (spec.mapKey) void NavBounds.load(spec.mapKey).then((n) => { nav = n; if (n) console.info(`[NEXUS] navmesh "${spec.mapKey}": ${n.data.polys.length} polys`); });
   // lane/rich-look (art.showcaseCourt, 0 = as before): 1v1 at Venice stands in its own set; today's dressing is not asked for at all
-  const showcase = modeId === 'basketball_h2h' && !options.arena && !options.look && !location && showcaseWanted(ctx.scene, options.location);
+  // lane/rich-venice (art.showcaseVenice, 0 = as before): 3v3 and 3-Point too (3-Point plays on the 1v1 spec; the hook asks the running game, never the spec alone)
+  const showcase = (modeId === 'basketball_h2h' || modeId === 'basketball_3v3') && !options.arena && !options.look && !location && showcaseWanted(ctx.scene, options.location);
   const propSet = showcase ? null : options.arena ? options.arena.look.propSet : options.look && options.look.propSet !== undefined ? options.look.propSet : location && location.propSet !== undefined && location.propSet !== null ? (location.propSet || null) : propSetFor(modeId);
 
   // THE SURROUND (2026-09-13). A venue's `ground` is its PLAYING SURFACE — tennis 16 × 34 m, the diamond

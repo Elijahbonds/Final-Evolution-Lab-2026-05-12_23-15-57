@@ -3645,6 +3645,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/showcaseHook.ts SHOWCASE_COURT',
     hint: 'A pilot, for one place: worn painted blacktop, sand, two rows of shops with depth, fan palms, a chain-link fence, a real hoop with a chain net, a photographed evening sky and light baked for the place, and no drawn outline. Only 1v1, only at Venice; every other game and place is as before. 0 = nothing of it loads. Takes a new match.',
   },
+  {
+    id: 'art.showcaseVenice', label: '3v3 and 3-Point at Venice: the same rich court as 1v1 (1) / their courts as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/showcaseHook.ts SHOWCASE_VENICE',
+    hint: 'The showcase court of 1v1 in the other open games played at Venice, with its own sky that turns pink as the game runs down. Needs the 1v1 switch above at 1. The Dunk Contest, the Dunk Duel, Karate and the Physics Arena never take it. 0 = nothing of it loads there. Takes a new match.',
+  },
   // ── art plan phase 5, courts in-engine (lane/art-courts, 2026-12-04; owner: "The models should be console grade"; docs/PLAN-ART-10PHASE.md) ──
   {
     id: 'art.courtLight', label: 'Hoops courts: the light of the place on the ball, rim, glass and court — off (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',

@@ -135,7 +135,9 @@ export interface StreetballTeams {
   mineColor: string;
   theirsColor: string;
 }
-export interface StreetballOpts { tier: string; rim: Vector3; teams?: StreetballTeams }
+/** `part`: 'all' (the default, as before), or on the showcase court (lane/rich-venice), which has its own fence, benches and lamps: 'rings' = the team
+ *  rings alone; 'cage' = everything but the rings (what goes up if that court's file does not come). */
+export interface StreetballOpts { tier: string; rim: Vector3; teams?: StreetballTeams; part?: 'all' | 'rings' | 'cage' }
 export interface StreetballHandle { readonly meshes: readonly AbstractMesh[]; dispose(): void }
 
 export function mountStreetball(scene: Scene, o: StreetballOpts): StreetballHandle {
@@ -144,6 +146,7 @@ export function mountStreetball(scene: Scene, o: StreetballOpts): StreetballHand
   const obs: Observer<Scene>[] = [];
   const dress = (m: AbstractMesh): void => { m.isPickable = false; made.push(m); };
 
+  if (o.part !== 'rings') {
   // ── the frame: posts and a top rail, one merged mesh ───────────────────────────────────────────────
   const steel = new PBRMaterial('court_cage_steel_m', scene);
   steel.albedoColor = Color3.FromHexString('#5d646e'); steel.metallic = 0.65; steel.roughness = 0.5; mats.push(steel);
@@ -262,10 +265,11 @@ export function mountStreetball(scene: Scene, o: StreetballOpts): StreetballHand
     const heads = Mesh.MergeMeshes(headParts, true, true, undefined, false, false);
     if (heads) { heads.name = 'pole_stb_heads'; heads.material = head; dress(heads); }
   } else for (const h of headParts) dress(h);   // desktop: a mesh a head, named `lhead_*`, the rig finds each
+  }
 
   // ── the team rings: one flat ring per body but the hero's, two draws in all ────────────────────────
   let ringsOf: (() => void) | null = null;
-  if (o.teams) {
+  if (o.teams && o.part !== 'cage') {
     const teams = o.teams;
     const mk = (name: string, color: string): { mesh: Mesh; mat: StandardMaterial } => {
       const mesh = MeshBuilder.CreateTorus(name, { diameter: 1.0, thickness: 0.045, tessellation: 36 }, scene);

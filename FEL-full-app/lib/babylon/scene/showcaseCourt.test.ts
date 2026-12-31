@@ -4,9 +4,10 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { inkStyleFor } from '../visual/AnimeInk';
-import { LOCKED_MODES } from './lookPolicy';
+import { DUNK_CONTESTS, isKeptMode, LOCKED_MODES } from './lookPolicy';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { SHOWCASE_COURT, showcaseCourtOn, showcaseOf } from './showcaseHook';
+import { SHOWCASE_COURT, SHOWCASE_VENICE, SHOWCASE_VENICE_MODES, showcaseCourtOn, showcaseMode, showcaseNoInk, showcaseOf } from './showcaseHook';
+import { threePointEvening } from '../court/mount/hoopsDusk';
 import { fpsLevel, HEAVY_LEVELS, SLOW_MS, SLOW_S, startLevel, WAIT_S, type HeavyState } from './showcaseLevel';
 import { dropCasters, SHOWCASE_LMAX, SHOWCASE_PHONE_N, SHOWCASE_PHONE_R, SHOWCASE_SKINS, SHOWCASE_SUN, showcaseFiles, showcaseMeshName } from './showcaseCourt';
 
@@ -26,6 +27,42 @@ describe('art.showcaseCourt', () => {
     vi.stubGlobal('window', { location: { search: '', href: 'https://fel.test/play', pathname: '/play' }, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, addEventListener: () => {}, removeEventListener: () => {} });
     try { setFeelUser(true); setFeelSession(null); expect(setFeelOverride('art.showcaseCourt', 0)).toBe(0); expect(inkStyleFor('onevone', '')).toBe('distance'); expect(showcaseCourtOn('onevone', 'venice')).toBe(false); } finally { resetFeelForTests(); vi.unstubAllGlobals(); }
     expect(showcaseOf({ metadata: {} } as never)).toBeNull(); expect(showcaseOf({} as never)).toBeNull();
+  });
+});
+
+// lane/rich-venice: the same court in 3v3 and 3-Point, behind its own switch
+describe('art.showcaseVenice', () => {
+  const src = (f: string): string => readFileSync(path.join(APP, 'lib/babylon', f), 'utf8');
+  const KEPT = [...LOCKED_MODES, ...DUNK_CONTESTS, 'karate', 'dunk', 'dunkduel', 'physics_arena', 'physics_arena_3v3', 'physics_arena_3pt', 'physics_arena_soccer', 'physics_arena_soccer_3v3'];
+  it('ships off, and at 0 only 1v1 has the court', () => {
+    expect(SHOWCASE_VENICE).toBe(0); expect(FEEL_KNOB_BY_ID.get('art.showcaseVenice')!.def).toBe(0);
+    for (const id of SHOWCASE_VENICE_MODES) { expect(showcaseCourtOn(id, 'venice', 1, false, 0)).toBe(false); expect(showcaseNoInk(id)).toBe(false); expect(inkStyleFor(id, '')).toBe('distance'); }
+  });
+  it('on, 3v3 and 3-Point take it at Venice alone; 1v1 does not notice; the court\'s own switch and the legacy look still rule', () => {
+    expect([...SHOWCASE_VENICE_MODES].sort()).toEqual(['threepoint', 'threevthree']);
+    for (const id of SHOWCASE_VENICE_MODES) {
+      expect(showcaseCourtOn(id, 'venice', 1, false, 1)).toBe(true); expect(showcaseCourtOn(id, undefined, 1, false, 1)).toBe(true);
+      expect(showcaseCourtOn(id, 'rooftop', 1, false, 1)).toBe(false); expect(showcaseCourtOn(id, 'venice', 0, false, 1)).toBe(false); expect(showcaseCourtOn(id, 'venice', 1, true, 1)).toBe(false);
+    }
+    for (const v of [0, 1]) for (const loc of ['venice', undefined, 'rooftop']) for (const on of [0, 1]) for (const old of [false, true]) expect(showcaseCourtOn('onevone', loc, on, old, v)).toBe(on === 1 && !old && loc !== 'rooftop');
+  });
+  it('the locked games never reach it, at any value of either switch', () => {
+    for (const id of KEPT) { expect(isKeptMode(id), id).toBe(true); expect(SHOWCASE_VENICE_MODES.has(id), id).toBe(false); for (const v of [0, 0.5, 1, 9]) { expect(showcaseMode(id, v), id).toBe(false); for (const c of [0, 1, 9]) for (const loc of ['venice', undefined]) expect(showcaseCourtOn(id, loc, c, false, v), id).toBe(false); } }
+    // and the venue asks only on the two specs the open games stand on: the dunk games' spec is not one of them, and neither locked mode's file knows the court
+    expect(src('core/NexusVenue.ts')).toContain("const showcase = (modeId === 'basketball_h2h' || modeId === 'basketball_3v3') && !options.arena && !options.look && !location && showcaseWanted(ctx.scene, options.location);");
+    for (const f of ['modes/DunkMode.ts', 'modes/DunkDuelMode.ts', 'modes/KarateEndlessMode.ts', 'modes/PhysicsArenaMode.ts', 'modes/PhysicsArena3v3Mode.ts', 'modes/PhysicsArena3ptMode.ts']) { expect(src(f), f).not.toMatch(/showcase|threePointEvening/i); expect(src(f), f).not.toMatch(/mountVenue\(ctx, 'basketball_(?:h2h|3v3)'/); }
+  });
+  it('its painted lines are today\'s: the key, the arc, the corners and the circles stand where the game\'s own painter puts them, round the same rim', () => {
+    const paint = readFileSync(path.join(APP, 'scripts/art/showcase-court/textures.py'), 'utf8'), now = src('visual/CourtSurface.ts');
+    expect(now).toContain('const KEY_W = 4.9, KEY_D = 5.8, RIM_FROM_BASE = 1.575'); expect(paint).toContain('KW, KD, RB = 4.9, 5.8, 1.575');
+    expect(now).toContain('const R = 6.75, CORNER_X = HALF_W - 0.9;'); expect(paint).toContain('Rr, CX = 6.75, HW - .9;');
+    // both on the same rectangle: x -8..8, z -2.1..23.9
+    expect(bake).toContain("quad('court', (-8, .02, 23.9), (8, .02, 23.9), (8, .02, -2.1), (-8, .02, -2.1)"); const walk = src('nexus/veniceBoardwalk.ts');
+    expect(walk).toContain('const SCAN_N = -2.1 + scanShiftZ, SCAN_S = 23.9 + scanShiftZ'); expect(walk).toContain('mountStreetCourt(scene, holder, [-COURT.hx, COURT.hx], [SCAN_N, SCAN_S], 0.02,');
+    for (const f of ['modes/ThreeVThreeMode.ts', 'modes/ThreePointMode.ts']) expect(src(f), f).toContain('export const RIM = new Vector3(0, RIM_HEIGHT_M, -0.6);');
+  });
+  it('the evening of a 3-Point run only ever goes forward, and practice has none', () => {
+    expect(threePointEvening('practice', 0.8, 0.2)).toBe(0); expect(threePointEvening('qualifying', 0, 1)).toBe(0); expect(threePointEvening('qualifying', 1, 0)).toBeCloseTo(0.6); expect(threePointEvening('final', 0, 1)).toBeCloseTo(0.6); expect(threePointEvening('final', 0.2, 0)).toBe(1);
   });
 });
 

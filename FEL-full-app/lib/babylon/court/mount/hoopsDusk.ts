@@ -55,6 +55,13 @@ export function gameProgress(scores: { me: number; foe: number; target: number }
   return Math.max(0, Math.min(1, Math.max(byScore, byClock)));
 }
 
+/** Pure (lane/rich-venice): how far the evening is in 3-Point, 0..1, from the racks done and the clock left (shares). The practice rack has none; the
+ *  qualifying run takes it to 0.6 and the final from there to the end, by whichever is further (0.6 is a new look number). */
+export const threePointEvening = (round: string, racksDone: number, clockLeft: number): number => {
+  const run = Math.max(0, Math.min(1, Math.max(racksDone, 1 - clockLeft)));
+  return round === 'qualifying' ? run * 0.6 : round === 'final' ? 0.6 + run * 0.4 : 0;
+};
+
 export interface DuskHandle { /** the eased progress 0..1 the lights are at */ readonly progress: number; /** Probes: put the eased progress here at once (no four-second settle). */ snap(progress: number): void; dispose(): void }
 
 /** The picked court's dusk: a plan of its own, 'none' where the light does not move over a game (the Night Rooftop, Orbit), or undefined

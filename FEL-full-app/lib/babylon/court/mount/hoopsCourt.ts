@@ -21,6 +21,7 @@ import { mountHoopsBroadcast, type HoopsBroadcast } from './hoopsBroadcast';
 import { mountHoopsScuffs } from '../hoopsScuffs';
 import { mountDusk } from './hoopsDusk';
 import { mountStreetball, type StreetballTeams } from '../streetballDressing';
+import { showcaseOf } from '../../scene/showcaseHook';   // lane/rich-venice (art.showcaseVenice, 0 = as before)
 import { mountCourtWatchers } from '../../visual/crowd/courtWatchers';   // lane/watchers: art.courtWatchers
 import { mountCourtBed } from '../../audio/court/courtBed';   // owner 2026-12-25: each court's own sound bed (court.ownSound)
 
@@ -50,15 +51,18 @@ export function mountHoopsCourt(ctx: ModeContext, o: HoopsCourtOpts): HoopsCourt
   const scuffs = mountHoopsScuffs(ctx.scene, o.bodies);
   let forced: number | null = null;
   const dusk = mountDusk(ctx, () => forced ?? o.progress());
-  const set = o.kind === 'threevthree' ? mountStreetball(ctx.scene, { tier, rim: o.rim, teams: o.teams }) : null;
-  const watchers = mountCourtWatchers(ctx, o.kind);   // lane/watchers: null with the knob at 0 (nothing built)
+  // lane/rich-venice: the showcase court has its own fence, benches and lamps, so 3v3 brings its team rings alone (null = as before); the cage goes up if that court does not come
+  const rich = showcaseOf(ctx.scene); let cage: ReturnType<typeof mountStreetball> | null = null, gone = false;
+  const set = o.kind === 'threevthree' ? mountStreetball(ctx.scene, { tier, rim: o.rim, teams: o.teams, ...(rich ? { part: 'rings' as const } : {}) }) : null;
+  if (set && rich) void rich.ready.then((ok) => { if (!ok && !gone && !ctx.scene.isDisposed) cage = mountStreetball(ctx.scene, { tier, rim: o.rim, part: 'cage' }); });
+  const watchers = mountCourtWatchers(ctx, rich ? 'onevone' : o.kind);   // (inside that court's fence, where 1v1's stand)   // lane/watchers: null with the knob at 0 (nothing built)
   const bed = mountCourtBed(ctx.scene);   // the place under the crowd: null with court.ownSound 0 (nothing built)
   const court: HoopsCourt = {
     kind: o.kind,
     holdIntro: broadcast.holdIntro, deadBall: broadcast.deadBall, note: broadcast.note, reset: broadcast.reset, force(p, snap) { forced = p; if (snap && p !== null) dusk.snap(p); },
     get replays() { return broadcast.replays; },
     dispose() {
-      broadcast.dispose(); scuffs.dispose(); dusk.dispose(); set?.dispose(); watchers?.dispose(); bed?.dispose();
+      broadcast.dispose(); scuffs.dispose(); dusk.dispose(); gone = true; set?.dispose(); cage?.dispose(); watchers?.dispose(); bed?.dispose();
       const m = ctx.scene.metadata as { felHoops?: unknown } | null;
       if (m?.felHoops === court) delete m.felHoops;
     },

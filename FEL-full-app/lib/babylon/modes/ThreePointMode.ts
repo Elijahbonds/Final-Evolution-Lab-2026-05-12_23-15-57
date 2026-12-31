@@ -39,6 +39,8 @@ import { mapRimPlayToAudio, playRimNetOutcome, rimNetSfxOn } from '../audio/phas
 
 import { SPORT_CLIP } from '../anim/clipRegistry';
 import { mountModeCrowd, type ModeCrowd } from '../visual/crowd/modeCrowd';   // w3-crowds (A9.9)
+import { mountDusk, threePointEvening, type DuskHandle } from '../court/mount/hoopsDusk';         // lane/rich-venice (art.showcaseVenice, 0 = as before)
+import { showcaseOf } from '../scene/showcaseHook';
 import { heatLevel, pointsLeft, FIRE_STREAK } from '../core/shootoutHud';
 import { readDisplaySetting, displayBanner } from '@/lib/controller-link/tvMode';
 import { Color3, MeshBuilder, StandardMaterial, Vector3 } from '@babylonjs/core';
@@ -607,6 +609,7 @@ let disposeCount = 0;
 // arrives — a soft shake + HoopJuice on a make, a clank on a miss. No hang slowMo, no dunk hit-stop, no FOV stack.
 let rimFx: RimFxHandle | null = null;   // vis-hoops-dunk
 let stands: ModeCrowd | null = null;   // w3-crowds (A9.9): the crowd on the far sand
+let evening: DuskHandle | null = null, eveningAt: number | null = null;   // lane/rich-venice: the showcase court's sky turns pink as the run runs down (null on every other court)
 let halos: BallHalosHandle | null = null;   // vis-hoops-dunk
 const replayGate = new ReplayGate();   // vis-hoops-dunk: which make earns a broadcast replay (reset with each run)
 let dressing: ShootoutDressingHandle | null = null;   // vis-hoops-dunk: the racks' LED trim and aprons, the scoreboard
@@ -1772,6 +1775,12 @@ export const ThreePointMode: ModeDefinition = {
     // the mode. Sized past every rack's natural camera vantage (checked against the geometry
     // probe up to x +/-13m, z 15.2m) with headroom for CameraDirector's own 1.2m bounds margin.
     fadeLeaves = []; fadeFrames = 0;   // CAM-FIXES: a fresh load looks for its own trees
+    // lane/rich-venice: 1v1's own dusk, on this court only; see threePointEvening
+    evening?.dispose(); evening = null; eveningAt = null;
+    if (showcaseOf(ctx.scene)) {
+      evening = mountDusk(ctx, () => eveningAt ?? threePointEvening(S.round, S.rack / RACKS, S.clock / GAME_LEN));
+      Object.assign((ctx.scene.metadata ??= {}).felHoops ?? {}, { force(p: number | null, snap?: boolean) { eveningAt = p; if (snap && p !== null) evening?.snap(p); } });   // for the rig's pictures
+    }
     camBoundsMesh?.dispose();
     camBoundsMesh = MeshBuilder.CreateBox('venue_box_3pt_cam_bounds', CAM_BOUNDS_SIZE, ctx.scene);
     camBoundsMesh.position.copyFrom(CAM_BOUNDS_CENTER);
@@ -1991,6 +2000,7 @@ export const ThreePointMode: ModeDefinition = {
     hoopJuice?.dispose(); hoopJuice = null;   // A+ P0: restores any hoop material the punch swapped
     rimFx?.dispose(); rimFx = null;   // vis-hoops-dunk
     stands?.dispose(); stands = null;   // w3-crowds
+    evening?.dispose(); evening = null; eveningAt = null;
     halos?.dispose(); halos = null;
     hotHalos?.dispose(); hotHalos = null; phoneFx = false;   // FX-PHONE
     dressing?.dispose(); dressing = null;

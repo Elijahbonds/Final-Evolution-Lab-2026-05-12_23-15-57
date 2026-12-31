@@ -21,6 +21,7 @@ import { registerWatchers } from '../visual/crowd/crowdLife';
 import { captureVenueReflection, type VenueReflectionHandle } from './VenueReflection';
 import { mountSunShafts, type SunShaftsHandle } from './SunShafts';
 import type { ShowcaseHandle, ShowcaseLightCtx } from './showcaseHook';
+import { sceneModeId } from './lookPolicy';
 import { fpsLevel, HEAVY_LEVELS, type HeavyState, startLevel, WAIT_S } from './showcaseLevel';
 void MESHY_DIR;
 
@@ -165,8 +166,9 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
 
   /** The rail of onlookers, the same people in the same places as today's (and a few on the walk behind, on a computer). */
   const people = (): void => {
-    const rail = Array.from({ length: 9 }, (_, i) => new Vector3(10.3 + (i % 2) * 0.7, 0, -0.6 + i * 3)), n = phone ? feel('perf.phoneRailBodies', 2) : Infinity;
-    const k = Math.max(0, Math.min(5, Math.round(n))), spots = Number.isFinite(n) ? Array.from({ length: k }, (_, i) => rail[Math.round((i + 0.5) / k * 4) * 2]) : rail;
+    // lane/rich-venice: 3-Point's camera at the first rack stands at the rail itself, so there only its far half is filled (and nobody is a back in the lens)
+    const from = sceneModeId(scene) === 'threepoint' ? 5 : 0, rail = Array.from({ length: 9 - from }, (_, i) => new Vector3(10.3 + ((i + from) % 2) * 0.7, 0, -0.6 + (i + from) * 3)), n = phone ? feel('perf.phoneRailBodies', 2) : Infinity;
+    const k = Math.max(0, Math.min(5, Math.round(n))), spots = !Number.isFinite(n) ? rail : from ? rail.slice(0, k) : Array.from({ length: k }, (_, i) => rail[Math.round((i + 0.5) / k * 4) * 2]);
     const groups = [new Onlookers(scene, spots, '#2b3550', new Vector3(0, 0, 10.9), {})];
     if (!phone) groups.push(new Onlookers(scene, [new Vector3(-7.4, 0, -4.4), new Vector3(-6.5, 0, -4.7), new Vector3(3.2, 0, -10.8), new Vector3(6.6, 0, -4.6)], '#5a3340', new Vector3(0, 0, 4), { oneBodyPerFrame: true }));
     for (const g of groups) { const life = scene.onBeforeRenderObservable.add(() => g.update(scene.getEngine().getDeltaTime() / 1000)), off = registerWatchers(scene, g); undo.push(() => { scene.onBeforeRenderObservable.remove(life); off(); g.dispose(); }); }
