@@ -279,6 +279,16 @@ describe('hoops.slideStepsOne: every defender steps the way he goes, in the mode
     expect(run(h.tree, travels)).toEqual(mine); expect(h.plays).toEqual(b.plays); expect(sh.seen).toEqual(sb.seen); setModeDefenceFeet(false); setModeSlideSteps(true);
     const c = rig(V2); run(c.tree, [at(90, 2.0)]); expect(c.plays.at(-1)!.clip).toBe('bball_defend_slide_right_v2');
   });
+  it('without the ball on offence (lane/hoops-steps-2): at a run the loop is his travel\'s and the hips turn; slower, forward, with the ball, or the switch off he plays what he played', () => {
+    setModeSlideSteps(true); knobs({ 'hoops.slideStepsOne': 1 }); const o = { defending: false, hasBall: false }, off = { ...o, offBall: true };
+    const pick = (d: number, v: number, x: object, from: string | null = null) => chooseBasketballClip(at(d, v, x), from as never, true, false).state;
+    expect(pick(90, 3.8, off)).toBe('defend_run_right'); expect(pick(-90, 3.8, off)).toBe('defend_run'); expect(pick(135, 3.8, off)).toBe('defend_backpedal'); expect(pick(180, 3.8, off)).toBe('defend_backpedal');
+    for (const d of [0, 30, -30]) for (const v of [1.5, 3.8, 5]) { expect(pick(d, v, off)).toBe('run'); expect(pick(d, v, { ...off, closeout: true })).toBe('run'); }
+    for (const d of [90, 135, 180, -90]) { expect(pick(d, 2, off)).toBe('run'); expect(pick(d, 2.6, off, 'defend_run')).not.toBe('run'); }   // (the slide's own two speeds: in at 2.8, out at 2.4)
+    for (const d of [90, 135]) expect(pick(d, 3.8, { ...off, hasBall: true })).toBe(pick(d, 3.8, { ...o, hasBall: true }));
+    const a = rig(V2), sa = steer(); a.tree.attachAiSteer(sa.s as never); expect(new Set(run(a.tree, [at(170, 3.8, off)]))).toEqual(new Set(['defend_backpedal'])); expect(sa.seen.at(-1)).toEqual({ state: 'defend_backpedal', all: true });
+    knobs({ 'hoops.slideStepsOne': 0 }); const b = rig(V2), sb = steer(); b.tree.attachAiSteer(sb.s as never); run(b.tree, travels.map((t) => ({ ...t, ...o, travelOffRad: undefined }))); expect(sb.seen.every((d) => d.state === null)).toBe(true);
+  });
   it('setting off forward he runs, he never slides sideways; off, the slow start is the choice as before', () => {
     setModeSlideSteps(true); knobs({ 'hoops.slideStepsOne': 1 }); expect(chooseBasketballClip(at(20, 0.9), null, false, false).state).toBe('run');
     expect(chooseBasketballClip(at(20, 0.9, { bracing: true }), null, false, false).state).toBe('box_out');

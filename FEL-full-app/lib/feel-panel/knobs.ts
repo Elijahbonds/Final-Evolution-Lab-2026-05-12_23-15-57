@@ -3806,7 +3806,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'At 1 a foot that is held or planted takes the knee of the move with it, and what is left of a knee that jumps comes round over about a sixth of a second. Before, the knee turned to the wrong side for a frame or two in a closeout, a spin or a cut. Drawn only: the foot, the body and every press stay as they were. The second part needs the carry on. Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena: they move as they did.',
   },
   {
-    id: 'anim.steadyPassOn', label: 'One player\'s move ending no longer freezes another for a frame, 1v1 and 3v3 (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    id: 'anim.steadyPassOn', label: 'A move ending on one player no longer freezes another for a frame, 1v1 and 3v3 (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
     source: 'lib/babylon/anim/steadyPass.ts STEADY_PASS_ON',
     hint: 'When a move ended on one player, the others could stand still for that one frame and blend on from the wrong pose. At 1 everybody moves on every frame. No clip, speed, timing or rule changes. 1v1 and 3v3 only.',
   },
