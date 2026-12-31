@@ -17,7 +17,7 @@ const TAGS = JSON.parse(process.env.TAGS ?? '{"now":{}}') as Record<string, Reco
 const WANT = (process.env.VIEWS ?? 'play,low,wide').split(',').filter(Boolean);
 fs.mkdirSync(OUT, { recursive: true });
 const PROF: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
-  small: { width: 390, height: 844, dpr: 1, phone: true }, portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desk720: { width: 1280, height: 720, dpr: 1, phone: false }, desktop: { width: 1600, height: 900, dpr: 1, phone: false },
+  small: { width: 390, height: 844, dpr: 1, phone: true }, portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desk720: { width: 1280, height: 720, dpr: 1, phone: false }, desk480: { width: 854, height: 480, dpr: 1, phone: false }, desktop: { width: 1600, height: 900, dpr: 1, phone: false },
 };
 // where each view stands: camera, looks at, field of view (the 1v1 rim is at 0, 3.05, -0.6; play runs to z 14.5)
 const EYES: Record<string, [number[], number[], number]> = {

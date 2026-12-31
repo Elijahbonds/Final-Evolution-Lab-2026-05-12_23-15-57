@@ -108,4 +108,15 @@ Pictures, today beside new: `docs/handoff/rich-venice-film/`. In the evening pic
 - **Both:** clear water without haze; the same haze turned the sea to sand in these wider views. 1v1 keeps its own water.
 - **A trap:** two materials whose settings read the same share one compiled shader, even when a plugin has added numbers to one of them. On a phone 3-Point's sky
   took the hidden dome's shader and every draw of it was refused, without an error in the game. The sky is now marked opaque, which gives it a shader of its own.
-Costs: measured now, table to follow.
+
+| | 3v3 today | 3v3 new | 3-Point today | 3-Point new |
+|---|---|---|---|---|
+| Phone, worst frame of a 6 s run (row: 208 / 98 / 174 and 264 / 103 / 173) | not re-run | 126 draws, 65 meshes, 119 MB | not re-run | 140 draws, 78 meshes, 112 MB |
+| Phone, one same frame | 188 draws, 166 MB | 121 draws, 119 MB | 142 draws, 159 MB | 105 draws, 112 MB |
+| Phone, whole frame's time against today (today against itself) | (+0.1 %) | 33 % less | (+4.0 %) | 26 % less |
+| Computer, one same frame | 1027 draws, 702 MB | 948 draws, 704 MB | 1284 draws, 619 MB | 1099 draws, 572 MB |
+| Computer at 854 x 480, whole frame's time (today against itself) | (+6.5 %) | 31 % less | (+4.9 %) | 31 % less |
+| Files, computer | 45.5 MB | 52.9 MB | | |
+
+The times come from a software renderer on a shared machine: only the comparison means anything, and the controls show it is good to about 7 %. Not measured:
+a real phone's or graphics card's frame rate, heat, landscape pictures, the feel in motion.
