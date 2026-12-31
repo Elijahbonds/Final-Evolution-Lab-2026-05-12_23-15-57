@@ -2295,6 +2295,11 @@ New art: none. The cloth and the LOD pipeline are untouched (art phase 2). Code:
   1.2 cm off, 2.2 cm thick). Measured off the files: the circle was 11.2–11.5 cm in radius on the kit body and three rivals; the oval is
   7.9–8.9 cm across by 8.1–9.9 cm front to back. `assumption:` the numbers. **The rival's faceted tee is not a normals fix**: measured, its normals
   are already smooth (0.2° from area-weighted, no flat triangles); the facets are its 720 triangles — art phase 2/4's work.
+- `art.storyInk` **2** (`visual/AnimeInk.ts` `STORY_INK`; lane/story-people; 0 -> 2 on the owner's "Yes, whole game", 2026-12-30): the line round people in the story, the Coast, the Sanctuary, the hub and the city: 0 = the thick anime
+  line as before, 1 = the sports' line (about a pixel, none on the head, nearly black), 2 = none.
+- `art.bandFit` **1** (`core/headLoop.ts` `BAND_FIT`; lane/story-people): the headband takes the shape of the head and the hair under it; 0 = the stiff ellipse. Karate Endless, the Physics Arena, the Dunk Contest and
+  the Dunk Duel keep the ellipse. Tuned by eye (`assumption:`): 3.2 cm high, its middle 6.8 cm below the crown, lifted by at most 1.2 cm of hair; hair that stands
+  off more than 1.3 cm all round falls over the band instead.
 - `art.inkHeadOff` **1** (`visual/AnimeInk.ts` `INK_HEAD_OFF`; the owner's call, 2026-12-04: "OFF on heads in the sports modes"): the
   sports' contour leaves the head — the outline shader's hull is shrunk by each vertex's weight on the Head bone (fading in up the neck),
   and a part that rides the head alone (eyes, hair cards, the Creator's code-built hair, brows) draws no hull. The party modes keep the full anime line. No new
@@ -11684,6 +11689,13 @@ bring it back to 20 s. The switch ships 0.
 Tests: `lib/babylon/audio/{footSfx,crowdSwell}.test.ts`, `lib/audio/loudnessTap.test.ts`, `lib/qa/loudnessProof.test.ts`,
 `lib/credits/credits.test.ts`.
 
+## The showpiece court (`lane/rich-look`, 2026-12-30)
+
+`art.showcaseCourt` (Art · courts), 0 or 1, **ships 1 since the owner's yes of 2026-12-30** (0 = the court before it), read when 1v1 opens. 1 = the 1v1 court at Venice from its own set: worn court, fence, shops, palms, sky,
+baked light, no outline. Other modes and places never read it. New look numbers, none signed off, in `SHOWCASE_LIGHT` (`lib/babylon/scene/showcaseCourt.ts`):
+sun 6.2, sky light 0.42, exposure 1.18, contrast 1.36, vignette 1.6, bloom 0.18, haze 0.0026; the shade in the baked maps is deepened by a power of 1.35
+(`encode.mjs`). The players' own light there: fill 0.18, rim ×1.9 in #ffb070 (light only, no skin or cloth value changed). As the game's dusk falls: sky down 30 % with a
+pink glow, exposure down 20 %, lamps ×3.2. The live scuff marks rest on this court (its wear is painted). On computers the extra level steps down after 3 s of frames over 22 ms. Recipe and costs: `docs/RICH-LOOK.md`.
 ## Switched on 2026-12-30 (lane/switch-on-world, the owner's picks)
 
 These switches have no row of their own above; they ship on now.

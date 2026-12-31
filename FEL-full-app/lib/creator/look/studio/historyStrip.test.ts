@@ -24,7 +24,7 @@ describe('what each step is called', () => {
     expect(describeStep(a, move({ bone: 'Spine2' }))).toBe('Moved horn');
     expect(describeStep(a, move({ rot: [0, 45, 0] }))).toBe('Turned horn');
     expect(describeStep(a, move({ scale: [2, 2, 2] }))).toBe('Resized horn');
-    expect(describeStep(a, move({ colour: '#00FF00' }))).toBe('Recoloured horn');
+    expect(describeStep(a, move({ colour: '#00FF00' }))).toBe('Recolored horn');
     expect(describeStep(a, S0)).toBe('Removed a horn');
   });
   it('phase 4e: clothes put on, recoloured, changed, layered, taken off — and each counts towards a big change', () => {
@@ -33,7 +33,7 @@ describe('what each step is called', () => {
     const pants = { id: 'c2', kind: 'bottom' as const, style: 'pants' as const, colour: '#222222' };
     const a = on([hoodie]);
     expect(describeStep(S0, a)).toBe('Put on hoodie');
-    expect(describeStep(a, on([{ ...hoodie, colour: '#FF0000' }]))).toBe('Recoloured hoodie');
+    expect(describeStep(a, on([{ ...hoodie, colour: '#FF0000' }]))).toBe('Recolored hoodie');
     expect(describeStep(a, on([{ ...hoodie, sleeve: 'short' }]))).toBe('Changed hoodie');
     const b = on([hoodie, pants]);
     expect(describeStep(b, on([pants, hoodie]))).toBe('Clothing: layers');
@@ -45,7 +45,7 @@ describe('what each step is called', () => {
     const b = withDoc(S0, (d) => ({ ...d, paint: [l] }));
     expect(describeStep(S0, b)).toMatch(/^Paint: new /);
     expect(describeStep(b, withDoc(b, (d) => ({ ...d, paint: [{ ...l, at: { ...l.at, x: 0.2 } }] })))).toMatch(/^Paint: placed /);
-    expect(describeStep(S0, { ...S0, base: { ...S0.base, skinTone: '#123456' } })).toBe('Skin colour');
+    expect(describeStep(S0, { ...S0, base: { ...S0.base, skinTone: '#123456' } })).toBe('Skin color');
     expect(describeStep(S0, { ...S0, body: 'female' })).toBe('Body');
     expect(describeStep(S0, withDoc(S0, (d) => ({ ...d, flags: { ...d.flags, suit: true } })))).toBe('Suit on');
     expect(describeStep(S0, { ...S0, presentation: { scale: 1.2 } })).toBe('Studio size');
@@ -59,7 +59,7 @@ describe('the strip', () => {
     h = pushHistory(h, addHorn(h.present));
     h = pushHistory(h, { ...h.present, base: { ...h.present.base, hairColor: '#FF00FF' } });
     const e = stripEntries(h);
-    expect(e.map((x) => x.label)).toEqual(['Start', 'Added a horn', 'Added a horn', 'Hair colour']);
+    expect(e.map((x) => x.label)).toEqual(['Start', 'Added a horn', 'Added a horn', 'Hair color']);
     expect(e.map((x) => x.offset)).toEqual([-3, -2, -1, 0]);
     expect(e[3].current).toBe(true);
     const back = jumpHistory(h, -2);

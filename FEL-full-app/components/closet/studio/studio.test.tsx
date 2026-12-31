@@ -14,10 +14,10 @@ const noop = () => {};
 describe('the history strip', () => {
   it('a chip per step, the present marked, redo steps after it; undo / redo off at the ends', () => {
     const html = renderToStaticMarkup(createElement(HistoryStrip, {
-      entries: [{ offset: -2, label: 'Start', current: false }, { offset: -1, label: 'Added a horn', current: false }, { offset: 0, label: 'Skin colour', current: true }, { offset: 1, label: 'Paint: new stamp', current: false }],
+      entries: [{ offset: -2, label: 'Start', current: false }, { offset: -1, label: 'Added a horn', current: false }, { offset: 0, label: 'Skin color', current: true }, { offset: 1, label: 'Paint: new stamp', current: false }],
       canUndo: true, canRedo: false, onUndo: noop, onRedo: noop, onJump: noop,
     }));
-    for (const l of ['Start', 'Added a horn', 'Skin colour', 'Paint: new stamp']) expect(html).toContain(`>${l}</button>`);
+    for (const l of ['Start', 'Added a horn', 'Skin color', 'Paint: new stamp']) expect(html).toContain(`>${l}</button>`);
     expect((html.match(/aria-current="step"/g) ?? []).length).toBe(1);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Redo"/);
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*aria-label="Undo"/);

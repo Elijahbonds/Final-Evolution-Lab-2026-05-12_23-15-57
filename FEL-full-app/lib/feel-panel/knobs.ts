@@ -3439,6 +3439,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/AnimeInk.ts INK_HEAD_OFF',
     hint: 'Owner 2026-12-04: off on heads in the sports modes. The contour line stays on the body and fades out up the neck; the party modes keep the full anime line. 0 = the line round the head again.',
   },
+  {
+    id: 'art.storyInk', label: 'The story and the city: the line round people as before (0) / thin and dark (1) / none (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/AnimeInk.ts STORY_INK',
+    hint: 'lane/story-people, for the owner to see first. In the story, the Coast, the Sanctuary, the hub and the city everybody wears the thick anime line, purple in the evening. 1 = the line of the sports: about a pixel, none on the head, nearly black. 2 = no line. A fight’s glowing edge stays. Read at mount.',
+  },
+  {
+    id: 'art.bandFit', label: 'Headband: the shape of the head that wears it (1) / a stiff ring (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/headLoop.ts BAND_FIT',
+    hint: 'lane/story-people. 1 = the band lies on the forehead and over the hair at the back. 0 = the ellipse that stood off the temples. Karate Endless, the Physics Arena, the Dunk Contest and the Dunk Duel keep the ring.',
+  },
   // ── lane/touch-2k (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4). Every switch ships ON
   // (the owner picked each one); each 0 is the deck and the game before this lane. ──
   {
@@ -3628,6 +3638,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.aiHabitReadOn', label: '1v1 rival: reads your favourite move (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
     source: 'lib/babylon/hoops/aiDefender.ts AI_HABIT_READ_ON',
     hint: 'If one way (left or right) is more than half of your last 6 moves, he starts reading it: set for it, he slides with it instead of biting. ROOKIE never, PRO at most 35 % of the time, ELITE 75 %. Mix it up and he reads nothing.',
+  },
+  // ── the showcase court (lane/rich-look, 2026-12-30; owner: "Let's upgrade the graphics too ... the visuals should be rich."; docs/RICH-LOOK.md) ──
+  {
+    id: 'art.showcaseCourt', label: '1v1 at Venice: the showcase court, the place drawn as richly as a browser can (1) / the court as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/showcaseHook.ts SHOWCASE_COURT',
+    hint: 'A pilot, for one place: worn painted blacktop, sand, two rows of shops with depth, fan palms, a chain-link fence, a real hoop with a chain net, a photographed evening sky and light baked for the place, and no drawn outline. Only 1v1, only at Venice; every other game and place is as before. 0 = nothing of it loads. Takes a new match.',
   },
   // ── art plan phase 5, courts in-engine (lane/art-courts, 2026-12-04; owner: "The models should be console grade"; docs/PLAN-ART-10PHASE.md) ──
   {
@@ -5815,7 +5831,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.skinForm', label: 'Light on a deep face in the dark: none (0) / a little (1)', def: 1, min: 0, max: 3, step: 0.1, unit: '×', group: 'Look',
     source: 'lib/babylon/core/skinForm.ts SKIN_FORM',
-    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. With the picked skin switch on.',
+    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. The coach and the opponents with a deep skin get the same. With the picked skin switch on.',
   },
   {
     id: 'ui.skinOthers', label: 'The coach, the opponents and the story’s people: the player’s new skin (1) / the skin of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',

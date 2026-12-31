@@ -168,6 +168,7 @@ changed in one place.
 | Crew card | "Crew", "Crew standing", "Crew rivals", "Crew look", "Pick a color, an emblem and a home place. Nothing is typed.", "The crew look and standing are kept on this device only. Other members do not see them." | `lib/crews/lines.ts` |
 | Outfits | Tip-Off Set, Wayfarer Coat, First Form, After Hours, Starter Kit | `lib/outfits/registry.ts` |
 | 1v1 and 3v3, the pause and start card on a touch screen | the OFFENSE and DEFENSE lists in the touch deck's own button names, such as "SPRINT: push the LEFT PAD past its edge", "STEAL: tap it as the ball crosses over (hold it for a HAND UP)", "PASS: lean the LEFT PAD at a teammate and tap (swipe up = LOB, swipe down = BOUNCE)" | `lib/babylon/ui/touchHoopsLines.ts` |
+| Every other unlocked mode, the pause and start card on a touch screen | the mode's lines in the touch deck's own button names, such as "DRIFT to fill BOOST · hold BOOST to burn it", "SWING starts it · SWING at the top for POWER", "tap BLOCK to step, double-tap to close in"; a move with no button is left out | `lib/babylon/ui/touchPanelLines.ts` |
 | 1v1 on an upright phone | "STAY IN FRONT · STEAL ON THE CROSSOVER · HOLD TO TAKE CHARGE" | `lib/ui/defenceHint.ts` |
 
 "Worked hard", "Recovering" and "Rested" describe how lately a muscle was trained in the player's own log; they promise nothing.

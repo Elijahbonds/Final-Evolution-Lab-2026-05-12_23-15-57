@@ -40,13 +40,13 @@ export interface TabGuide {
 /** The tabs, in the Studio's own order (components/closet-view.tsx STUDIO_TABS). */
 export const TAB_GUIDE: readonly TabGuide[] = [
   { id: 'face', label: 'Face', help: 'Body type, height and build, skin, face shape and eyes. Shows in every game.', resetSays: 'Puts the face, eyes, height and build back to the starting look. Hair stays.', undoable: true },
-  { id: 'hair', label: 'Hair', help: 'Hair style and colour, a second colour, hair accessories and a beard. Shows in every game.', resetSays: 'Puts the hair back to the starting style and colour and takes off the extras.', undoable: true },
+  { id: 'hair', label: 'Hair', help: 'Hair style and color, a second color, hair accessories and a beard. Shows in every game.', resetSays: 'Puts the hair back to the starting style and color and takes off the extras.', undoable: true },
   { id: 'shape', label: 'Shape', help: 'Sizes of body parts. Looks only: how far you reach never changes.', resetSays: 'Puts every size back to 1.', undoable: true },
   { id: 'parts', label: 'Parts', help: 'Add shapes to the body, such as horns, armour or a tail. Shows in every game.', resetSays: 'Takes off every part.', undoable: true },
-  { id: 'paint', label: 'Paint', help: 'Colour, patterns, stamps and words on the skin and clothes. Shows in every game.', resetSays: 'Takes off every paint layer and turns suit mode off.', undoable: true },
+  { id: 'paint', label: 'Paint', help: 'Color, patterns, stamps and words on the skin and clothes. Shows in every game.', resetSays: 'Takes off every paint layer and turns suit mode off.', undoable: true },
   { id: 'clothes', label: 'Clothing', help: 'Clothes you build yourself. Free. They cover the store item in the same place.', resetSays: 'Takes off every piece you built.', undoable: true },
-  { id: 'wear', label: 'Wearables', help: 'Store items, kit colours, and the number and name on your back.', resetSays: 'Puts on the starter items and hands the kit colours back to them. Your number and name stay.', undoable: true },
-  { id: 'skins', label: 'Card Skins', help: 'Use one of your Creator Cards as your accent colour.', resetSays: 'Takes the card skin off.', undoable: false },
+  { id: 'wear', label: 'Wearables', help: 'Store items, kit colors, and the number and name on your back.', resetSays: 'Puts on the starter items and hands the kit colors back to them. Your number and name stay.', undoable: true },
+  { id: 'skins', label: 'Card Skins', help: 'Use one of your Creator Cards as your accent color.', resetSays: 'Takes the card skin off.', undoable: false },
 ];
 
 export const guideFor = (tab: StudioTab): TabGuide => TAB_GUIDE.find((t) => t.id === tab) ?? TAB_GUIDE[0];

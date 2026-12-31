@@ -47,12 +47,12 @@ const HEX6 = /^#[0-9a-fA-F]{6}$/;
 const TYPES: readonly PaintType[] = ['fill', 'pattern', 'stamp', 'text', 'mark'];
 /** What each colour does, per layer type. */
 const COLOUR_ROLES: Record<PaintType, readonly string[]> = {
-  fill: ['Colour'],
+  fill: ['Color'],
   pattern: ['Ink', 'Ground', 'Accent'],
   stamp: ['Fill', 'Outline', 'Detail'],
   text: ['Letters', 'Outline'],
   mark: ['Fill', 'Outline'],
-  tattoo: ['Ink', 'Colour', 'Second colour'],
+  tattoo: ['Ink', 'Color', 'Second color'],
 };
 const SECOND = '#111111', THIRD = '#FFFFFF';
 
@@ -211,16 +211,16 @@ export function PaintTab({ layers, suit, onChange, onSuit, accent, marks, onMark
           )}
 
           <div className="space-y-2">
-            <h4 className="text-[12px] font-semibold uppercase tracking-wider text-white/50">Colours</h4>
+            <h4 className="text-[12px] font-semibold uppercase tracking-wider text-white/50">Colors</h4>
             {selected.colours.map((c, i) => (
               <div key={i} className="flex flex-wrap items-center gap-2 text-[12px] text-white/60">
-                <span className="w-14">{roles[i] ?? `Colour ${i + 1}`}</span>
-                <input type="color" value={c.toLowerCase()} aria-label={`${roles[i] ?? 'Colour'} colour`}
+                <span className="w-14">{roles[i] ?? `Color ${i + 1}`}</span>
+                <input type="color" value={c.toLowerCase()} aria-label={`${roles[i] ?? 'Color'} color`}
                   onChange={(e) => setColour(i, e.target.value, `colour${i}`)} className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
-                <HexField value={c} label={`${roles[i] ?? 'Colour'} hex`} onCommit={(hex) => setColour(i, hex)} />
+                <HexField value={c} label={`${roles[i] ?? 'Color'} hex`} onCommit={(hex) => setColour(i, hex)} />
                 {i > 0 && (
                   <button type="button" onClick={() => edit({ colours: selected.colours.filter((_, k) => k !== i) })}
-                    className="rounded px-1.5 py-0.5 text-white/50 hover:bg-white/10 hover:text-white/80" aria-label={`Remove the ${roles[i] ?? 'colour'}`}>×</button>
+                    className="rounded px-1.5 py-0.5 text-white/50 hover:bg-white/10 hover:text-white/80" aria-label={`Remove the ${roles[i] ?? 'color'}`}>×</button>
                 )}
               </div>
             ))}

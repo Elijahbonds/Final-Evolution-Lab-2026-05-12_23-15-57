@@ -257,13 +257,16 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   );
 }
 
+/** How a story line is finished on each device (lane/touch-words: one device's words at a time, like the list under it). */
+const STORY_BUTTON = { pad: 'A', keys: 'SPACE', touch: 'TAP THE BOX' } as const;
+
 /** The controls screen: every move and the buttons for it on this player's device (lane/open-fire: components/adventure/MoveList). */
 function Controls() {
   return (
     <div className="flex w-full justify-center" data-testid="adventure-controls">
-      <MoveList drive={combatEnergyOn()} first={
-        <p className="mb-3 flex justify-between gap-3 border-b border-fel-wire-5 pb-1"><span>Story: finish a line · hold to skip the scene</span><span className="shrink-0 font-bold">A · SPACE · TAP THE BOX</span></p>
-      } />
+      <MoveList drive={combatEnergyOn()} first={(d) => (
+        <p className="mb-3 flex justify-between gap-3 border-b border-fel-wire-5 pb-1"><span>Story: finish a line · hold to skip the scene</span><span className="shrink-0 font-bold">{STORY_BUTTON[d]}</span></p>
+      )} />
     </div>
   );
 }

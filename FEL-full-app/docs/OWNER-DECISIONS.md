@@ -4030,6 +4030,24 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
 
+## 2026-12-30, the graphics are to be rich (`lane/rich-look`)
+
+The owner: "Let's upgrade the graphics too ... the visuals should be rich." They named the biggest console titles as the bar. That bar is for quality
+only: no other game is named in code, docs or game text, and nothing of theirs is copied. First step, on `lane/rich-look`: one showpiece, the 1v1
+court at Venice, behind `art.showcaseCourt` (ships 0), realistic and warm, with no cartoon outline. The recipe and the order for the other places are in
+`docs/RICH-LOOK.md`. Waiting for them: whether the pilot goes on, and whether the look without the outline is the direction for the rest.
+## 2026-12-30, the people of the story: improved further (`lane/story-people`)
+
+The owner, to the coordinator, after the new skin on the story's people: **"Keep improving them against console competitors"** (as the coordinator passed it on). On today's bodies, until the finished ones are built:
+
+1. **No red in the whites of the eyes.** The hull of the outline crossed the opening of the eye in the depth buffer and hid the white; it no longer does. In every mode with that line but the locked ones.
+2. **The headband lies on the head** and over the hair (`art.bandFit` 1), not a stiff ring. Karate Endless, the Physics Arena, the Dunk Contest and the Dunk Duel keep the ring.
+3. **No line round people in the story and the city**: `art.storyInk` **0 -> 2** (0 = the thick purple line, 1 = thin and dark). The owner answered on the sheet of the rich 1v1 court, which was
+   described as "more realistic, has no cartoon outline": "Is this the look for the whole game?" **"Yes, whole game"** (2026-12-30, about 20:50Z, as the coordinator passed it on). This makes
+   the story, the Coast, the Sanctuary, the hub and the city match that court. The owner answered about the court, not about a picture of these people without the line. The locked modes keep theirs.
+4. **The coach, the opponents and the teammates with a deep skin get the soft light on the face that a deep player has** (`ui.skinForm`, same rule, same strength, no new number): the owner's
+   "lift the deepest faces a little at night" and "Yes to both", for the coach and the opponents too. The Dunk Contest and the Dunk Duel follow through the same switch, as with the skin itself.
+
 ## 2026-12-30, getting around, city life, story and the world's look (`lane/switch-on-world`)
 
 The owner: "Let's get what's built switched on", then picked feature by feature by multiple choice (as the coordinator passed it on). New strikes and dodges stay off
@@ -4090,6 +4108,13 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
 - **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
 - `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.
+
+### 2026-12-30, later: the owner saw the picture sheet and answered (`lane/rich-look`, by multiple choice)
+
+1. **"Yes, whole game."** The realistic look without the cartoon outline is the look for every place: the open world next, then the other Venice courts, then
+   the rest. The locked modes stay as they are. `art.showcaseCourt` therefore ships at 1.
+2. **"Day, then pink."** The new court keeps its clear late-afternoon sky, which turns pink as the match runs down.
+3. **"FEL logo in the sun."** The painted sun stays and the round FEL logo goes in the middle of it, the right way up from the play camera.
 
 ## Exercise library: machines and the long band (2026-12-31)
 

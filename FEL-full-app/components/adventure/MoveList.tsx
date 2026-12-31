@@ -15,7 +15,7 @@ function deviceNow(): SheetDevice {
   return 'keys';
 }
 
-export function MoveList({ drive = false, first }: { drive?: boolean; first?: React.ReactNode }) {
+export function MoveList({ drive = false, first }: { drive?: boolean; first?: React.ReactNode | ((device: SheetDevice) => React.ReactNode) }) {
   const [device, setDevice] = useState<SheetDevice>('keys');
   useEffect(() => { setDevice(deviceNow()); }, []);
   const rows = sheetFor(device, drive);
@@ -28,7 +28,7 @@ export function MoveList({ drive = false, first }: { drive?: boolean; first?: Re
             className={`min-h-[44px] min-w-[72px] rounded px-3 font-bold tracking-wide ${device === d.id ? 'bg-fel-cyan text-black' : 'bg-fel-wash-10 text-fel-white-80'}`}>{d.label}</button>
         ))}
       </div>
-      {first}
+      {typeof first === 'function' ? first(device) : first}
       <div className="grid gap-x-6 sm:grid-cols-2">
         {groups.map((g) => (
           <section key={g} className="mb-3">
