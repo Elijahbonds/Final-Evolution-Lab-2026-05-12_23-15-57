@@ -1,6 +1,7 @@
 # Basketball moves a phone player cannot do (lane/touch-words, 2026-12-30)
 
-Read from the code, not measured on a phone. Nothing here is built. The question for each: does a press of the touch deck ever send what
+Read from the code, not measured on a phone. **Built since, switched off** (lane/touch-3v3): everything in the two 3v3 tables, on
+`hoops.threesDeck` 0 until the owner has seen it. The rest is not built. The question for each: does a press of the touch deck ever send what
 the move reads? 1v1 = `OneVOneMode`, 3v3 = `ThreeVThreeMode`, 3-Point = `ThreePointMode`; the deck = `TouchOverlay`, `modeVerbs`, `touch2k`.
 
 **Short answer.** 1v1 is nearly complete. 3v3 is where the gaps are, because 1v1's buttons change with the play and 3v3's do not. 3-Point
@@ -24,7 +25,7 @@ FOR DEFENSE". On defense, PASS only answers "NO BALL TO PASS". Those two are the
 |---|---|---|
 | Post up: hook, fade, shimmy fade, drop step, post spin, up and under | hold L2 or L1 | BLOCK reads **POST UP** while you have the ball: tap on, tap off, as in 1v1 |
 | Triple threat and pivot (plant a foot, turn on it) | hold L2 or L1 away from the post | comes with the same POST UP button |
-| Momentum drift (keep speed through a hard cut) | L2 + sprint + cut | comes with it too: POST UP on, then sprint and cut |
+| Momentum drift (keep speed through a hard cut) | L2 + sprint + cut | sprint, cut, and tap POST UP in the cut. L2 also plants the foot, which stopped the drift on the same frame on every device; with the switch on, the press that made a drift does not plant, and POST UP lets itself go |
 | Sit down and slide on defense | hold L2 | PASS reads **SIT DOWN** while they have the ball: tap on, tap off, as in 1v1 |
 | Box out | hold L1 | SCREEN reads **BOX OUT** (hold) while a shot comes off the rim, as in 1v1 |
 | Call the glass | hold R1 | SCREEN reads **GLASS** while you are in range of the board, as in 1v1. This hides SCREEN there: owner's choice |
@@ -35,14 +36,17 @@ Since `hoops.passVariantsOn` went to 1, a held pass is a lob, so the fake cannot
 controller list promised "hold to FAKE"; it now says what a held pass does (the lob). (The code for the fake is still there, behind the switch at 0.)
 
 Smallest touch control: **swipe PASS sideways**. Up is the lob, down is the bounce, and sideways is unused today (`passSwipeRead` ignores it).
-A controller would need its own way in, which is a separate choice.
+On a controller and the keys: BLOCK's button with the ball in your hands (Triangle / Y, or I). It is refused there today, and a button of
+its own cannot be read as a tap, a double tap or a hold of PASS, so no pass has to wait for it.
 
 ## 1v1: two small ones
 
 | Move | On a controller | Smallest touch control, no new button |
 |---|---|---|
 | Footstool after your own miss (jump off his shoulders for the ball) | Triangle | the Y place is empty on your own miss: show **JUMP** there while the ball is loose. After his miss BLOCK already does it |
-| Triple threat and pivot, momentum drift | hold L2 or L1 | already possible through POST UP, but nothing says so: a line in the controls list is enough |
+| Triple threat and pivot | hold L2 or L1 | already possible through POST UP, but nothing says so: a line in the controls list is enough |
+| Momentum drift | L2 + sprint + cut | read from the code: the tap stays on and plants the foot, so the drift stops dead. The 3v3 fix above would do here too |
+| Call the glass on a jump shot | hold R1 to the release | read from the code: GLASS goes away the moment the shot starts, and the glass is read when it is let go. Keep GLASS up through the shot, as the 3v3 deck does |
 
 Evolving works on a phone in both modes: tap the badge. There is no pass, screen or pass fake in 1v1: it has no teammate.
 

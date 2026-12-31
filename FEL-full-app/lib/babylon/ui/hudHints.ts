@@ -18,6 +18,7 @@ import { feel } from '@/lib/feel-panel/feel';
 export { MC_SUBS_WITH_VOICE, showMicCaption, CC_STORAGE_KEY, readCcPref, writeCcPref } from './micSubtitles';
 import { MODE_VERBS } from './modeVerbs';
 import { sprintRingOn, deckContextOn } from './touch2k';   // lane/touch-2k
+import { threesTouchDeckOn } from './threesDeck';   // lane/touch-3v3
 import { PAD_LABELS, type PadFamily } from '@/lib/input/padLabels';
 
 /** hud.hintPlays: the control hint shows for this many plays of a mode per browser session. 0 = always, as before. */
@@ -129,6 +130,11 @@ export function touchHint(line: string, mode: string): string {
   }
   // lane/touch-2k (touch.deckContext): the 1v1 deck has BOX OUT and POST UP buttons now — their lines keep the verb in the deck's words
   if (mode === 'onevone' && deckContextOn()) s = s.replace(/\bL1 BOX(?:ES)? OUT\b/g, 'BOX OUT').replace(/\bL2 \(F\) POST UP\b/g, 'POST UP');
+  // lane/touch-3v3 (hoops.threesDeck): the 3v3 deck changes too, so its defense and rebound lines name the buttons it shows then
+  if (mode === 'threevthree' && threesTouchDeckOn()) {
+    s = s.replace(/\bHOLD L1 \(Q\) TO BOX OUT\b/g, 'HOLD BOX OUT').replace(/\bL1 \(Q\) BOXES OUT\b/g, 'HOLD BOX OUT')
+      .replace(/\bSQUARE \(L\) POKE\b/g, 'TAP STEAL').replace(/\bHOLD CIRCLE \(K\) TAKE THE CHARGE\b/g, 'HOLD CHARGE');
+  }
   for (const [re, slot] of SLOT_WORDS) {
     const w = deckWord(mode, slot); if (!w) continue;
     // the deck's word, then: "<W> TO <W>" stays for the tidy below; "<W> TO …" is "TAP <W> TO …"; "<W> <VERB>" is "<W> = <VERB>"

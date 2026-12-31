@@ -3492,6 +3492,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 touch. 1 = SHOOT becomes STEAL on defence; the empty slot is POST UP with the ball and SIT DOWN on defence (tap on, tap off); GLASS shows inside the bank band; BOX OUT while the ball is off the rim. 0 = SHOOT, BLOCK, CHARGE and an empty slot, always.',
   },
   {
+    id: 'hoops.threesDeck', label: '3v3: phone buttons follow the play, and the pass fake (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/threesDeck.ts HOOPS_THREES_DECK',
+    hint: '3v3. 1 = on a phone the four buttons change as in 1v1: POST UP with the ball, GLASS in range of the board (SCREEN is hidden there), SIT DOWN, STEAL and CHARGE on defense, BOX OUT while a shot is up; a button never changes under a finger. On every device: TRIANGLE / Y (I on the keys) with the ball, or a sideways swipe of PASS, fakes a pass; a held pass stays a lob. A momentum drift keeps its speed while L2 stays down. 0 = the 3v3 as it was. The phone buttons also need touch.deckContext 1.',
+  },
+  {
+    id: 'touch.footballSling', label: 'Phone football: TRUCK becomes SLING when the slingshot is full (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Touch',
+    source: 'lib/babylon/ui/footballSling.ts FOOTBALL_SLING_BUTTON',
+    hint: 'Kickoff return on a phone. The slingshot is L1 on a controller and had no button on a phone. 1 = while the meter is full the TRUCK button reads SLING and fires it; one press and it is TRUCK again. 0 = no button, and the phone\'s meter only says SLINGSHOT.',
+  },
+  {
     id: 'touch.wideDiamond', label: 'Phone: wider button diamond (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/ui/touch2k.ts TOUCH_WIDE_DIAMOND',
     hint: '1v1 and 3v3. 1 = the four buttons 176 px across, 15 px (2.5 mm) apart. 0 = 148 px, where BLOCK overlapped SHOOT and CHARGE.',

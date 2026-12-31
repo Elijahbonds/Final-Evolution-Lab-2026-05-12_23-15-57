@@ -25,6 +25,12 @@ export interface VerbButton {
   tag?: string;
   /** lane/touch-2k: the touch PASS reads a swipe (tap = the pass, up = lob, down = bounce; touch2k.passSwipeRead). Touch only. */
   swipe?: boolean;
+  /** lane/touch-3v3 (ui/threesDeck): that swipe also reads sideways = the pass fake. Touch only. */
+  swipeFake?: boolean;
+  /** lane/touch-3v3: the slot keeps its name and its press while a finger is on it; a change waits for the lift. Touch only. */
+  keep?: boolean;
+  /** lane/touch-3v3: a number that goes up when the mode wants this toggle let go. Touch only. */
+  rev?: number;
 }
 // Always exactly 4, in A, B, X, Y order — TouchOverlay places them itself.
 export type ModeVerbConfig = {

@@ -14,6 +14,9 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { footballSlingOverrides, slingReadyLabel } from '@/lib/babylon/ui/footballSling';
+import { detectDevice } from '@/lib/ui/controlsScreen';
+import { detectPadFamily } from '@/lib/input/padLabels';
 import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the prompt chips and TARGET join the upright deck's safe-zone rule (ui.hudSafeZones)
 import { hnode } from './hud-format';
 import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, Scorebug, hudColor, hudLineStep, hudLineTrim, HUD_LINE_PAD, DANGER_CHIP_FILL, HudTopBar } from './tv-hud';
@@ -100,6 +103,7 @@ export default function FootballBabylon({ onEnd }: GameProps) {
   }, [emit]);
 
   const slingFull = typeof hud.slingshot === 'number' && Number(hud.slingshot) >= 100;
+  const slingLabel = slingFull ? slingReadyLabel(detectDevice(), detectPadFamily()) : 'SLINGSHOT';   // lane/touch-3v3: the button this device has, not always L1
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
@@ -144,8 +148,8 @@ export default function FootballBabylon({ onEnd }: GameProps) {
             className="mt-0.5"
             /* controls-screen-2 (2026-10-06): the meter's name while it fills, not how to fill it (the CONTROLS panel says
                that); the full meter's call to press is a live prompt and stays */
-            label={Number(hud.slingshot) >= 100 ? 'SLINGSHOT READY — L1' : 'SLINGSHOT'}
-            labelSize={hudLineStep(Number(hud.slingshot) >= 100 ? 'SLINGSHOT READY — L1' : 'SLINGSHOT', 'caption')}
+            label={slingLabel}
+            labelSize={hudLineStep(slingLabel, 'caption')}
             labelTone={slingFull ? 'info' : undefined}
             labelAlpha={slingFull ? 1 : HUD_TEXT_ALPHA.faint}
             value={Number(hud.slingshot)} max={100} tone="info" fillAlpha={slingFull ? 1 : 0.6} glow={slingFull}
@@ -239,7 +243,7 @@ export default function FootballBabylon({ onEnd }: GameProps) {
 
       {/* M35: THE single touch control surface — one overlay per mode, ever. */}
       {(phase === 'playing' || phase === 'countdown') && busRef.current && (
-        <TouchOverlay bus={busRef.current} modeId="football" visible />
+        <TouchOverlay bus={busRef.current} modeId="football" visible overrides={footballSlingOverrides(hud.slingshot)} />
       )}
     </div>
   );
