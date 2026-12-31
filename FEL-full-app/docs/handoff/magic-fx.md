@@ -1,5 +1,17 @@
 # Hand-off: magic-fx
 
+## 2026-12-31: `lane/join-17` merged in; the owner's yes, given in this session
+
+The owner answered "Yes" here to: turn on `fx.clearOne` and `fx.auraOne` on this lane, and merge `lane/join-17`. `lane/join-17` (`ec7950d86`) already held this whole lane with both at **1**, so the merge was a step forward with no conflict and nothing was flipped by hand.
+It brings `fx.limbOne` at **1** as well: that is the owner's answer "Switch on what's built" as the coordinator recorded it (`docs/OWNER-DECISIONS.md`), and it is what `main` ships. `fx.heatOne` stays 0.
+
+**KARATE ENDLESS: THE APPROVED FIX IS STILL NOT ON `main`** (`70db65468`) **NOR ON `lane/finish-release`** (`e46715b7f`). The join left the guards out on purpose, for the fix to come as its own commit, `608341ace` on `fix/karate-endless-lock`; nobody has landed that commit since. So the three repairs of
+2026-12-28 still reach the locked mode there. The commit goes cleanly on both, checked today. On this lane it is put back (cherry-picked), so the mode is as it was here.
+
+**Tests here:** `tsc --noEmit` clean; vitest in four parts 40,666 passed, 73 not run, **1 failed**; the combat, fight and feel suites 9 of 9. No existing test file was changed.
+The one: `tests/try-age-bands-fix-1/shell.test.tsx`, "born thisYear-14 with the birthday tomorrow (age 13)". It fails on plain `main` too, and only on 31 December: "tomorrow" is then 1 January, which the age step counts with the year after and blocks as under 13 (the test at line 95 wants exactly that).
+With the clock moved it passes 21 of 21 on 29 December and on 2 January. So **every branch's GitHub check is red on this today**. Left alone: teen safety is the owner's, and the product errs on the safe side.
+
 **In `lane/join-17` (2026-12-29):** Karate Endless is exactly as on `main` (`17afe2b79`). The small fix for it (`karate-endless-lock-for-main.patch`: the two guarded lines, `visual/lockedMode.ts`, its test) is NOT in that branch: the owner approved it to ship as this lane's own commit, so it comes from here. None of this lane's new effects reach the mode (`visual/magicFx/karateLocked.test.ts`; one list: `scene/lookPolicy.ts` `LOCKED_MODES`).
 
 ## 2026-12-29, evening: the aura's look at phone size (preview only, every new switch still 0)
