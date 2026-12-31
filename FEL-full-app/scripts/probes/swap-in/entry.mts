@@ -16,6 +16,8 @@ import { lightThroughSkin } from '@/lib/babylon/core/skinThrough';
 import { skinOwn, skinOwnFinished } from '@/lib/babylon/core/skinTrue';
 import { otherSkin } from '@/lib/babylon/core/skinOthers';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
+import { CharacterPipeline } from '@/lib/babylon/core/characterPipeline';
+import { DUNK_RIVALS } from '@/lib/babylon/core/DunkRivals';
 import { drainLook } from '@/lib/babylon/core/mirrorLook';
 import { mountTrainerView } from '@/lib/babylon/adventure/story/trainerView';
 import { syncHair } from '@/lib/babylon/creator/hair/renderHair';
@@ -57,6 +59,8 @@ void (async () => {
     const t = setInterval(() => { const dev = W.__FEL_DEV__; if (W.__phase !== 'playing' || !dev?.hero) return; const mine = dev.hero() as Node | null, under = (n: Node | null): boolean => { for (; n; n = n.parent) if (n === mine) return true; return false; };
       const other = (dev.scene.meshes as (Node & { skeleton?: unknown; isEnabled(): boolean })[]).find((m) => m.skeleton && m.isEnabled() && !under(m)); if (!other) return; let top: Node = other; while (top.parent) top = top.parent; clearInterval(t); dev.hero = () => top; }, 100);
   }
+  if (q.get('foe')) try { window.localStorage.setItem('fel.dunk.lastRival', DUNK_RIVALS[(DUNK_RIVALS.findIndex((r) => r.id === q.get('foe')) + DUNK_RIVALS.length - 1) % DUNK_RIVALS.length].id); } catch { /* the first one, then */ }   // &foe=ty: the Dunk Contest's opponent
+  if (q.get('npc') === 'before') { const now = CharacterPipeline.spawnNpc; CharacterPipeline.spawnNpc = (s, u, o = {}) => (/\/rivals\//.test(u) && !o.tint ? CharacterLibrary.spawn(s, u, o) : now(s, u, o)); }   // as it was before lane/rivals-own-look
   const bus = new InputBus(); W.__bus = bus;
   try {
     W.__stop = await runMode(def, {

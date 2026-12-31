@@ -58,6 +58,9 @@ export const CharacterPipeline = {
   spawnNpc(scene: Scene, url: string, opts: SpawnOpts = {}): Promise<SpawnedCharacter> {
     const wantsHero = normalizeHeroUrl(url) === DEFAULT_HERO_URL;
     const tint = opts.tint ?? (wantsHero ? NPC_SEEDS[npcSeq++ % NPC_SEEDS.length] : undefined);
-    return CharacterLibrary.spawn(scene, url, tint ? { ...opts, tint } : opts);
+    // lane/rivals-own-look (owner 2026-12-31): never the player's identity, SAID. A body asked for by its own file with no tint (the Dunk
+    // Contest's five: jinx, grit, ace, lux, volt) counts as a 'player' in CharacterLibrary.decideRole and was given the player's saved skin,
+    // hair and eyes, or a guest's default hair and kit. Every other caller passes a tint or the hero slot, which never took it.
+    return CharacterLibrary.spawn(scene, url, { ...opts, ...(tint ? { tint } : {}), identity: false });
   },
 };
