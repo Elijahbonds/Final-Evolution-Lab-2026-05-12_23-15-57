@@ -4,6 +4,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { threesDeckProps } from '@/lib/babylon/ui/threesDeck';
+import { oneVOneDeckOverrides } from '@/lib/babylon/ui/touch2k';
 import type { InputBus } from '@/lib/babylon/core/InputBus';
 import '../hoops-gap/entry.mjs';
 
@@ -11,6 +12,7 @@ const W = window as unknown as { __bus?: InputBus; __hudNow: Record<string, unkn
 const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'td.css'; document.head.append(css);
 const stage = document.createElement('div'); stage.style.cssText = 'position:fixed;inset:0;z-index:5'; document.body.append(stage);
 const root = createRoot(stage);
+const ONE = new URLSearchParams(location.search).get('mode') !== 'threevthree';   // the 1v1, with its own host's one line (touch-fix-1)
 let last = '';
 const tick = (): void => {
   requestAnimationFrame(tick);
@@ -19,6 +21,7 @@ const tick = (): void => {
   const h = W.__hudNow, k = `${h.deck}|${h.deckRev}|${h.onBall}`;
   if (k === last) return;
   last = k;
+  if (ONE) { root.render(<TouchOverlay bus={W.__bus} modeId="onevone" visible overrides={oneVOneDeckOverrides(h.deck, h.deckRev)} />); return; }
   root.render(<TouchOverlay bus={W.__bus} modeId="threevthree" visible overrides={h.onBall === false ? { A: { label: 'BALL!', color: '#fbbf24', swipe: false } } : undefined} {...threesDeckProps(h)} />);
 };
 tick();
