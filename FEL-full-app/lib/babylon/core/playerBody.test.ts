@@ -3,13 +3,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
 import { MODES } from '../modes/registry';
 import { defaultEquipped, defaultFace } from '../../closet/wearable-catalog';
 import { bodyMark, posterHash } from '../../profile-v2/athletePoster';
 import { demoStageBodyUrl } from '../../library/demoWarm';
 import { COACH_BODY_URL, KIT_BODY_URL, SCAN_BODY_URL } from './heroBody';
 import { NO_DEMO_MODEL_FLAGS } from './demoModels';
-import { bodyFor, HERO_ONE, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL, HERO_ONE_MOBILE_URL, HERO_ONE_URL, HERO_PLACES, HERO_SCREENS, heroOneHere, placeOf } from './playerBody';
+import { bodyFor, HERO_ONE, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL, HERO_ONE_MOBILE_URL, HERO_ONE_URL, HERO_PLACES, HERO_SCREENS, heroOneHere, LOCKED_MODES, placeOf } from './playerBody';
+import { castOneUrl } from './castOne';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 
 const GUEST = identityFrom(null, { body: 'kit-male', guest: true } as never, null);
@@ -35,6 +38,10 @@ describe('the answer', () => {
   it('2 reaches the checked places, 3 the ones being checked as well, neither one that does not fit; 1 is the 1v1 preview', () => {
     for (const p of PLACES) expect([heroOneHere(p, 0), heroOneHere(p, 1), heroOneHere(p, 2), heroOneHere(p, 3)], p).toEqual([false, p === 'onevone', HERO_PLACES[p].state === 'on', HERO_PLACES[p].state !== 'no']);
     for (const p of ['nowhere', 'library', 'toString', '', null, undefined]) expect(heroOneHere(p, 3), String(p)).toBe(false);
+  });
+  it('the modes the owner locked keep today’s body at every value, with every one of these knobs', () => {
+    expect([...LOCKED_MODES].sort()).toEqual(['dunk', 'dunkduel', 'karate']);
+    for (const place of LOCKED_MODES) for (const tier of TIERS) { expect(HERO_PLACES[place].state).toBe('no'); expect(castOneUrl(place, tier, 1)).toBeNull(); for (const on of [1, 2, 3, 9]) { expect(heroOneHere(place, on)).toBe(false); expect(bodyFor({ id: GUEST, place, tier, on, paint: true })).toEqual({ url: KIT_BODY_URL.male, fallback: null, finished: false, wear: null, why: expect.anything() }); } }
   });
   it('a finished body always has today’s behind it, and the device’s own file', () => {
     expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'dress', why: [] });
@@ -110,8 +117,14 @@ describe('the doors', () => {
     const lib = code('lib/babylon/core/CharacterLibrary.ts'); expect(lib.match(/\bbodyFor\(\{/g)).toHaveLength(1); expect(lib).not.toMatch(/\bplanPlayerBody\(|\bheroOneFor\(/);
   });
   it('the early download fetches the file the stage will ask for', () => {
+    onlyPhase2();
     for (const id of [GUEST, player({ skinTone: '#3B2219' }), player({ hairStyle: 'Bald' })]) for (const on of [0, 3]) expect(demoStageBodyUrl({ body: id.body }, 'desktop', { place: 'workouts', id, on })).toBe(bodyFor({ id, place: 'workouts', tier: 'desktop', on }).url);
     expect(demoStageBodyUrl({ body: 'kit-female' }, 'desktop', { place: 'workouts', on: 0 })).toBe(KIT_BODY_URL.female);
+    // lane/art-on: with the face morphs on, a computer fetches the face copy; a phone only for a look that uses it (CharacterLibrary.loadHero's rule)
+    onlyPhase2('ui.closetFaceMorphs'); const plain = player({}), wide = player({ nose: 'Wide' });
+    const ask = (id: typeof plain, tier: string) => demoStageBodyUrl({ body: id.body }, tier, { place: 'workouts', id, on: 0 }).split('/').pop();
+    expect([ask(plain, 'desktop'), ask(plain, 'mobile'), ask(wide, 'mobile')]).toEqual(['fel-kit-male.face.glb', 'fel-kit-male.mobile.glb', 'fel-kit-male.mobile.face.glb']);
+    resetFeelForTests();
   });
   it('a kept profile picture is of the body worn: a new one is taken the day it changes, and none is dropped while it is off', () => {
     expect([bodyMark(0, 1), bodyMark(1, 1)]).toEqual(['', '']);

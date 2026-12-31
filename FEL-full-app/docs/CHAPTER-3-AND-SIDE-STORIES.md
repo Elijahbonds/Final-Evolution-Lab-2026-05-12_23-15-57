@@ -246,8 +246,13 @@ Nothing new was drawn, and no model was added. Everything a side story or Chapte
 - The hint ("Someone is waiting at the south landing") is ready (`session.side.hint()`), but the story page's HUD does not read it.
   That is one line in `lib/babylon/modes/AdventureMode.ts`, which this pass did not edit. So with the switch on today, a player
   finds a side story only by standing on the landing.
-- There is no tracker on screen. The rows are ready (`session.side.rows()`).
-- A side story has no end card. Its recap is in the data and is shown nowhere.
+- ~~There is no tracker on screen.~~ **Wave 8 (2026-12-28):** the story pause screen lists the side stories under the SKILLS
+  entry (`components/adventure/SideStories.tsx`, `story/sideUi.ts`): locked and what is missing, waiting and where, the step being
+  played, done. Read-only, asked for each time the pause screen opens. Its words are an agent's drafts. Nobody has seen it.
+- ~~A side story has no end card.~~ **Wave 8:** a finished side story raises the chapter's end card saying SIDE STORY COMPLETE,
+  with its recap and its XP. It is a draft card by rule (the DRAFT chip shows with `story.showDraftTags` on). It is not saved: a
+  reload after a side story shows no card. The story fusion it pays is not listed on the card. Nobody has seen it.
+- (The hint line above was wired in wave 6: `story/sideHud.ts`.)
 - The start-of-beat sound a chapter plays is not played for a side story, because its beat events are held back from the page.
 - Nothing passes a reputation step in (it reads as 0). The seam is `StorySessionOptions.reputationStep`, a plain number. Connecting
   it means `AdventureMode.ts` reading `lib/reputation`, which needs a line on `lib/reputation/isolation.test.ts`'s allow list.

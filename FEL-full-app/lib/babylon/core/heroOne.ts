@@ -15,7 +15,7 @@ import { lightThroughSkin } from './skinThrough';
 export { HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_MODES, HERO_ONE_URL, heroOneUrl, isHeroOneUrl, readHeroOne } from './playerBody';
 
 /** Mark a body as finished: applyIdentity and everything else that dresses a body leaves it alone. */
-export function markFinished(root: TransformNode): void { (root.metadata ??= {}).felFinishedBody = true; }
+export function markFinished(root: TransformNode, file?: string): void { (root.metadata ??= {}).felFinishedBody = true; if (file) root.metadata.felBodyFile = file; }   // (the file: read by the picture probes, so a fall-back never passes for a new body)
 export function isFinishedBody(root: { metadata?: unknown } | null | undefined): boolean {
   return (root?.metadata as { felFinishedBody?: boolean } | null | undefined)?.felFinishedBody === true;
 }

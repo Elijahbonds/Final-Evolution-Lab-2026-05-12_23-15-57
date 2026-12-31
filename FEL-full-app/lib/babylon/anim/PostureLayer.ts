@@ -24,6 +24,7 @@ import type { Node, Scene, Skeleton } from '@babylonjs/core';
 import { bindFrame, type BindFrame, type Deg3 } from './bindFrame';
 import { chainRotationToRef, frameAbove } from './TwoBoneIK';
 import { boneNode } from './boneLookup';
+import { matrixUnder } from './oneMatrix';
 import { POSTURE, easePoseInto, clonePose, chestAimCorrection, hipYawStrip, lowPassK, wrapRad, clamp, POSTURE_TAU, AIM_TAU, AIM_SPLIT, EYES_SPLIT, HEAD_YAW_CAP, HEAD_PITCH_CAP, type PosturePose } from '../core/DunkPosture';
 import { LEGS, easeLegPoseInto, cloneLegPose, FOOT_PITCH_CAP, type LegPose } from '../core/DunkLegs';
 import { feel } from '../../feel-panel/feel';
@@ -68,7 +69,7 @@ const SIDES = ['Left', 'Right'] as const;
  *  children that are TransformNodes, in order, snapshotted before descending — without a fresh array per node per frame. */
 const walkPool: (TransformNode | null)[][] = [];
 function walkFrom(n: TransformNode, depth: number): void {
-  n.computeWorldMatrix(true);
+  if (depth) matrixUnder(n); else n.computeWorldMatrix(true);   // the top's whole line, then each joint once (a forced one works out everything above it again)
   const kids = (n as unknown as { _children: Node[] | null })._children;
   if (!kids || kids.length === 0) return;
   const list = walkPool[depth] ?? (walkPool[depth] = []);
@@ -284,7 +285,7 @@ export class PostureLayer {
         if (wl > 0.001) { const d = this._deg; d[0] = L.toeCurl; d[1] = 0; d[2] = 0; this.stanceW(this.feetSide[side].toe, d, wl); }
       }
     }
-    // 4) fresh world matrices top-down from the hips (a forced compute reads the parent's CACHED matrix): a reach solves
+    // 4) fresh world matrices top-down from the hips, each joint once: a reach solves
     //    against this frame's shoulders, the ball rides this frame's hand
     walkFrom(this.hips.n, 0);
   }

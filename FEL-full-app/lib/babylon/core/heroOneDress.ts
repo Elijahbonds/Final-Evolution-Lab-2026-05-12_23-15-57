@@ -8,6 +8,7 @@
 
 import { Color3, DynamicTexture, Mesh, PBRMaterial, RawTexture, Texture } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
+import { madeKey, madeOf, underMade, wearMade, withoutTheirs } from './finishedClothes';   // lane/closet-clothes
 import { clothKitSlots } from '../../creator/look/clothes';
 import { hiddenParts } from '../../creator/look/doc';
 import { hairCover, resolveHair } from '../../creator/look/hair';
@@ -20,6 +21,8 @@ import { headFieldOf } from '../creator/hair/headField';
 import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
 import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
+import { keepsTodaysSkin, skinOwnFinished, skinTrueOn } from './skinTrue';   // lane/skin-true (ui.skinTrue)
+import { applySkinForm } from './skinForm';   // lane/skin-true (ui.skinForm)
 import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, eyeWhite, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
 import { underHijab, wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
@@ -108,7 +111,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
     const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue; seen.add(mat);
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
-      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
+      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinTrueOn(scene) && !keepsTodaysSkin(body.root) ? skinOwnFinished(tone) : skinAlbedo(tone); if (!keepsTodaysSkin(body.root)) applySkinForm(mat, Color3.FromHexString(HEX(f.skinTone, defaultFace().skinTone)), scene); p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
       const b = BROW_STYLES[f.brows]; p.brow = b && (phone || name.startsWith('skin.face')) ? { place: BROW_PLACE[can.sex === 'kit-female' ? 'kit-female' : 'kit-male'], style: b, size: phone ? PHONE_FACE : [1, 1] } : null;
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat), white = eyeWhite(tone), own = f.eyeColor.toUpperCase() === defaultFace().eyeColor; if (!p) continue;
@@ -175,13 +178,16 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   if (pack) { kit.add('tops'); dressPackTop({ ...body, id: root.name, meshes: w.top } as never, id, colours.jersey, colours.accent); }
   if (R && layered) {
     if (!finishedPaintOf(R.body)) paintPages(R, overOf, (m) => isWorn(m) && !isOwnCut(m));
-    applyCreatorLayers({ root, skeleton: body.skeleton, meshes: [R.body, ...body.meshes, ...(pack ? [pack.mesh] : [])] }, doc, id.wornParts ?? []); root.metadata = { ...(root.metadata ?? {}), felLayered: true };
+    applyCreatorLayers({ root, skeleton: body.skeleton, meshes: [R.body, ...body.meshes, ...(pack ? [pack.mesh] : [])] }, withoutTheirs(scene, doc, id.body, phone ? 'mobile' : 'desktop'), id.wornParts ?? []); root.metadata = { ...(root.metadata ?? {}), felLayered: true };
   }
+  // lane/closet-clothes (art.closetClothes): a piece with a tailored file hangs in the code-built one's place, once that is made
+  wearMade(body, R && layered ? madeOf(doc, id.body) : [], id.body, scene, phone ? 'mobile' : 'desktop', () => { if (!root.isDisposed()) w.again(); });
   const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
-  const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
+  const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, tailored = R ? underMade(root, R.body) : null;
+  const covers = [built, pack?.hide, tailored].filter((c): c is Uint8Array => !!c), cloth = covers.length > 1 ? covers[0].map((v, i) => v | (covers[1][i] ?? 0) | (covers[2]?.[i] ?? 0)) : covers[0] ?? null;
   const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
-  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
+  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${madeKey(root)}${JSON.stringify(doc?.clothes ?? null)}`);
   if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;
@@ -268,7 +274,7 @@ function wear(mat: PBRMaterial, p: HeroPaintPlugin, s: Shave, on: boolean): void
 const scalps = new Map<string, Uint8Array>(), SCALPS_MAX = 8;
 /** Paint a library cut's hairline, fade and partings into the skin under it (creator/hair/scalpPaint.ts), or take them off. */
 function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: HairSummary['skin']; beard: HairSummary['beardSkin'] } | { key: string; hood: true }; ink: readonly [number, number, number]; grain?: number; inkB?: readonly [number, number, number] } | null): void {
-  const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, c = mat instanceof PBRMaterial ? sheetOf(mat, phone)?.clean : null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
+  const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, s = mat instanceof PBRMaterial ? sheetOf(mat, phone) : null, c = s?.clean ?? s?.face ?? null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
   const H = on && fit ? headFieldOf(fit) : null; let t: RawTexture | null = null;
   if (on && fit && R && H && faces.length) {
     const size = SCALP_PX[phone ? 'mobile' : 'desktop'], key = `${on.got.key}|${size}`; let px = scalps.get(key);

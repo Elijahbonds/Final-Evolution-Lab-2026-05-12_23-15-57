@@ -58,6 +58,9 @@ class Glb:
         for r in s.j['scenes'][0]['nodes']: go(r, np.eye(4))
         return out
 
+def game_pose(q, g):
+    """A recorded pose of the game (poses.json: world × inverse bind, 3x4 a bone) for this file's body. An opponent stands taller or shorter by his armature's scale, and so do his joints."""
+    M = np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b in BONES]); M[:, :3, 3] *= next((n['scale'][0] for n in g.j['nodes'] if n.get('name') == 'Armature' and 'scale' in n), 1.); return M
 def dense_w(j, w):
     W = np.zeros((len(j), 22)); np.add.at(W, (np.arange(len(j))[:, None], j), w); return W / W.sum(1, keepdims=True)
 def top4(W):
@@ -214,7 +217,7 @@ def srgb(x): x = np.clip(x, 0, 1); return np.where(x <= 0.0031308, x * 12.92, 1.
 def linear(x): return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
 
 # ── writing a glb ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def write_glb(path, prims, mats, images, rig, extras=None, quality=None):
+def write_glb(path, prims, mats, images, rig, extras=None, quality=None, scale=None):
     """prims: [{name, p, n, uv, idx, W(22 dense) , mat, targets?}]; mats: glTF materials with texture names; images: name → (H,W,3|4) uint8 or bytes."""
     bufs = []; views = []; accs = []; off = 0
     def view(b, target=None):
@@ -271,7 +274,7 @@ def write_glb(path, prims, mats, images, rig, extras=None, quality=None):
                      'sparse': {'count': len(hit), 'indices': {'bufferView': view(hit.astype(np.uint16).tobytes()), 'componentType': 5123}, 'values': {'bufferView': view(dp[hit].tobytes())}}}
                 accs.append(a); rec['targets'].append({'POSITION': len(accs) - 1})
         g['meshes'].append(me); roots.append(len(nodes)); nodes.append({'name': pr['name'], 'mesh': len(g['meshes']) - 1, 'skin': 0})
-    nodes.append({'name': 'Armature', 'children': [0, *roots], **({'extras': extras} if extras else {})})
+    nodes.append({'name': 'Armature', 'children': [0, *roots], **({'scale': [scale] * 3} if scale else {}), **({'extras': extras} if extras else {})})
     g.update(nodes=nodes, skins=[skinrec], scenes=[{'nodes': [len(nodes) - 1]}], scene=0, accessors=accs, bufferViews=views)
     pad = (-off) % 4; bufs.append(b'\0' * pad); off += pad; g['buffers'] = [{'byteLength': off}]
     if not g['extensionsUsed']: del g['extensionsUsed']

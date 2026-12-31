@@ -1,7 +1,7 @@
 // lane/look-keep (2026-12-25). The look a device keeps is the only copy for anyone who is not a verified adult, and it holds every character they made.
 // The Athlete Creator used to write the plain face it rebuilds from its own rows over all of it, as soon as it had opened. Both pages run whole here on the
 // test hook runtime (their effects are real); fetch and localStorage are stubs.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react', async (importOriginal) => (await import('@/tests/helpers/hookRuntime')).hookedReact(await importOriginal()));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -19,6 +19,8 @@ import { LOCAL_LOOK_KEY, creatorDeviceLook, editDeviceLook, overlayDeviceLook, t
 import { bindFace } from './editor/previewBinding';
 import { emptyCreatorDoc, type CreatorSlotV2 } from './look/doc';
 import { WALK_KEY } from './look/studio/walkthrough';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
 
 /** A character with something in every corner of it, some of it this version knows nothing about. */
 const character = (id: string, hairStyle: string): CreatorSlotV2 => ({
@@ -56,7 +58,8 @@ const closet = async (adult: boolean) => { const m = mount(() => ClosetView({ ad
 const finalize = async (m: Mounted) => { await tab(m, /^\s*Finalize\s*$/); await tab(m, /Save Athlete/); };
 /** The saved look with one hair style changed on the character being played, and nothing else (a Fade that was picked carries its mark: look/hair.ts). */
 const withHair = (look: StoredLook, hairStyle: string): unknown => { const n = JSON.parse(JSON.stringify(look)); n.face.hairStyle = hairStyle; n.face.creatorSlots[0].base.hairStyle = hairStyle; if (hairStyle === 'Fade') n.face.creator.hair.picked = n.face.creatorSlots[0].doc.hair.picked = true; n.appearance = { hairStyle }; return n; };
-afterEach(() => { vi.unstubAllGlobals(); vi.mocked(toast.error).mockClear(); });
+beforeEach(() => onlyPhase2());   // the Closet's one row of tabs; the ten builder tabs edit through the same functions (closet-studio-edit.test.tsx opens them)
+afterEach(() => { resetFeelForTests(); vi.unstubAllGlobals(); vi.mocked(toast.error).mockClear(); });
 
 describe('the Athlete Creator and a look only this device has', () => {
   it('opened and left: not one byte written', async () => { const was = JSON.stringify(kept()), r = rig({ adult: false }, was); await creator(); expect(r.now()).toBe(was); expect(r.writes).not.toContain(LOCAL_LOOK_KEY); });

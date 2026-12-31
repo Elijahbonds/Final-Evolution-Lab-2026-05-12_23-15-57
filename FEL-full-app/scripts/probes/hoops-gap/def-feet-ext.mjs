@@ -34,8 +34,8 @@ export default async function ({ ev, runFrames, waitGame, say, result, MODE, OUT
     if (MODE === 'onevone' && s && s.foeRoot) want.push(['foe', topOf(s.foeRoot)]);
     if (MODE === 'threevthree' && s && s.jobs) for (const j of s.jobs()) if (j.id !== 'me' && j.root) want.push([j.id, topOf(j.root)]);
     const B = [];
-    for (const [id, root] of want) { const sk = skelOf(root); if (!sk) continue; const by = new Map(); for (const b of sk.bones) { const t = b.getTransformNode(); if (t) by.set(clean(t.name), t); } B.push({ id, root, set: new Set(by.values()), lf: by.get('LeftFoot'), rf: by.get('RightFoot') }); }
-    const NB = B.length; const K = 11;   // root x z yaw | lf xyz | rf xyz | defending | clip id
+    for (const [id, root] of want) { const sk = skelOf(root); if (!sk) continue; const by = new Map(); for (const b of sk.bones) { const t = b.getTransformNode(); if (t) by.set(clean(t.name), t); } B.push({ id, root, set: new Set(by.values()), lf: by.get('LeftFoot'), rf: by.get('RightFoot'), la: by.get('LeftArm'), ra: by.get('RightArm'), hd: by.get('Head') }); }
+    const NB = B.length; const K = 16;   // root x z yaw | lf xyz | rf xyz | defending | clip id | lane/hoops-steps: the chest's way (off the two shoulders), the head's, the ball xyz
     const pos = new Float32Array(MAXF * NB * K); const names = []; const nameIx = new Map(); const nid = (n) => { let i = nameIx.get(n); if (i === undefined) { i = names.length; names.push(n); nameIx.set(n, i); } return i; };
     const groupBody = new WeakMap();
     const bodyOfGroup = (g) => { let bi = groupBody.get(g); if (bi !== undefined) return bi; const t = g.targetedAnimations[0] && g.targetedAnimations[0].target; bi = -1; for (let k = 0; k < NB; k++) if (t && (B[k].set.has(t) || B[k].root === t)) { bi = k; break; } groupBody.set(g, bi); return bi; };
@@ -57,6 +57,9 @@ export default async function ({ ev, runFrames, waitGame, say, result, MODE, OUT
         pos[o + 3] = lf.x; pos[o + 4] = lf.y; pos[o + 5] = lf.z; pos[o + 6] = rf.x; pos[o + 7] = rf.y; pos[o + 8] = rf.z;
         pos[o + 9] = defSide && (defSide === 'foe') === isFoe(b.id) ? 1 : 0;
         pos[o + 10] = best[bi] ? nid(best[bi]) : -1;
+        if (b.la && b.ra) { const a = b.la.getAbsolutePosition(), c = b.ra.getAbsolutePosition(); let x = -(c.z - a.z), z = c.x - a.x; if (x * m[8] + z * m[10] < 0 && !b.flip) b.flip = F ? 1 : -1; if (b.flip === -1) { x = -x; z = -z; } pos[o + 11] = Math.atan2(x, z); }
+        if (b.hd) { const h = b.hd.getWorldMatrix().m; pos[o + 12] = Math.atan2(h[8], h[10]); }
+        const bl = scene.getMeshByName('ball'); if (bl) { const p = bl.getAbsolutePosition(); pos[o + 13] = p.x; pos[o + 14] = p.y; pos[o + 15] = p.z; }
       }
       if (window.__dfDbg !== undefined) { (DF.dbg ??= []).push(window.__dfDbg); window.__dfDbg = ''; }   // a mode-side debug string a frame, when a temporary instrument sets one
       DF.F++;
@@ -78,6 +81,7 @@ export default async function ({ ev, runFrames, waitGame, say, result, MODE, OUT
   const D = await ev(() => window.__df.dump());
   const file = path.join(OUT, `deffeet-${MODE}-s${process.env.SEED ?? 7}-${process.env.TAG || 'run'}.json`);
   fs.writeFileSync(file, JSON.stringify(D));
+  result.log = await ev(() => window.__LOG); result.bot = await ev(() => window.__hg.bot.tally);
   result.defFeet = { file, frames: D.frames, ids: D.ids };
   say(`wrote ${file} (${D.frames} frames): read it with scripts/probes/hoops-gap/def-feet-read.mjs`);
 }

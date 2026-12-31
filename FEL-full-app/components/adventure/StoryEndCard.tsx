@@ -8,23 +8,29 @@
 
 import type { ChapterEnding } from '@/lib/babylon/adventure/story/progress';
 import { SPELL_NAMES } from '@/lib/babylon/adventure/story/names';
+import { FightEnds } from '@/components/adventure/FightEnds';   // quality pass 30 (advWin.result, ships 0: draws nothing)
 import { SANCTUARY_DOOR_WORDS, sanctuaryHrefFrom, sanctuaryStoryDoorOn } from '@/lib/sanctuary/door';   // lane/sanctuary-finish: the Sanctuary's door
 
 const UNLOCK_WORDS: Record<string, string> = { fusion: 'Fusion with your partner', flight: 'Flight while fused' };
 // lane/story-ch2: a spell the owner named reads as its name (Chapter 2 teaches mind.slowTime, "Timeout"); before, the raw id showed
 const spellWord = (id: string) => SPELL_NAMES[id] ?? (id.startsWith('bolt.') ? `Your partner's ${id.slice(5)} bolt` : id);
 
-export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEnding; exit: { href: string; label: string }; onExplore: () => void }) {
+/**
+ * quality pass 30 (wave 8, advStory.sideStories): `kind: 'side'` is the same card for a finished SIDE STORY (its heading and
+ * its label say so, and it has no chapter number). Left out, the card is the chapter's, word for word as before.
+ */
+export function StoryEndCard({ ending, exit, onExplore, kind = 'chapter' }: { ending: ChapterEnding; exit: { href: string; label: string }; onExplore: () => void; kind?: 'chapter' | 'side' }) {
+  const side = kind === 'side';
   const gains = [
     `+${ending.xp} Open Run XP · level ${ending.level}`,
     ...ending.spells.map((s) => `Learned: ${spellWord(s)}`),
     ...ending.unlocked.map((u) => `Unlocked: ${UNLOCK_WORDS[u] ?? u}`),
   ];
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-fel-backdrop-80 p-4" data-testid="story-end-card" role="dialog" aria-label="Chapter complete">
+    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-fel-backdrop-80 p-4" data-testid={side ? 'side-end-card' : 'story-end-card'} role="dialog" aria-label={side ? 'Side story complete' : 'Chapter complete'}>
       <div className="w-full max-w-md space-y-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-80 p-5 font-sans text-white">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">CHAPTER {ending.chapterNumber} COMPLETE</p>
+          <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">{side ? 'SIDE STORY COMPLETE' : <>CHAPTER {ending.chapterNumber} COMPLETE</>}</p>
           {ending.draft && (
             <span className="rounded bg-fel-them px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="story-end-draft" title="More story coming soon">DRAFT</span>
           )}
@@ -34,6 +40,8 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
         <ul className="space-y-1 text-[14px] text-fel-white-80" data-testid="story-end-gains">
           {gains.map((g) => <li key={g}>· {g}</li>)}
         </ul>
+        {/* quality pass 30 (advWin.result, ships 0): how this visit's fights ended; nothing while no result was recorded */}
+        <FightEnds />
         {ending.next ? (
           <p className="text-[14px] text-fel-white-80" data-testid="story-end-next">Next: <b>{ending.next.chapterTitle}</b></p>
         ) : ending.continued && (

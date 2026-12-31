@@ -1,11 +1,11 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 export const P7_PURPLE_GLASS = 0;
-export const P7_READABLE_FLOOR = 0;
-export const P7_FIRST60_ONBOARDING = 0;
-export const P7_PLAIN_WORDS = 0;
-export const P7_ME_AND_SHOP = 0;
-export const P7_CLEAR_RESULTS_EMPTY = 0;
+export const P7_READABLE_FLOOR = 1;
+export const P7_FIRST60_ONBOARDING = 1;
+export const P7_PLAIN_WORDS = 1;
+export const P7_ME_AND_SHOP = 1;
+export const P7_CLEAR_RESULTS_EMPTY = 1;
 
 function envEnabled(name: string): boolean {
   if (typeof process === 'undefined' || !process.env) return false;

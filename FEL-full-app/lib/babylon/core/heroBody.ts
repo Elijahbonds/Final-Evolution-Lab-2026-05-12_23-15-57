@@ -159,6 +159,10 @@ export function isPlayerBodyUrl(url: string): boolean {
     || url === COACH_BODY_URL || url === COACH_BODY_MOBILE_URL;
 }
 
+/** A kit body in any of its files (lane/skin-true): the skin on it is the player's pick, put on by applySkinMap. */
+const KIT_FILES = new Set<string>([...Object.values(KIT_BODY_URL), ...Object.values(KIT_BODY_MOBILE_URL), ...Object.values(KIT_BODY_PHONE_KTX2_URL).filter((u): u is string => !!u)]);
+export const isKitBodyUrl = (url: string): boolean => KIT_FILES.has(url);
+
 /** Parse the server allowlist. Case- and whitespace-insensitive; empty entries dropped. */
 export function parseOwnerEmails(raw: string | undefined | null): Set<string> {
   return new Set((raw ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));

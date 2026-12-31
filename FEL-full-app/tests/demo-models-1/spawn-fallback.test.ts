@@ -5,7 +5,7 @@
 // mount): the exercise stage (workouts and anatomy are one stage, exercise-stage.tsx, felModeId 'library') keeps every viewer's
 // own body, a guest's included, with every setting on.
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/babylon/core/playerIdentity', async (orig) => {
   const real = await orig<typeof import('@/lib/babylon/core/playerIdentity')>();
@@ -20,6 +20,7 @@ import { DEFAULT_HERO_URL } from '@/lib/babylon/core/athleteRoster';
 import { COACH_BODY_URL, KIT_BODY_URL, SCAN_BODY_URL } from '@/lib/babylon/core/heroBody';
 import { NO_DEMO_MODEL_FLAGS, setDemoModelFlags, type DemoModelFlags } from '@/lib/babylon/core/demoModels';
 import { setSignedOutVisitor } from '@/lib/babylon/core/visitor';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
 
 const realLoad = SceneLoader.LoadAssetContainerAsync.bind(SceneLoader);
 let kitData = '';
@@ -35,6 +36,7 @@ beforeAll(() => {
     return realLoad('', kitData, scene, undefined, '.glb');
   }) as never);
 });
+beforeEach(() => onlyPhase2());   // these tests say which BODY spawns; which copy of its file the quality switches pick is in tests/fel-quality-phase2-*
 afterEach(() => { setDemoModelFlags(NO_DEMO_MODEL_FLAGS); setSignedOutVisitor(false); asked.length = 0; });
 
 type Where = 'tryDunk' | 'exerciseStage' | 'play';

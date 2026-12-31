@@ -1,8 +1,12 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { classifyRimNetBucket, rimNetResponseFor, checkBallNoPassThrough } from './rimNetFeel';
 import { RIM_HEIGHT_M } from '../core/courtDims';
 import { setHoopsPhase4ServerFlags, resetHoopsPhase4ServerFlags } from './phase4Switches';
 
+// on since 2026-12-30 (lane/switch-on-2): each case starts with it at 0, so the "at 0" cases still hold what 0 does
+beforeEach(() => { setFeelUser(true); setFeelSession(null); for (const id of ['hoops.rimNetFeelOn']) setFeelOverride(id, 0); });
+afterEach(() => resetFeelForTests());
 afterEach(() => resetHoopsPhase4ServerFlags());
 
 describe('#23 Rim, backboard and net response (hoops.rimNetFeelOn)', () => {

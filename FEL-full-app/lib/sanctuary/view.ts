@@ -11,6 +11,7 @@
  * bushes a handful of thin-instanced masters.
  */
 
+import { throughSteps } from '@/lib/adventure/coast/steps';
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { RIM_HEIGHT_M, RIM_RADIUS } from '@/lib/babylon/core/courtDims';
@@ -60,19 +61,25 @@ function edgeDressing(): { model: string; x: number; z: number; yaw: number; sca
   return out;
 }
 
-export function mountGardenView(scene: Scene): GardenView {
+export function mountGardenView(scene: Scene): GardenView { return throughSteps(gardenViewSteps(scene)); }
+
+/** lane/travel: the same garden, able to stop between its parts; `isle`: on its island, the lawn ends at the fence and the gate is open. */
+export function* gardenViewSteps(scene: Scene, isle = false): Generator<void, GardenView> {
   const meshes: Mesh[] = [];
   const mats: StandardMaterial[] = [];
   const keep = <T extends Mesh>(m: T, mat?: StandardMaterial): T => { m.isPickable = false; if (mat) m.material = mat; m.receiveShadows = true; meshes.push(m); return m; };
   const mk = (name: string, hex: string, o?: Parameters<typeof sm>[3]): StandardMaterial => { const m = sm(scene, name, hex, o); mats.push(m); return m; };
 
   // ── the ground ──
-  const size = GARDEN_HALF * 2 + 20;
+  const size = GARDEN_HALF * 2 + (isle ? 0.6 : 20);
   const grassTex = groundTextureFor(scene, 'grass', size / TILE_M.grass, size / TILE_M.grass);
+  yield;
   const grass = mk('grass', '#ffffff'); grass.diffuseTexture = grassTex; grass.specularColor = Color3.Black();
   keep(MeshBuilder.CreateGround('sanct_ground', { width: size, height: size, subdivisions: 1 }, scene), grass);
   // the plaza: a low stone disc and a ring of paving
+  yield;
   const stoneTex = groundTextureFor(scene, 'concrete', (PLAZA.r * 2) / TILE_M.concrete, (PLAZA.r * 2) / TILE_M.concrete);
+  yield;
   const stone = mk('plaza', '#e7dfd2'); stone.diffuseTexture = stoneTex;
   const plaza = keep(MeshBuilder.CreateCylinder('sanct_plaza', { diameter: PLAZA.r * 2, height: PLAZA_Y * 2, tessellation: 48 }, scene), stone);
   plaza.position.set(PLAZA.x, 0, PLAZA.z);
@@ -88,14 +95,18 @@ export function mountGardenView(scene: Scene): GardenView {
     f.position.set(Math.cos(a) * (i ? 0.38 : 0), PLAZA_Y + 0.66 + (i ? 0 : 0.12), Math.sin(a) * (i ? 0.38 : 0));
   });
 
+  yield;
   // the sand pit
+  yield;
   const sandTex = groundTextureFor(scene, 'sand', (SAND.r * 2) / TILE_M.sand, (SAND.r * 2) / TILE_M.sand);
+  yield;
   const sandMat = mk('sand', '#ffffff'); sandMat.diffuseTexture = sandTex; sandMat.specularColor = Color3.Black();
   const sand = keep(MeshBuilder.CreateDisc('sanct_sand', { radius: SAND.r, tessellation: 40 }, scene), sandMat);
   sand.rotation.x = Math.PI / 2; sand.position.set(SAND.x, 0.02, SAND.z);
   const sandRim = keep(MeshBuilder.CreateTorus('sanct_sand_rim', { diameter: SAND.r * 2, thickness: 0.3, tessellation: 40 }, scene), mk('wood', '#8b5e3c'));
   sandRim.position.set(SAND.x, 0.06, SAND.z); sandRim.scaling.y = 0.5;
 
+  yield;
   // the pond: a dark bed, the water, a stone rim
   const bed = keep(MeshBuilder.CreateDisc('sanct_pond_bed', { radius: POND.r, tessellation: 48 }, scene), mk('pondBed', '#1e3a5f'));
   bed.rotation.x = Math.PI / 2; bed.position.set(POND.x, 0.01, POND.z);
@@ -111,9 +122,12 @@ export function mountGardenView(scene: Scene): GardenView {
     l.rotation.x = Math.PI / 2; l.position.set(POND.x + Math.cos(a) * r, 0.06, POND.z + Math.sin(a) * r);
   }
 
+  yield;
   // the half court and its rim (10 ft)
   const cw = COURT.maxX - COURT.minX, cd = COURT.maxZ - COURT.minZ;
+  yield;
   const courtTex = groundTextureFor(scene, 'concrete', cw / TILE_M.concrete, cd / TILE_M.concrete);
+  yield;
   const courtMat = mk('court', '#cbd5e1'); courtMat.diffuseTexture = courtTex;
   const court = keep(MeshBuilder.CreateGround('sanct_court', { width: cw, height: cd }, scene), courtMat);
   court.position.set((COURT.minX + COURT.maxX) / 2, 0.02, (COURT.minZ + COURT.maxZ) / 2);
@@ -131,6 +145,7 @@ export function mountGardenView(scene: Scene): GardenView {
   const hoop = keep(MeshBuilder.CreateTorus('sanct_rim', { diameter: RIM_RADIUS * 2, thickness: 0.03, tessellation: 24 }, scene), mk('rim', '#ea580c', { emissive: 0.15 }));
   hoop.position.set(RIM_AT[0], RIM_HEIGHT_M, RIM_AT[1] + 0.62);
 
+  yield;
   // the climb wall's ledges (stone)
   const ledgeMat = mk('ledge', '#b45309');
   for (const s of SOLIDS.filter((x) => x.kind === 'ledge')) {
@@ -143,6 +158,7 @@ export function mountGardenView(scene: Scene): GardenView {
     h.position.set(CLIMB.maxX - 0.3, 3.1 + (i % 4) * 0.45, CLIMB.minZ + 2 + i * 1.3);
   }
 
+  yield;
   // the rest shelter: four posts, a pitched roof, soft beds under it
   const wood = mk('shelterWood', '#7c4a2d');
   for (const s of SOLIDS.filter((x) => x.kind === 'post')) {
@@ -160,11 +176,16 @@ export function mountGardenView(scene: Scene): GardenView {
     b.position.set(x, 0.05, z);
   });
 
+  yield;
   // the fence: posts and two rails, with the gate's arch
   const fenceMat = mk('fence', '#a47148');
   const e = GARDEN_HALF - 0.5;
   for (const [x, z, w, d] of [[0, e, e * 2, 0.12], [0, -e, e * 2, 0.12], [e, 0, 0.12, e * 2], [-e, 0, 0.12, e * 2]] as const) {
     for (const y of [0.55, 1.05]) {
+      if (isle && z === -e) {   // the way in: the rail in two, the gate between
+        for (const side of [-1, 1]) { const q = keep(MeshBuilder.CreateBox(`sanct_rail_gate_${side}_${y}`, { width: e - 2, height: 0.1, depth: d }, scene), fenceMat); q.position.set(side * (e + 2) / 2, y, z); }
+        continue;
+      }
       const r = keep(MeshBuilder.CreateBox(`sanct_rail_${x}_${z}_${y}`, { width: w, height: 0.1, depth: d }, scene), fenceMat);
       r.position.set(x, y, z);
     }
@@ -173,13 +194,14 @@ export function mountGardenView(scene: Scene): GardenView {
   const postAt: number[] = [];
   for (let u = -e; u <= e + 0.01; u += 3) postAt.push(u);
   const posts: Matrix[] = [];
-  for (const u of postAt) for (const [x, z] of [[u, e], [u, -e], [e, u], [-e, u]] as const) posts.push(Matrix.Translation(x, 0.65, z));
+  for (const u of postAt) for (const [x, z] of [[u, e], [u, -e], [e, u], [-e, u]] as const) if (!(isle && z === -e && Math.abs(x) < 2)) posts.push(Matrix.Translation(x, 0.65, z));
   const pbuf = new Float32Array(posts.length * 16);
   posts.forEach((m, i) => m.copyToArray(pbuf, i * 16));
   post.thinInstanceSetBuffer('matrix', pbuf, 16, true);
   const arch = keep(MeshBuilder.CreateTorus('sanct_gate_arch', { diameter: 4.4, thickness: 0.22, tessellation: 24, arc: 0.5 } as Parameters<typeof MeshBuilder.CreateTorus>[1], scene), fenceMat);
   arch.position.set(0, 1.2, -e); arch.rotation.x = Math.PI / 2;
 
+  yield;
   // crystals (the concept's purple shapes): a few glowing points per cluster
   const crystal = mk('crystal', '#a78bfa', { emissive: 0.55, spec: 0.8 });
   CRYSTALS.forEach((c, i) => {
@@ -192,6 +214,7 @@ export function mountGardenView(scene: Scene): GardenView {
     }
   });
 
+  yield;
   // flowers: little coloured heads in the grass, thin-instanced
   const flowerMats = ['#f472b6', '#facc15', '#ffffff', '#c084fc'].map((h, i) => mk(`flower${i}`, h, { emissive: 0.18 }));
   flowerMats.forEach((fm, n) => {
@@ -209,6 +232,7 @@ export function mountGardenView(scene: Scene): GardenView {
     if (at.length) f.thinInstanceSetBuffer('matrix', buf, 16, true); else f.setEnabled(false);
   });
 
+  yield;
   // the fruit on the trees (placed when the trees land: they hang in each crown)
   const fruit: Mesh[][] = FRUIT_TREES.map((t, i) => Array.from({ length: FRUIT_PER_TREE }, (_, j) => {
     const f = keep(MeshBuilder.CreateSphere(`sanct_fruit${i}_${j}`, { diameter: 0.34, segments: 8 }, scene), fruitMats[t.fruit]);
@@ -217,9 +241,24 @@ export function mountGardenView(scene: Scene): GardenView {
     return f;
   }));
 
+  yield;
   // the ball
   const ballMesh = keep(MeshBuilder.CreateSphere('sanct_ball', { diameter: 0.3, segments: 12 }, scene), mk('ball', '#fb923c', { emissive: 0.15, spec: 0.4 }));
   ballMesh.setEnabled(false);
+
+  // on its island the whole garden is seen from the air at once: what never moves is one mesh a material (the same triangles, a draw each)
+  if (isle) {
+    const moves = new Set<Mesh>([ballMesh, ...fruit.flat()]), by = new Map<StandardMaterial, Mesh[]>();
+    for (const m of meshes) if (!moves.has(m) && !m.hasThinInstances && m.material) by.set(m.material as StandardMaterial, [...(by.get(m.material as StandardMaterial) ?? []), m]);
+    for (const [mat, list] of by) {
+      if (list.length < 2) continue;
+      yield;
+      const one = Mesh.MergeMeshes(list, true, true); if (!one) continue;
+      one.name = `sanct_all_${mat.name}`; one.material = mat; one.isPickable = false; one.receiveShadows = true; one.freezeWorldMatrix();
+      for (const m of list) meshes.splice(meshes.indexOf(m), 1);
+      meshes.push(one);
+    }
+  }
 
   // ── the kit: fruit trees, bushes, pines, rocks (thin instances of the Coast loader's masters) ──
   const kitMasters: Mesh[] = [];

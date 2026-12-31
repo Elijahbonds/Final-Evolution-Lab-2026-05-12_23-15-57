@@ -5,7 +5,7 @@
 // malformed), /closet is the live page it was. ClosetView runs whole on the test hook runtime (no DOM): its hooks and
 // effects are real, the children are elements (not rendered), and fetch and localStorage are stubs the test reads.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react', async (importOriginal) => (await import('@/tests/helpers/hookRuntime')).hookedReact(await importOriginal()));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -26,6 +26,9 @@ import { faceMorphList } from '@/lib/creator/look/faceMorphList';
 import { BodyControls } from '@/components/closet/character-controls';
 import { WalkthroughCard } from '@/components/closet/studio/walkthrough-card';
 import { decodeSlotCode, encodeSlotCode } from '@/lib/creator/look/shareCode';
+import { BuilderPanel, BuilderTabBar } from '@/components/closet/builder-tabs';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
 
 const SESSION = 'ce_session0001';
 /** The Fine-tune slider for the faceLong morph (its aria-label is the slider's label). */
@@ -89,7 +92,8 @@ const sendBack = async (m: Mounted, kv: MemoryKV) => {
   return d;
 };
 
-afterEach(() => { vi.unstubAllGlobals(); vi.mocked(toast.success).mockClear(); vi.mocked(toast.error).mockClear(); });
+beforeEach(() => onlyPhase2());   // the Closet's one row of tabs; the ten builder tabs (ui.closetBuilderTabs) have their own block at the end
+afterEach(() => { resetFeelForTests(); vi.unstubAllGlobals(); vi.mocked(toast.success).mockClear(); vi.mocked(toast.error).mockClear(); });
 
 describe('no ?studioEdit= — the live Closet, as before', () => {
   it('fetches the account closet, shows Save Look, the consent, the slot bar and publish; save, buy and the device look work', async () => {
@@ -316,6 +320,26 @@ describe('studio-5: the Body and Shape notes, and the walkthrough, in edit mode 
     await until(() => vi.mocked(toast.error).mock.calls.length === 1);
     expect(walkCards(m)[0].props.state).toMatchObject({ step: 2, over: false });
     expect(r.kv.data.has(WALK_KEY)).toBe(false);
+    m.unmount();
+  });
+});
+
+// lane/art-on (2026-12-26): the ten builder tabs are on (the owner: "Turn it on"). They had no way to the face scan and no random look.
+describe('the ten builder tabs (ui.closetBuilderTabs)', () => {
+  const faceTools = (m: Mounted) => [/Scan My Face/.test(textOf(tree(m))), buttons(tree(m), /Randomise/).length];
+  it('the Body tab opens first and has the face scan and the random look; Features has them too, the Nose tab does not; every old tab is one tap away', async () => {
+    onlyPhase2('ui.closetBuilderTabs'); rig('');
+    const m = await open({ faceScan: true });
+    expect(of(m, BuilderTabBar)).toHaveLength(1); expect(of(m, BuilderPanel)[0].props.tab).toBe('body'); expect(faceTools(m)).toEqual([true, 1]);
+    for (const [tab, want] of [['nose', [false, 0]], ['features', [true, 1]]] as const) { of(m, BuilderTabBar)[0].props.onTab(tab); await flush(); expect(of(m, BuilderPanel)[0].props.tab).toBe(tab); expect(faceTools(m)).toEqual(want); }
+    const kept = findAll(of(m, BuilderTabBar)[0].props.kept as never, (el) => typeof el.props.label === 'string').map((el) => el.props.label);
+    expect(kept).toEqual(['Parts', 'Paint', 'Clothing', 'Wearables', 'Card Skins']);
+    m.unmount();
+  });
+  it('a Studio character: no face scan, and the Body and Shape controls are told', async () => {
+    onlyPhase2('ui.closetBuilderTabs'); const r = rig(`?studioEdit=${SESSION}`); await handOff(r.kv);
+    const m = await open({ faceScan: true }), p = of(m, BuilderPanel)[0].props as { body: { props: object }; shape: { props: object } };
+    expect(faceTools(m)).toEqual([false, 1]); expect(p.body.props).toMatchObject({ studioEdit: true }); expect(p.shape.props).toMatchObject({ studioEdit: true });
     m.unmount();
   });
 });

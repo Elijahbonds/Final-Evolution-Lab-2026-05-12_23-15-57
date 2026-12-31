@@ -7,6 +7,8 @@ import { NavScrollTop } from '@/components/shell/nav-scroll-top'
 import './globals.css'
 import './phase7-glass.css'
 import './theme.css'
+// its own import: as an @import under the Tailwind lines in globals.css a browser may drop it (an @import must come first)
+import './styles/visual-v2-glass.css'
 // M95 (Pass 2): mobile canvas fix — on portrait phones the shared 16:10 game
 // wrapper letterboxes to ~33% of the screen; these scoped overrides take it to
 // ~80% without clipping any control. Desktop/landscape/tablet are untouched.

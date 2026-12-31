@@ -9,10 +9,14 @@ import { heightSilhouetteOn } from './heightSilhouetteSwitch';
 import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
-import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { FACE_TRAVEL, applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { faceMorphsIn } from './cleanRiggingSwitch';
 import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
+import { applySkinForm } from './skinForm';
+import { applySkinLight } from './skinLight';
+import { keepsTodaysSkin, markSkinTrue, skinOwnOf, skinTrueOn, skinTrueShare } from './skinTrue';
 import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
 import type { Material, Mesh } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
@@ -33,7 +37,10 @@ import { eyeParams } from '../creator/eyes/eyeTexture';
 import { RawTexture } from '@babylonjs/core';
 import { signedOutVisitor } from './visitor';
 import { takeHeroBodyRead } from './heroBodyRead';
-import { GUEST_COLOURS } from './sportKitDefaults';
+import { guestColours } from './sportKitDefaults';
+import { withoutStarter } from './starterPick';
+import { sceneModeId } from '../scene/lookPolicy';
+import { clothGiOn } from './clothTailored';
 
 type TintMat = Material & { albedoColor?: Color3; diffuseColor?: Color3; bumpTexture?: { dispose(): void } | null };
 
@@ -324,6 +331,7 @@ export function applyIdentity(
    *  team colors but still wears the player's skin and build). */
   parts: 'full' | 'body' = 'full',
 ): void {
+  id = withoutStarter(id, sceneModeId(spawn.root.getScene() ?? {}));   // lane/cloth-bar: closet.starterNoPick
   // 1) Proportions — height on the root, build as its girth, both cosmetic; the arms at their bind length (REACH-FREEZE). A ranked
   //    session and every STANDARD_FRAME_MODES mode spawn every body at exactly 1.0: playScales reads the harness's stamps on the
   //    spawn's scene (ModeHarness: `felModeId`; `felRanked`, which nothing sets yet — reach-freeze-routed.md R2).
@@ -347,10 +355,11 @@ export function applyIdentity(
   // IMPROVE (2026-10-06): the Creator doc's face values win over the Closet sliders, per morph. CREATOR-PLAN phase 4c: by
   // NAME (resolveFaceWeightMap), so a morph phase 5 bakes into the body is driven without a code change.
   const doc = id.creator ?? null;
+  const faceOn = faceMorphsIn(spawn.meshes[0]?.getScene?.());   // (not in a mode whose looks are locked)
   applyFaceMorphs(spawn.meshes, resolveFaceWeightMap({
     faceShape: id.face.faceShape, brows: id.face.brows, eyeShape: id.face.eyeShape, mouth: id.face.mouth, nose: id.face.nose,
     sliders: { ...(id.face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as never,
-  }));
+  }, faceOn), FACE_TRAVEL, faceOn);
   styleBrowPreset(spawn.meshes, id.face.brows);
   // CREATOR-PLAN phase 4a (tool #3): eye colour is honest now — the eyeballs wear a code-drawn texture (the base's eye
   // colour, the doc's sclera / iris size / pupil / glow), or are hidden. (This line used to tint an `iris` material the
@@ -573,7 +582,7 @@ function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'fema
     // photographed maps (the import marks its skin material; the forge hero's
     // own UVs would scramble them). Everything else keeps the flat tint.
     const extras = (clone.metadata as { gltf?: { extras?: { felSkinUV?: string } } } | undefined)?.gltf?.extras;
-    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex, matched);
+    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex, matched, keepsTodaysSkin(spawn.root));
     else matColor(clone)?.copyFrom(tone);
   }
 }
@@ -599,7 +608,7 @@ export function skinMapUrl(url: string, tier: QualityTier): string {
   return url.replace(/\.jpg$/, '-1024.jpg');
 }
 const skinTexCache = new WeakMap<object, Map<string, Texture>>();
-function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female', matched = false): void {
+export function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female', matched = false, today = false): void {
   const entry = skinFor(tone, sex);
   if (!entry) { mat.albedoColor.copyFrom(tone); return; }
   let cache = skinTexCache.get(scene); if (!cache) { cache = new Map(); skinTexCache.set(scene, cache); }
@@ -626,11 +635,17 @@ function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMater
     // lane/builder-bar (doc.skin.tone 2): the map is linear light and the tone a screen colour, so the ratio is taken in light: the skin's mean is then the tone
     // that was picked, undertone and all, where the first match pulls every tone toward the map's own (kept for every look saved with it)
     const true2 = (t: number, m: number) => Math.min(1.7, Math.max(0.03, Math.pow(Math.max(0.01, t) / m, 2.2)));
-    mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
+    const exact = !today && skinTrueOn(scene); markSkinTrue(mat, exact ? tone : null);
+    if (exact) mat.albedoColor = ((c) => new Color3(skinTrueShare(c[0], mr), skinTrueShare(c[1], mg), skinTrueShare(c[2], mb)))(skinOwnOf(tone));   // lane/skin-true (ui.skinTrue)
+    else mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
   }
   // photographed detail normal in place of the procedural pores (same UV layout on every MakeHuman skin)
-  const n = tex(SKIN_DETAIL_NORMAL);
-  mat.bumpTexture = n; n.level = 0.45;
+  // (lane/art-on: a sculpted copy's skin comes with its own relief, the muscles, and keeps it)
+  if ((mat.metadata as { gltf?: { extras?: { felOwnRelief?: boolean } } } | null)?.gltf?.extras?.felOwnRelief !== true) {
+    const n = tex(SKIN_DETAIL_NORMAL);
+    mat.bumpTexture = n; n.level = 0.45;
+  }
+  if (!today) { applySkinLight(mat, tone, scene); applySkinForm(mat, tone, scene); }   // lane/skin-true (ui.skinLight, ui.skinForm)
   mat.metadata = { ...(mat.metadata ?? {}), felSkin: entry.key };
 }
 // ── FANTASY SKIN (IMPROVE (2026-10-06), CREATOR-PLAN phase 4a, tool #5) ─────────────────────────────────────────────
@@ -747,11 +762,21 @@ export function tintGarmentSlot(spawn: Pick<SpawnedCharacter, 'meshes'> & Partia
 /** lane/one-look-b: a GUEST's jersey and shorts in a mode with a default pair (sportKitDefaults.GUEST_COLOURS); nothing elsewhere. A
  *  player with a look of their own never comes here, and a colour picked anywhere still wins over the default, slot by slot. */
 export function tintGuestKit(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'custom' | 'palette'> | null, modeId: string | null | undefined): boolean {
-  const colours = modeId ? GUEST_COLOURS[modeId] : undefined;
+  const colours = guestColours(modeId);
   if (!colours || id?.custom) return false;
   const own = (slot: 'jersey' | 'shorts') => (id && id.palette[slot] !== FALLBACK_PALETTE[slot] ? id.palette[slot] : colours[slot]);
   tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], own('jersey'));
   tintSlot(spawn, ['shorts', 'pants', 'bottom'], own('shorts'));
+  return true;
+}
+
+/** lane/cloth-bar (art.clothGi): a player with a look of their own, who never picked a colour for the shirt or the shorts, wears the gi white; a colour picked anywhere still wins. */
+export function whitenGi(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'palette'>, modeId: string | null | undefined): boolean {
+  if (!clothGiOn(modeId)) return false;
+  id = withoutStarter(id as PlayerIdentity, modeId);   // the starter tee's violet is nobody's pick
+  const c = guestColours(modeId)!;
+  if (id.palette.jersey === FALLBACK_PALETTE.jersey) tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], c.jersey);
+  if (id.palette.shorts === FALLBACK_PALETTE.shorts) tintSlot(spawn, ['shorts', 'pants', 'bottom'], c.shorts);
   return true;
 }
 

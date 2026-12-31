@@ -21,6 +21,9 @@
  *
  * Every name is [PLACEHOLDER] until the owner names it; every number is [TUNE].
  */
+import { throughSteps } from './steps';
+
+import { onCoastPlot, setCoastPlot, type PlotRect } from './coastPlotOn';
 
 export const PIECE_M = 64;
 /** Phase F-lite (lane/coast-f): the grid grew two columns west (x −320 … −192), of which only the north-west 2 × 2 block past
@@ -42,6 +45,8 @@ export function setZoneGrow(on: boolean): void {
   if (on === grown) return;
   grown = on; piecesCache = null; propsCache = null;
 }
+/** lane/homes-cities (homes.coast): a home's plot on the coast, or none; the palms and bushes of the sand keep off it. Set once, by the mode, at load. */
+export function layCoastPlot(r: PlotRect | null): void { setCoastPlot(r); propsCache = null; }
 export const zoneGrown = (): boolean => grown;
 /** Is piece (i, j) part of the zone? */
 export function inZonePiece(i: number, j: number): boolean {
@@ -275,10 +280,13 @@ const SEA_PIECE_BELOW = SEABED_Y + 0.01;
 
 let piecesCache: Piece[] | null = null;
 /** Every piece, sampled at 4 m: its kind and its height range. */
-export function zonePieces(): Piece[] {
+export function zonePieces(): Piece[] { return piecesCache ?? throughSteps(zonePiecesSteps()); }
+/** lane/travel: the same, a piece at a time (the city works it out while you fly toward it). */
+export function* zonePiecesSteps(): Generator<void, Piece[]> {
   if (piecesCache) return piecesCache;
   const out: Piece[] = [];
   for (let j = 0; j < ZONE_ROWS; j++) for (let i = 0; i < ZONE_COLS; i++) {
+    yield;
     if (!inZonePiece(i, j)) continue;
     const rect = pieceRect(i, j);
     let lo = Infinity, hi = -Infinity;
@@ -381,7 +389,7 @@ export function zoneProps(): PropPlace[] {
   if (propsCache) return propsCache;
   const out: PropPlace[] = [];
   const put = (model: string, x: number, z: number, yaw: number, scale: number) => {
-    if (deckAt(x, z) || Math.abs(z - DOCK_Z) < 5 || Math.abs(z - BRIDGE_Z) < 4) return;   // keep the decks and their landings clear
+    if (deckAt(x, z) || Math.abs(z - DOCK_Z) < 5 || Math.abs(z - BRIDGE_Z) < 4 || onCoastPlot(x, z, 2)) return;   // keep the decks and their landings clear, and a home's plot
     const [i, j] = pieceAt(x, z);
     out.push({ model, x, y: terrainY(x, z), z, yaw, scale, piece: pieceKey(i, j) });
   };

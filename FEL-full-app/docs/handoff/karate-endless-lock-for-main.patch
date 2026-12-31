@@ -1,0 +1,82 @@
+diff --git a/FEL-full-app/lib/babylon/combat/combatFx.ts b/FEL-full-app/lib/babylon/combat/combatFx.ts
+index 578ac3f27..cc5ed0b45 100644
+--- a/FEL-full-app/lib/babylon/combat/combatFx.ts
++++ b/FEL-full-app/lib/babylon/combat/combatFx.ts
+@@ -19,6 +19,7 @@
+ 
+ import { fightOneOn } from '../visual/magicFx/switches';   // lane/magic-fx
+ import { FightHits } from '../visual/magicFx/fightHits';
++import { modeIsLocked } from '../visual/lockedMode';
+ import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
+ import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
+ import { fightPhoneOneFx, fightPhoneSet } from './fightPhone';   // lane/fight-perf; lane/fight-b: + the one-draw auras and marks
+@@ -370,8 +371,8 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
+     const glow = sheetGlow(scene, 'cfx_sheet_m', sheetTex(scene)), crackM = cracks[0].mat.clone('cfx_cracks_m');
+     // lane/magic-fx repair (2026-12-28): cloning a material clones its textures, and a cloned DynamicTexture is a blank one that is never ready. So no slam
+     // left a crack on a phone, and the scene was never "ready" once a fight had its effects. The copy wears the painted one, as the cracks do.
+-    for (const t of new Set([crackM.opacityTexture, crackM.emissiveTexture])) if (t && t !== crk) t.dispose();
+-    crackM.opacityTexture = crk; crackM.emissiveTexture = crk;
++    // Karate Endless is locked and stays as it was, blank copy and all (visual/lockedMode.ts).
++    if (!modeIsLocked(scene)) { for (const t of new Set([crackM.opacityTexture, crackM.emissiveTexture])) if (t && t !== crk) t.dispose(); crackM.opacityTexture = crk; crackM.emissiveTexture = crk; }
+     crackM.alpha = 1;
+     sheets.push(own(mountFxSheet(scene, 'cfx_sheet', [
+       ...[...auras.values()].flatMap((a) => [{ mesh: a.col, mat: a.colMat, rect: SHEET.column }, { mesh: a.pool, mat: a.poolMat, rect: SHEET.pool }]),
+diff --git a/FEL-full-app/lib/babylon/visual/kitSurfaces.ts b/FEL-full-app/lib/babylon/visual/kitSurfaces.ts
+index 4ee4fba55..bc43db725 100644
+--- a/FEL-full-app/lib/babylon/visual/kitSurfaces.ts
++++ b/FEL-full-app/lib/babylon/visual/kitSurfaces.ts
+@@ -9,6 +9,7 @@ import { PBRMaterial, RawTexture, Texture, VertexBuffer } from '@babylonjs/core'
+ import type { AbstractMesh, Scene } from '@babylonjs/core';
+ import { feel } from '@/lib/feel-panel/feel';
+ import { encodeDetail } from './groundTextures';
++import { modeIsLocked } from './lockedMode';
+ 
+ /** venue.kitSurfaceV1: 1 = the kit models carry a surface; 0 = flat colour, as before. */
+ export const KIT_SURFACE_V1 = 1;
+@@ -168,7 +169,8 @@ export function surfaceKitMesh(scene: Scene, mesh: AbstractMesh, kit: string, mo
+   // lane/magic-fx repair (2026-12-28): Babylon's fragment shader takes the tangent frame (vTBN) for a detail map, its vertex shader sends one only for a bump map.
+   // A model with tangents and no bump map (the mini-arena's walls, columns, banners, statue, tree) so had a shader that never compiled: it was not drawn at
+   // all, and the scene was never ready. Nothing reads those tangents, so they go, and the shader works the frame out itself.
+-  if (!mat.bumpTexture && mesh.isVerticesDataPresent(VertexBuffer.TangentKind)) (mesh as { removeVerticesData?: (kind: string) => void }).removeVerticesData?.(VertexBuffer.TangentKind);
++  // Karate Endless is locked and stays as it was (lockedMode.ts).
++  if (!mat.bumpTexture && !modeIsLocked(mesh.getScene()) && mesh.isVerticesDataPresent(VertexBuffer.TangentKind)) (mesh as { removeVerticesData?: (kind: string) => void }).removeVerticesData?.(VertexBuffer.TangentKind);
+   return kind;
+ }
+ 
+diff --git a/FEL-full-app/lib/babylon/visual/lockedMode.ts b/FEL-full-app/lib/babylon/visual/lockedMode.ts
+new file mode 100644
+index 000000000..91a74bb84
+--- /dev/null
++++ b/FEL-full-app/lib/babylon/visual/lockedMode.ts
+@@ -0,0 +1,10 @@
++/**
++ * KARATE ENDLESS IS LOCKED (owner, 2026-12-29: it "must look and play exactly as it did before"). It shares files with the other fight modes, so what this lane
++ * mended or added in those files asks here first, and leaves that mode as it was: no new effects, and none of the three repairs of 2026-12-28 (the phone's slam
++ * crack, the kit models whose shader did not compile, and with them the scene that never became ready).
++ */
++import type { Scene } from '@babylonjs/core';
++
++export const LOCKED_MODE = 'karate';
++/** `scene.metadata.felModeId` is set by the look stack before a mode loads anything. */
++export const modeIsLocked = (scene: Scene): boolean => (scene.metadata as { felModeId?: string } | null)?.felModeId === LOCKED_MODE;
+diff --git a/FEL-full-app/lib/babylon/visual/lockedModeOnly.test.ts b/FEL-full-app/lib/babylon/visual/lockedModeOnly.test.ts
+new file mode 100644
+index 000000000..1b940a46e
+--- /dev/null
++++ b/FEL-full-app/lib/babylon/visual/lockedModeOnly.test.ts
+@@ -0,0 +1,15 @@
++// Karate Endless keeps the crack material and the kit models it had before lane/magic-fx (owner, 2026-12-29); the other fight modes keep the repairs.
++import { expect, it } from 'vitest';
++import { FreeCamera, MeshBuilder, NullEngine, PBRMaterial, Scene, Vector3, VertexBuffer, type StandardMaterial } from '@babylonjs/core';
++import { installOffscreenShim } from '../../../tests/helpers/canvasShim';
++import { mountCombatFx } from '../combat/combatFx';
++import { surfaceKitMesh } from './kitSurfaces';
++
++installOffscreenShim();
++const mk = (felModeId: string): Scene => { const s = new Scene(new NullEngine()); s.metadata = { felTier: 'mobile', felModeId }; new FreeCamera('c', new Vector3(0, 2, -6), s); return s; };
++it('the repairs skip Karate Endless and nothing else', () => {
++  for (const [id, mended] of [['karate', false], ['karate-vs', true], ['showdown', true], ['duel', true], ['mixed-combat', true]] as const) {
++    const s = mk(id); mountCombatFx(s); const m = s.getMeshByName('cfx_cracks')!.material as StandardMaterial, own = s.getMaterialByName('cfx_crack_m_0') as StandardMaterial; expect(m.opacityTexture === own.opacityTexture, id).toBe(mended);
++    const b = MeshBuilder.CreateBox('column', { size: 1 }, s); b.material = new PBRMaterial('colormap', s); b.setVerticesData(VertexBuffer.TangentKind, new Float32Array(24 * 4)); surfaceKitMesh(s, b, 'mini-arena', 'column'); expect(b.isVerticesDataPresent(VertexBuffer.TangentKind), id).toBe(!mended); s.dispose();
++  }
++});

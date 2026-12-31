@@ -194,7 +194,7 @@ Every slice ships off behind `homes.on` 0 and `homes.build` 0 (neither knob exis
   basket `/play/sanctuary`; the hoop `/play/onevone` and `/play/threepoint`. `lib/homes/homes.test.ts` holds that each exists and is in an open room.
 - **Art:** no outside kit is needed. `scripts/homes-kit` makes ours (section 13).
 - **What earns a bigger home** (coordinator, reversible): story chapters and training weeks, never coins. Today nothing is locked: the plot is one size,
-  and every piece, colour and template is open. The unlock list waits until there is a second size to unlock.
+  and every piece, colour and template is open. The unlock list came with the second size (`lib/homes/unlocks.ts`; `homes.unlocks` 0 = nothing locked).
 
 ### The question for the owner: may a home be kept on the account?
 
@@ -223,5 +223,8 @@ which colours) with your account so it follows you to a new device. You can dele
   (`type: 'building'` in `doc.ts`, `buildings?` in the export: absent in every older project, so nothing else changes). Its walls, frames and roof take our named
   colours. It is drawn by the same code as in the city (`buildingLayer.ts`), all of a venue's buildings in three meshes at most, and its whole plot counts in the
   publish check. The AI builder and the Hub do not place buildings yet: the Hub pins the list's text by its hash, so both sides must be told together.
-- **Not built yet:** a second floor and stairs (the document, the walls and the roofs know a second storey; the inside does not draw it), the partner
-  walking home with you, night light in the windows (`city.lifeTime` is 0), a lighter far version of the house.
+- **Built after that (2026-12-29), every one behind a switch at 0:** a second floor and stairs (`homes.upstairs`), what a bigger home is earned by (`homes.unlocks`), the other eleven templates
+  (`homes.nexus`), visits by party invitation (`homes.visits`, waits for the party server), the coast plot (`homes.coast`), light in the windows (`homes.night`), somebody at the older rooms' desks
+  (`homes.doorsFolk`). `docs/handoff/homes-cities.md` has the pictures, the phone's numbers and what waits for whom.
+- **Then the Corner Store's walk-in door** (`homes.cornerDoor` 0).
+- **Not built:** the partner walking home with you in the city, a lighter far version of the house (its cost never asked for one).

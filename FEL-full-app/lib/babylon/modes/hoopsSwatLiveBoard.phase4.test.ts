@@ -1,13 +1,15 @@
 import { describe, it, expect, afterEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { shouldSwatStartLiveBoard } from '../hoops/swatLiveBoard';
 import { setHoopsPhase4ServerFlags, resetHoopsPhase4ServerFlags } from '../hoops/phase4Switches';
 
-afterEach(() => resetHoopsPhase4ServerFlags());
+afterEach(() => { resetHoopsPhase4ServerFlags(); resetFeelForTests(); });
 
 describe('#21 Swats go straight to a live rebound (hoops.swatLiveBoardOn)', () => {
   it('switch 0 keeps 900 ms pause for swats and rattled-out dunks', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.swatLiveBoardOn', 0);   // it ships 1 since 2026-12-30
     expect(shouldSwatStartLiveBoard(true)).toBe(false);
     expect(shouldSwatStartLiveBoard(false)).toBe(false);
   });

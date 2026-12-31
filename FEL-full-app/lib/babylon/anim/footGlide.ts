@@ -26,8 +26,10 @@
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
+import { cleanClipsIn, cleanClipsOn } from './cleanMotion';
+import { courtGame } from './clipScope';
 import { plantLeg } from './FootPlanting';
-import { kneeSide, kneeSideOn, legPole } from './legSink';
+import { kneeSideToRef, kneeSideOn, legPole, putElsewhere } from './legSink';
 import { animDt } from './motionLayers';
 import { feel } from '../../feel-panel/feel';
 import { noteTurn } from './footUndo';
@@ -78,6 +80,15 @@ export const STOP_PLANT_ON = 0;
 export function stopPlantOn(): boolean {
   return feel('anim.stopPlant', STOP_PLANT_ON) >= 0.5;
 }
+/**
+ * lane/motion-3v3-2: THE KNEE FLIPPED BEHIND HIM. This layer moves a foot 7 to 27 cm (a skim lifted, a glide held) and took the knee's side from the middle between
+ * the hip and the NEW foot. For a leg near straight that point is behind the knee, so the thigh turned 100 to 150 degrees about its own length and back, one frame
+ * each way (3v3: the stumble after an ankle breaker, the closeout step, the defensive slide; no clip does it, 18 degrees a frame at most). 1 = the clip's own knee, carried
+ * along as the leg turns to its new foot (legSink.kneeSide), whatever `anim.polishKnee` says. Feel knob `anim.glideKneeOn`, 1v1 and 3v3 only. The foot lands where it did.
+ */
+export const GLIDE_KNEE_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
+/** (animPolish's foot lock asks too: it took the knee's side from the same middle, and turned a hesitation's thigh half round and back.) */
+export const glideKneeOn = (scene: Scene): boolean => feel('anim.glideKneeOn', GLIDE_KNEE_ON) >= 0.5 && courtGame(scene);
 /** The stop plant: the body starts to count as braking under this ground speed (m/s), slowing harder than STOP_PLANT_DECEL_MPS2 … (new) */
 export const STOP_PLANT_FROM_MPS = 4.5;
 export const STOP_PLANT_DECEL_MPS2 = 3;
@@ -106,7 +117,7 @@ export class AirRise {
     this.sec = Math.abs(rootY - this.last) < 1e-4 ? this.sec + dt : 0; this.last = rootY;
     const flown = !!this.root && flownBodies.has(this.root);   // (stopped in the air by the slam is not standing there)
     if (!(rootY >= this.level) || (this.sec > AIR_LEVEL_SEC && !flown)) this.level = rootY;
-    const rise = flown || feel('anim.cleanClipsOn', 0) >= 0.5 ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
+    const rise = flown || cleanClipsIn(this.root?.getScene?.() ?? {}) ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
   }
 }
 /** The clearance (m) for a foot moving at `speedMps` over the floor (pure). */
@@ -215,9 +226,9 @@ export class FootGlide {
     this.lastRoot.copyFrom(rp); this.rootSeen = true;
     // lane/motion-bar: a body its mode has in the air (a jump shot's rise, a layup's hop). The floor stayed where it was, so it is that much
     // further under the root; without this the layer held the feet 7 cm under the ROOT and a jump shot flew with its knees bent. Only the
-    // cleaned clips let the legs hang (anim.cleanClipsOn, 0): off, `rise` is 0 and nothing here changes.
+    // cleaned clips let the legs hang (anim.cleanClipsOn): off, or in a locked mode, `rise` is 0 and nothing here changes.
     const rise = this.air.at(rootY, dt), up = rise > 0;
-    const placed = rootStep > GLIDE_TELEPORT_M;
+    const placed = putElsewhere(this.scene, rootStep, dt, GLIDE_TELEPORT_M);
     const bodyStill = placed || rootStep / dt < STILL_BODY_MPS;
     // PASS-2 (anim.stopPlant): braking latches when the body, under STOP_PLANT_FROM_MPS, slows harder than STOP_PLANT_DECEL_MPS2; it lets
     // go once the body is still or speeds up again (read only with the knob on: off, none of this runs)
@@ -250,6 +261,7 @@ export class FootGlide {
       ins[k].v = v; ins[k].h = h;
       if (plant) { l.rising = !jumped && l.lastH !== undefined && h - l.lastH > STOP_PLANT_RISE_M; l.lastH = h; }   // PASS-2 (knob on only)
     }
+    const ownKnee = kneeSideOn(this.scene) || glideKneeOn(this.scene);
     const stepping0 = this.legs[0].s.mode === 'step', stepping1 = this.legs[1].s.mode === 'step';
     for (let i = 0; i < this.legs.length; i++) {
       const l = this.legs[i];
@@ -262,7 +274,7 @@ export class FootGlide {
       const t = this.tgt.set(tgt.x, tgt.y, tgt.z); this.moved[i] = Vector3.Distance(t, ins[i].p);
       const chain = lq(l.hip).multiplyToRef(lq(l.knee), this.q1).multiplyToRef(lq(l.ankle), this.q2);
       const bend = l.knee.getAbsolutePosition().subtractToRef(l.hip.getAbsolutePosition().addToRef(t, this.b1).scaleInPlace(0.5), this.b2);
-      if (kneeSideOn()) bend.copyFrom(kneeSide(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), ins[i].p, t));   // lane/motion-dunks
+      if (ownKnee) kneeSideToRef(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), ins[i].p, t, bend);   // lane/motion-dunks
       const miss = plantLeg(l.hip, l.knee, l.ankle, t, legPole(l, bend, this.root, fwd));   // hoops-p04b: legSink's pole (the clip's plane, held through straight)
       // a held foot the leg can no longer reach (the hips moved off it) steps from where the leg could put it
       if (l.s.mode === 'held' && miss > HELD_MISS_M) { l.ankle.computeWorldMatrix(true); const a = l.ankle.getAbsolutePosition(); l.s.mode = 'step'; l.s.t = 0; l.s.from = { x: a.x, y: a.y, z: a.z }; l.s.drawn = { ...l.s.from }; }

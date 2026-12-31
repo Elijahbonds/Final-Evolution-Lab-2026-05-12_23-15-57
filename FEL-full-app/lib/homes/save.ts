@@ -13,22 +13,24 @@ export const HOMES_KEY = 'fel.homes.v1', HOMES_ASIDE_KEY = 'fel.homes.v1.aside';
 export interface HomeStore { getItem(k: string): string | null; setItem(k: string, v: string): void }
 export interface HomeSave { v: 1; home: BuildDoc; spare: BuildDoc | null; rev: number }
 
+/** The second home, on the coast (homes.coast): kept beside the first, by the same rules. */
+export const COAST_HOMES_KEY = 'fel.homes.coast.v1';
 export const homeStorage = (): HomeStore | null => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
 
-export function loadHome(store: HomeStore | null = homeStorage()): HomeSave {
-  const fresh = (): HomeSave => ({ v: 1, home: starterHome(), spare: null, rev: 0 });
+export function loadHome(store: HomeStore | null = homeStorage(), key: string = HOMES_KEY, first: () => BuildDoc = starterHome): HomeSave {
+  const fresh = (): HomeSave => ({ v: 1, home: first(), spare: null, rev: 0 });
   let raw: string | null = null;
-  try { raw = store?.getItem(HOMES_KEY) ?? null; } catch { return fresh(); }
+  try { raw = store?.getItem(key) ?? null; } catch { return fresh(); }
   if (!raw) return fresh();
   try {
     const o = JSON.parse(raw) as { v?: unknown; home?: unknown; spare?: unknown; rev?: unknown };
     const h = o?.v === 1 ? readBuild(o.home) : null;
     if (h?.ok) { const s = readBuild(o.spare); return { v: 1, home: h.doc, spare: s.ok ? s.doc : null, rev: typeof o.rev === 'number' && Number.isFinite(o.rev) ? o.rev : 0 }; }
   } catch { /* kept aside below */ }
-  try { store?.setItem(HOMES_ASIDE_KEY, raw); } catch { /* full or blocked: the starter home still opens */ }
+  try { store?.setItem(key === HOMES_KEY ? HOMES_ASIDE_KEY : `${key}.aside`, raw); } catch { /* full or blocked: the starter home still opens */ }
   return fresh();
 }
 /** Write it; false: the device refused (the page says so: a change must not vanish quietly). */
-export function storeHome(s: HomeSave, store: HomeStore | null = homeStorage()): boolean {
-  try { if (!store) return false; store.setItem(HOMES_KEY, JSON.stringify(s)); return true; } catch { return false; }
+export function storeHome(s: HomeSave, store: HomeStore | null = homeStorage(), key: string = HOMES_KEY): boolean {
+  try { if (!store) return false; store.setItem(key, JSON.stringify(s)); return true; } catch { return false; }
 }

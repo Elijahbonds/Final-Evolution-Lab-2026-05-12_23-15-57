@@ -126,14 +126,14 @@ describe('feedback only: the grade pays nothing and changes nothing', () => {
   it('the game shell sends the same body either way: the card sits only in the side-card slot, behind its switch', () => {
     const shell = readFileSync('components/games/game-shell.tsx', 'utf8');
     expect(shell.match(/<FocusGradeCard /g)?.length).toBe(1);
-    expect(shell).toContain('{focusGradeOn() && !arenaRefused && <FocusGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}');
+    expect(shell).toContain('{focusGradeOn() && !keptEnd && !arenaRefused && <FocusGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}');
     expect(shell).toContain('stats: res?.stats,');   // the run as the mode reported it
     const post = shell.slice(shell.indexOf("fetch('/api/sessions', init)"), shell.indexOf('.then((r) => (r && settled(r)'));
     expect(post.length).toBeGreaterThan(200);
     expect(post).not.toMatch(/focus|Focus|challenge|perfLive/);
   });
-  it('ships off', () => {
-    expect(PROGRESS_FOCUS_GRADE).toBe(0);
-    expect(focusGradeOn()).toBe(false);
+  it('ships on (owner, 2026-12-30: turn those switches on)', () => {
+    expect(PROGRESS_FOCUS_GRADE).toBe(1);
+    expect(focusGradeOn()).toBe(true);
   });
 });

@@ -131,7 +131,7 @@
 [data-fel-p7-clear='1'] [data-p7-primary-next='1'] {
   min-height: 48px;
   font-weight: 800;
-  box-shadow: 0 0 28px rgba(139, 92, 246, 0.45);
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.35);
 }
 
 [data-fel-p7-clear='1'] [data-p7-secondary-action='1'] {

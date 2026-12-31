@@ -70,6 +70,18 @@ const thin = (env: Pick<StepEnv, 'world'>, x: number, z: number, top: number): b
 /** The metres it needs to stop in, at the brake it uses for what is ahead. */
 const stopIn = (pace: number): number => (pace * pace) / (2 * PLANE.sightBrake) + pace / 60 + PLANE.noseGap;
 
+/** Where it stands on a strip: at its near end, facing down it. */
+const nearEnd = (strip: TravelPiece): { x: number; y: number; z: number; yaw: number } => {
+  const [x, y, z] = strip.at, back = strip.length / 2 - 20;
+  return { x: x - Math.sin(strip.yaw) * back, y, z: z - Math.cos(strip.yaw) * back, yaw: strip.yaw };
+};
+
+/** The sides with those you only fly along moved off: less than 20 degrees outward and still 14 m from it (a turn there takes 2 m more). [TUNE] */
+function alongside(b: NonNullable<StepEnv['bounds']>, x: number, z: number, yaw: number): NonNullable<StepEnv['bounds']> {
+  const hx = Math.sin(yaw), hz = Math.cos(yaw), off = (out: number, d: number): number => (out < 0.35 && d > 14 ? 100 : 0);
+  return { minX: b.minX - off(-hx, x - b.minX), maxX: b.maxX + off(hx, b.maxX - x), minZ: b.minZ - off(-hz, z - b.minZ), maxZ: b.maxZ + off(hz, b.maxZ - z) };
+}
+
 export type PlaneMode = 'parked' | 'board' | 'roll' | 'air' | 'away' | 'out';
 /** Why the ground ahead will not do, or null. */
 export type NoLanding = 'edge' | 'short' | null;
@@ -93,11 +105,16 @@ export class Plane implements Carrier {
   /** Where you were when you got in, and the pace you had. */
   private readonly from = { x: 0, y: 0, z: 0, vx: 0, vz: 0 };
   private readonly tune: ArcadeTune;
-  private readonly home: { x: number; y: number; z: number; yaw: number };
+  private home: { x: number; y: number; z: number; yaw: number };
+  /** From `y` m up, the sides it turns itself back from (one you may cross by is open: world/cloudBase); null, and lower: the ground's own. */
+  sides: { y: number; rect: NonNullable<StepEnv['bounds']> } | null = null;
+  /** A strip lies along a side: it turns back only near it, and flying along it is not flying out (`alongside`). */
+  hugs = false;
+  /** False in a place without a strip: it is neither drawn nor near. */
+  here = true;
 
   constructor(strip: TravelPiece, top: number = PLANE.topDesk) {
-    const [x, y, z] = strip.at, back = strip.length / 2 - 20;   // at its near end, facing down it
-    this.home = { x: x - Math.sin(strip.yaw) * back, y, z: z - Math.cos(strip.yaw) * back, yaw: strip.yaw };
+    this.home = nearEnd(strip);
     this.tune = { ...ARCADE_TRAINER, top, coast: Math.min(PLANE.coast, top) };
     this.s = spawnArcade(new Vector3(this.home.x, this.home.y, this.home.z), strip.yaw, this.tune);
     this.s.speed = 0;
@@ -106,11 +123,20 @@ export class Plane implements Carrier {
   get flown(): boolean { return this.mode === 'board' || this.mode === 'roll' || this.mode === 'air'; }
   /** Close enough to get in. */
   near(p: { x: number; y: number; z: number }): boolean {
-    return this.mode === 'parked' && Math.hypot(p.x - this.s.pos.x, p.y - this.s.pos.y, p.z - this.s.pos.z) <= PLANE.reachM;
+    return this.here && this.mode === 'parked' && Math.hypot(p.x - this.s.pos.x, p.y - this.s.pos.y, p.z - this.s.pos.z) <= PLANE.reachM;
   }
   /** Get in, or out: taken on the next step. */
   getIn(): void { this.ask = 'in'; }
   getOut(): void { this.ask = 'out'; }
+
+  /** You are in another place now: its strip is home (null: it has none). In it, you keep it; else it stands there. */
+  standAt(strip: TravelPiece | null): void {
+    this.here = !!strip;
+    if (strip) this.home = nearEnd(strip);
+    if (!this.flown) this.goHome();
+  }
+  /** Moved with you: into the next place, up into the cloud. */
+  shift(d: { x: number; y: number; z: number }): void { this.s.pos.x += d.x; this.s.pos.y += d.y; this.s.pos.z += d.z; }
 
   /** The ground ahead of a plane at (x, z): can it land and stop there? */
   landing(env: Pick<StepEnv, 'world'>): NoLanding {
@@ -199,7 +225,8 @@ export class Plane implements Carrier {
     // the page's line holds half a second: between two lamp posts the answer changes many times a second
     if (no) { this.refused = no; this.refusedT = 0.5; } else if ((this.refusedT -= dt) <= 0) this.refused = null;
     const began = s.heading;
-    const back = boundSteer(s.pos.x, s.pos.z, s.heading, env.bounds, 60) || this.steerClear(env, s.pos.y, dt);
+    const bounds = this.sides && s.pos.y >= this.sides.y ? this.sides.rect : env.bounds;
+    const back = boundSteer(s.pos.x, s.pos.z, s.heading, this.hugs && bounds ? alongside(bounds, s.pos.x, s.pos.z, s.heading) : bounds, this.hugs ? 30 : 60) || this.steerClear(env, s.pos.y, dt);
     const ctl: ArcadeInput = {
       steer: back !== 0 ? back : Math.max(-1, Math.min(1, inp.move.x)),
       climb: inp.jumpHeld ? Math.max(0, Math.min(1, (PLANE.ceilingY - s.pos.y - 1) / 15)) : down ? (high < 8 ? -0.35 : -1) : 0,          // the flare: gentle over the last metres
@@ -222,6 +249,11 @@ export class Plane implements Carrier {
     const want = Math.min(1, Math.sqrt(2 * PLANE.sightBrake * free) / s.speed), step = (2 * PLANE.sightBrake * dt) / s.speed;
     this.creep = Math.max(want, sure - step); if (want > sure) this.creep = Math.min(want, sure + step);
     s.pos.x = px + (s.pos.x - px) * this.creep; s.pos.z = pz + (s.pos.z - pz) * this.creep;
+    // lifted off right beside a side the plane could not turn from: it leans along it, it does not stop dead at it
+    if (env.bounds && this.hugs) {
+      const b = env.bounds, most = (d: number): number => Math.sqrt(2 * PLANE.sightBrake * Math.max(0, d - 1)) * dt;
+      s.pos.x = px + Math.max(-most(px - b.minX), Math.min(most(b.maxX - px), s.pos.x - px)); s.pos.z = pz + Math.max(-most(pz - b.minZ), Math.min(most(b.maxZ - pz), s.pos.z - pz));
+    }
     // the air kept under it follows a rise in the ground (a kerb, a low roof, the sea's edge) as a climb, not a step
     const most = feet + Math.max(LIFT_STEP_M, Math.sin(Math.max(0, s.pitch)) * s.speed * dt + 1e-6);
     if (s.pos.y > most) s.pos.y = most;

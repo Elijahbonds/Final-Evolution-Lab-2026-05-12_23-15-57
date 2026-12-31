@@ -46,6 +46,8 @@ export interface OnlookersOpts {
    *  its one mesh (bodyMerge), or after this many seconds, whichever comes first — so the crowd never draws every body's parts unmerged
    *  in the same frame. A body with no merge (the knob off, not the phone tier) does not wait. 0 / unset: off, as before. */
   nextAfterMergeSec?: number;
+  /** lane/world-on, with oneBodyPerFrame: the next body is asked for only once this has resolved for the last one. */
+  nextAfter?: (root: TransformNode) => Promise<void>;
   /** lane/fight-b (perf.hordeBakedBody): no body merge is mounted; the mode draws the body its own way (combat/hordeBody, from onBody). */
   noMerge?: boolean;
   /** lane/fight-b: each body as it lands (its character, where onSpawn hands over its root alone). */
@@ -112,7 +114,7 @@ export class Onlookers {
     const spawnBody = (p: Vector3, i: number): Promise<TransformNode | null> => {
       const seed = SEEDS[(i + tint.length) % SEEDS.length];
       const yaw = Math.atan2(lookAt.x - p.x, lookAt.z - p.z);   // face the action
-      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}), ...(opts.noMerge ? { noMerge: true } : {}), ...(opts.plain ? { accessories: false } : {}) })
+      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, onlooker: true, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}), ...(opts.noMerge ? { noMerge: true } : {}), ...(opts.plain ? { accessories: false } : {}) })
         .then((char) => {
           if (this.disposed) { char.dispose(); return null; }
           // A9.9: past ~14 m from the camera, no ink hull and no cast shadow. Best-effort: a scene the LOD cannot watch must not
@@ -143,7 +145,7 @@ export class Onlookers {
       poll();
     });
     // one body: it lands (and counts as landed), then, queued one per frame with nextAfterMergeSec, the queue holds until it is merged
-    const spawnOne = (p: Vector3, i: number): Promise<void> => spawnBody(p, i).then(opts.oneBodyPerFrame ? afterMerge : () => undefined);
+    const spawnOne = (p: Vector3, i: number): Promise<void> => spawnBody(p, i).then(opts.oneBodyPerFrame ? (root) => afterMerge(root).then(() => (root ? opts.nextAfter?.(root) : undefined)) : () => undefined);
     if (opts.oneBodyPerFrame) {   // RUNUP-STALL-2: Onlookers.settled resolves when the last of these lands (or the crowd is disposed)
       let left = chosen.length;
       const queue = new Promise<void>((r) => { this.settle = r; });
