@@ -4822,7 +4822,7 @@ shipped value nothing is mounted, so the game is exactly as before (`mount.test.
 | `env.rainFx` | **1** (desktop and TV) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. Setting 2 adds phones, which is one draw over the Venice hub row sideways (see below). |
 | `env.wetGround` | 2 (phones too, without puddles) | Soaks the ground (darker, glossier). Desktop and TV also get puddles. Only acts when a world rains. |
 | `env.ambientBeds` | **0** | Each place's sound bed: Venice has waves and gulls on the beach, a distant crowd at the courts and boardwalk; Stonerise has wind on the causeway and heights and a far crowd at the arena; the Sanctuary has birdsong in the garden, a brook at the pond and wind on the hills. |
-| `env.storyStorm` | **0** | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
+| `env.storyStorm` | 1 | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
 
 **How it stays out of env-bake's and env-restore's way**
 
@@ -6070,8 +6070,8 @@ The ridden bike (130 triangles) or board (50) is one mesh under the rider. The l
 
 | Knob | Ships | 0 = |
 |---|---|---|
-| `city.lifeTime` | **0**: measured inside the row, but the day's looks are first cuts for the owner's eye (night reads very dark on a phone, below) | today's light; no routines; no clock chip |
-| `city.weather` | **0** (a pick, not a measurement: env-weather's own picks ship 0 too) | clear (the Block Court still rains while drained and built) |
+| `city.lifeTime` | **1** since 2026-12-30 (the owner's pick; the night was lifted on 2026-12-17) | today's light; no routines; no clock chip |
+| `city.weather` | **4** since 2026-12-30: it changes through the day (the owner's pick; a clouded night is lifted for a phone) | clear (the Block Court still rains while drained and built) |
 | `city.vehicles` | **1** (measured inside the `city` row at every spot, both ways up, riding the board) | no racks, no rides, the run as today |
 | `city.lifeSpots` | **1** (measured inside the row at each place, both ways up) | no Photo Booth, Mailbox or Laundromat |
 
@@ -9760,8 +9760,8 @@ no texture, no file, no model, and no colliders (a bench can be walked through).
 
 | Switch | Ships | 0 means | 1 means |
 |---|---|---|---|
-| `city.dressKit` | **0** | a dressed district is drawn by pass 7's builder | it is drawn by the kit: one set of three near meshes for every dressed district. Floodlight Hill moves onto it when `city.districtDressed` is on, vertex for vertex the same |
-| `city.dressCrossroads` | **0** | Crossroads Court as before | Crossroads Court is dressed by the kit (it needs no other switch) |
+| `city.dressKit` | 1 | a dressed district is drawn by pass 7's builder | it is drawn by the kit: one set of three near meshes for every dressed district. Floodlight Hill moves onto it when `city.districtDressed` is on, vertex for vertex the same |
+| `city.dressCrossroads` | 1 | Crossroads Court as before | Crossroads Court is dressed by the kit (it needs no other switch) |
 
 Both are read when the city starts: reload after changing one.
 
@@ -9872,10 +9872,10 @@ traversal switch on the kit holds a body out of faces in the air, which closes b
 
 | knob | default | what it does |
 | --- | --- | --- |
-| `traverse.climb` | 0 | JUMP facing a ledge within standing reach climbs it; in the air a ledge within the hands' reach is caught |
-| `traverse.vault` | 0 | JUMP at a run toward a low thin obstacle carries the body over it |
-| `traverse.superJump` | 0 | stand still, hold DASH to charge, JUMP releases a higher jump (no spin, no ball, no air dash on top) |
-| `traverse.hoverBoard` | 0 | the city's board floats, DASH gives a short boost, off a ledge it glides (needs the city's vehicles switch) |
+| `traverse.climb` | 1 | JUMP facing a ledge within standing reach climbs it; in the air a ledge within the hands' reach is caught |
+| `traverse.vault` | 1 | JUMP at a run toward a low thin obstacle carries the body over it |
+| `traverse.superJump` | 1 | stand still, hold DASH to charge, JUMP releases a higher jump (no spin, no ball, no air dash on top) |
+| `traverse.hoverBoard` | 1 | the city's board floats, DASH gives a short boost, off a ledge it glides (needs the city's vehicles switch) |
 | `traverse.climbGroundM` | 2.2 | tallest ledge climbed from standing (m) |
 | `traverse.grabReachM` | 1.9 | how far above the feet the hands catch a ledge in the air (m) |
 | `traverse.climbSpeed` | 4 | climb rate (m/s) |
@@ -9885,10 +9885,10 @@ traversal switch on the kit holds a body out of faces in the air, which closes b
 | `traverse.hoverFloatM` | 0.35 | how high the board is drawn off the ground (m, drawing only) |
 | `traverse.hoverBoostMult` | 1.35 | boost pace over the board's own |
 | `traverse.hoverGlideSink` | 2.5 | fastest fall while gliding (m/s) |
-| `traverse.wallRun` | **0** | quality wave 10 (pass 12's missing wall-run; its own group "Traversal · wall-run (wave 10)"). In the air at 5 m/s or more, beside a face at least 1.2 m above the feet and within 0.7 m, with the stick held: the body runs along it, level then sinking, and JUMP leaves the wall (`lib/adventure/traverse/traverseWallRun.ts`). One wall an airtime; a run never gains height. Unplayed |
+| `traverse.wallRun` | 1 | quality wave 10 (pass 12's missing wall-run; its own group "Traversal · wall-run (wave 10)"). In the air at 5 m/s or more, beside a face at least 1.2 m above the feet and within 0.7 m, with the stick held: the body runs along it, level then sinking, and JUMP leaves the wall (`lib/adventure/traverse/traverseWallRun.ts`). One wall an airtime; a run never gains height. Unplayed |
 | `traverse.wallRunSec` | 0.9 | the longest a wall-run lasts (s) |
 | `traverse.wallJumpApexM` | 1 | the rise of the jump off the wall (m): all the height a wall adds to one airtime |
-| `traverse.grapple` | **0** | quality wave 14 (audit Phase 11's grapple; its own group "Traversal · grapple (wave 14)"). A LOCK press aims along the stick: the first face ahead within 14 m whose top is 2.4 to 9 m above the feet, with room to stand, pulls the body in a straight line to the lip and it stands on top (`lib/adventure/traverse/traverseGrapple.ts`). Never the world's edge. No line is drawn yet. Unplayed |
+| `traverse.grapple` | 1 | quality wave 14 (audit Phase 11's grapple; its own group "Traversal · grapple (wave 14)"). A LOCK press aims along the stick: the first face ahead within 14 m whose top is 2.4 to 9 m above the feet, with room to stand, pulls the body in a straight line to the lip and it stands on top (`lib/adventure/traverse/traverseGrapple.ts`). Never the world's edge. No line is drawn yet. Unplayed |
 | `traverse.grappleRangeM` | 14 | how far ahead a ledge is reached (m) |
 | `traverse.grappleMaxRiseM` | 9 | the tallest ledge reached, above the feet (m) |
 | `traverse.grappleSpeed` | 18 | the pull's speed (m/s) |
@@ -9930,9 +9930,9 @@ player came near. The bleacher clapped the pickup run's makes and that was all.
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `city.peopleReact` | 0 | People near you pick one of: a glance (a part turn), a wave (a full turn, held), a step aside, a greeting, a cheer, or nothing. Kind only: no reaction is afraid, cross or after you. Nobody is solid, so nobody blocks you. |
-| `city.peopleRemember` | 0 | The named people (Uncle June, Velvet, Scoop, Cass, Ty, Pilot, Zo, Stack, Boardwalk) remember you on this device: days met, the last day, the last thing they saw. Key `fel.city.people.v1` in localStorage. No server, no account, nothing about who you are. Needs `city.peopleReact`. |
-| `city.peopleGreetLines` | 0 | A greeting is a short line over the person too, one at a time, drawn by the page over the canvas. Needs `city.peopleReact`. |
+| `city.peopleReact` | 1 | People near you pick one of: a glance (a part turn), a wave (a full turn, held), a step aside, a greeting, a cheer, or nothing. Kind only: no reaction is afraid, cross or after you. Nobody is solid, so nobody blocks you. |
+| `city.peopleRemember` | 1 | The named people (Uncle June, Velvet, Scoop, Cass, Ty, Pilot, Zo, Stack, Boardwalk) remember you on this device: days met, the last day, the last thing they saw. Key `fel.city.people.v1` in localStorage. No server, no account, nothing about who you are. Needs `city.peopleReact`. |
+| `city.peopleGreetLines` | 1 | A greeting is a short line over the person too, one at a time, drawn by the page over the canvas. Needs `city.peopleReact`. |
 | `city.peopleReactRadius` | 7 m | How near you must be before someone facing you notices. Someone with their back to you notices at half this. |
 | `city.peopleReactCap` | 3 | The most people reacting at once on a desktop or TV. |
 | `city.peopleReactCapPhone` | 1 | The same on a phone. |
@@ -10051,8 +10051,8 @@ texture, no file, no model, no collider (a dressing bench can be walked through,
 
 | Switch | Ships | 0 means | 1 means |
 |---|---|---|---|
-| `city.dressAll` | **0** | only what `city.districtDressed`, `city.dressKit` and `city.dressCrossroads` dress, as pass 10 left them | every district that has a spec is drawn by the kit: all twelve. Floodlight Hill too, unless pass 7's own builder is drawing it (`city.districtDressed` on without `city.dressKit`), so it is never drawn twice |
-| `city.dressRooms` | **0** | a room is the one mesh it was | a room you go into gets its dressing: at most two more meshes, nothing solid |
+| `city.dressAll` | 1 | only what `city.districtDressed`, `city.dressKit` and `city.dressCrossroads` dress, as pass 10 left them | every district that has a spec is drawn by the kit: all twelve. Floodlight Hill too, unless pass 7's own builder is drawing it (`city.districtDressed` on without `city.dressKit`), so it is never drawn twice |
+| `city.dressRooms` | 1 | a room is the one mesh it was | a room you go into gets its dressing: at most two more meshes, nothing solid |
 
 `city.dressAll` is read when the city starts (reload after changing it). `city.dressRooms` is read each time you go into a room.
 Pass 10's three switches work as they did: pass 10's tests are unchanged and green.
@@ -10205,9 +10205,9 @@ Hype changes words. No XP, credits, coins or looks; no score, rating or difficul
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `city.peopleReputation` | 0 | The connection pass 13 left open. A person on a stand reads the Reputation step of the place their stand belongs to; someone in the square reads the city-wide step. Needs `rep.reputation` and `city.peopleReact`. |
+| `city.peopleReputation` | 1 | The connection pass 13 left open. A person on a stand reads the Reputation step of the place their stand belongs to; someone in the square reads the city-wide step. Needs `rep.reputation` and `city.peopleReact`. |
 | `rep.hype` | 0 | Tournament Hype: a meter per big game on a fixed calendar, shown as a stage in words on the Reputation card, a poster line in the city, and what people at the venue say. Needs `rep.reputation`. |
-| `city.worldEvents` | 0 | World Events in the city: one on offer at a time, started by stopping at its marker. Kept on this device (`fel.city.events.v1`). |
+| `city.worldEvents` | 1 | World Events in the city: one on offer at a time, started by stopping at its marker. Kept on this device (`fel.city.events.v1`). |
 
 The design doc names more switches (`city.eventsMentor`, `city.eventsHeroic`, `city.hypeDressing`, a master). `assumption:` one
 switch per system is enough for a first look; the owner can split them.
@@ -10275,7 +10275,7 @@ button, every cast reads the identity modifiers, and this pass never writes the 
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `advSkills.trees` | 0 | The story's pause screen gets a SKILLS button; owned skills change the story player's casts a little. Story only: the test yard and the Battle Royale never read it. |
+| `advSkills.trees` | 1 | The story's pause screen gets a SKILLS button; owned skills change the story player's casts a little. Story only: the test yard and the Battle Royale never read it. |
 
 **What was there before (the audit).** Eight elements (`contracts.ts` `ELEMENTS`: fire, water, earth, wind, lightning, ice, light,
 shadow). Each has exactly one cast, its bolt (`magic/spells.ts`: Hot Hand, Splash, Hard Screen, Outlet, Snap Pass, Ice Water,
@@ -10347,19 +10347,20 @@ at 390 px. **Every switch ships 0.** `assumption:` every number below is a first
 
 | Knob | Ships | Range | What it does |
 |---|---|---|---|
-| `advWin.posture` | 0 | 0–1 | A posture meter per fighter. Full = the fighter is opened for a short window. 0 = no posture. |
+| `advWin.posture` | 1 | 0–1 | A posture meter per fighter. Full = the fighter is opened for a short window. 0 = no posture. |
 | `advWin.postureMax` | 100 | 40–300, step 5 | The size of the meter. |
 | `advWin.postureDrainPerSec` | 14 | 0–60, step 1 | Posture lost per second when left alone. |
 | `advWin.postureBreakSec` | 1.6 | 0.6–3, step 0.1 | How long a fighter stays open after a break. |
-| `advWin.shield` | 0 | 0–1 | A foe with an aura must have it broken before its health moves. 0 = no auras. |
-| `advWin.knockback` | 0 | 0–1 | Knockback reads posture; a guarded hit pushes the guard back. 0 = the push as before. |
+| `advWin.shield` | 1 | 0–1 | A foe with an aura must have it broken before its health moves. 0 = no auras. |
+| `advWin.knockback` | 1 | 0–1 | Knockback reads posture; a guarded hit pushes the guard back. 0 = the push as before. |
 | `advWin.knockbackScale` | 1 | 0–3, step 0.05 | Knockback multiplier, read only with `advWin.knockback` on. |
 | `advWin.ringOut` | 0 | 0–1 | An arena that declares a ring can be won by pushing a foe out of it. 0 = health only. |
 | `advWin.teeterSec` | 0.9 | 0–3, step 0.1 | How long a fighter pushed to the ring edge teeters there. |
-| `advWin.postureFinish` | 0 | 0–1 | A finisher on an open foe ends the fight; a boss drops one phase. |
-| `advWin.result` | 0 | 0–1 | Every end writes one result record and goes in the light burst. |
-| `advWin.airFollow` | 0 | 0–1 | A launcher lifts an open foe for two air hits. |
-| `advWin.hud` | 0 | 0–1 | Posture bar, aura pips, ring edge warning, result line. |
+| `advWin.postureFinish` | 1 | 0–1 | A finisher on an open foe ends the fight; a boss drops one phase. |
+| `advWin.result` | 1 | 0–1 | Every end writes one result record and goes in the light burst. |
+| `advWin.airFollow` | 1 | 0–1 | A launcher lifts an open foe for two air hits. |
+| `advWin.hud` | 1 | 0–1 | Posture bar, aura pips, ring edge warning, result line. |
+| `advWin.bossesOnly` | 1 | 0–1 | 2026-12-30: posture and auras only where a boss is in the fight. A crowd is as it was (it measured 7 to 23 % harder with them). |
 
 **Posture.** The meter fills: a guarded hit adds 1.5 times the damage it would have done to the guard; a parry adds 40 to the
 attacker; a clean hit adds half its poise damage to the target. After 1.2 s with no fill it drains at 14 a second, but not while the
@@ -10429,8 +10430,8 @@ load path, step for step the same. The code is `lib/babylon/adventure/roam/`; th
 
 | Knob | Ships | Range | What it does |
 |---|---|---|---|
-| `advRoam.encounters` | 0 | 0–1 | A small group of restless foes may turn up, out of sight, in a world's roaming zones. 0 = worlds as before. |
-| `advRoam.challenges` | 0 | 0–1 | Challenge circles stand in a world; step into one to start it with your partner. 0 = none. |
+| `advRoam.encounters` | 1 | 0–1 | A small group of restless foes may turn up, out of sight, in a world's roaming zones. 0 = worlds as before. |
+| `advRoam.challenges` | 1 | 0–1 | Challenge circles stand in a world; step into one to start it with your partner. 0 = none. |
 | `advRoam.maxLive` | 5 | 1–8 | The most roaming foes in the world at once. A phone never holds more than 3. |
 | `advRoam.spawnMinM` | 40 | 25–80 | A group never turns up nearer the player than this. |
 | `advRoam.cooldownSec` | 120 | 30–600, step 10 | The quiet after a group that was fought. Its zone rests twice as long. |
@@ -10606,11 +10607,11 @@ switches at 0 `mountWorldAudio` returns null: no audio node, no listener, no tim
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `audio.districtAmbienceOn` | 0 | Each district has its own ambience (seven beds), crossfaded at the borders, quieter in a room. |
+| `audio.districtAmbienceOn` | 1 | Each district has its own ambience (seven beds), crossfaded at the borders, quieter in a room. |
 | `audio.districtAmbienceVolume` | 1 (0 to 2) | × the beds. At 1 their summed gain is capped at 0.07, the hub's own ocean bed. |
-| `audio.weatherSoundOn` | 0 | The world layer makes the rain (by the ground, muffled in a room), the gusts and a soft far thunder; the older rain and thunder stand down. |
+| `audio.weatherSoundOn` | 1 | The world layer makes the rain (by the ground, muffled in a room), the gusts and a soft far thunder; the older rain and thunder stand down. |
 | `audio.weatherSoundVolume` | 1 (0 to 2) | × the rain, the gusts and the thunder. At 1 the rain is at the older beds' measured level. |
-| `audio.cityRadioOn` | 0 | In the city the soundtrack is heard at the radios and fades with distance; it dips under a greeting line or an event prompt. |
+| `audio.cityRadioOn` | 1 | In the city the soundtrack is heard at the radios and fades with distance; it dips under a greeting line or an event prompt. |
 | `audio.cityRadioVolume` | 1 (0 to 2) | × the soundtrack beside a set. At 1 it is as loud there as it is everywhere today. |
 
 **What was there before (the audit).**
@@ -10794,7 +10795,7 @@ tables, every slot the owner must write, the art asks and what is left are in `d
 | Knob | Ships | What it does |
 |---|---|---|
 | `story.ch3` | 0 | Chapter 3's **draft scaffold** joins the story after Chapter 2. It needs `story.ch2` on; alone it changes nothing. |
-| `advStory.sideStories` | 0 | Side stories are offered in free roam. The rival's also needs `story.ch2` on and Chapter 2 finished. |
+| `advStory.sideStories` | 1 | Side stories are offered in free roam. The rival's also needs `story.ch2` on and Chapter 2 finished. |
 
 **Neither holds approved words.** There is no approved outline for Chapter 3. Its file is a draft outline of ten beats in which
 every spoken line is an open slot (a player sees "…"), played in the hub and Stormside as stand-ins. The two side stories are drafts
@@ -10827,8 +10828,8 @@ Coast is exactly as before: no anchors handed out, nothing mounted, no mesh buil
 
 | Knob | Ships | What 1 does |
 |---|---|---|
-| `coast.ground` | 0 | `groundAnchors()` (lib/adventure/coast/coastGround.ts) hands the Coast's story anchors, event spots and roaming-zone candidates to whoever asks. Draws nothing. Nothing asks yet, so alone it changes no screen. |
-| `coast.events` | 0 | Three small things to do turn up on the Coast: tidy the beach, light the sandbar, show the lookout. One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only (`fel.coast.events.v1`). |
+| `coast.ground` | 1 | `groundAnchors()` (lib/adventure/coast/coastGround.ts) hands the Coast's story anchors, event spots and roaming-zone candidates to whoever asks. Draws nothing. Nothing asks yet, so alone it changes no screen. |
+| `coast.events` | 1 | Three small things to do turn up on the Coast: tidy the beach, light the sandbar, show the lookout. One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only (`fel.coast.events.v1`). |
 
 - No `coast.dress` knob: the islands exist as geometry, and the city scenery kit does not fit the Coast without loading the
   city into its page (the doc says why).
@@ -11178,7 +11179,7 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 | `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
 | `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
 | `travel.coastStrip` | **1** (2026-12-29) | 1 = a landing strip on the Coast's high grass (`lib/adventure/travel/coastStrip.ts`: 120 x 14 m at x 170, z -126 to -6) with the plane on it. With `world.seams` the plane crosses between the city and the Coast, and the cloud at the sides has a base at 16 to 30 m (`lib/adventure/world/cloudBase.ts`). Needs `travel.plane`. |
-| `travel.finds` | 0 (waits for the owner's review) | 1 = 25 sky rings, 12 roof lanterns and a ring over every kicker to find in the city (`lib/adventure/travel/finds.ts`), each once, on this device only. Needs `travel.flow`. |
+| `travel.finds` | 1 since 2026-12-30 (the owner's pick) | 1 = 25 sky rings, 12 roof lanterns and a ring over every kicker to find in the city (`lib/adventure/travel/finds.ts`), each once, on this device only. Needs `travel.flow`. |
 | `travel.poses` | **1** (2026-12-29) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
 | `world.one` | 0 | 1 = the open world acts as one: `world.seams`, `homes.on/city/doors/coast`, `world.showMoves`, `world.changeSoft` (computers), `world.changeReact`, `world.changeStory` and `travel.coastStrip` count as on, and the Coast you fly to has its magic, your home and a sparring ring, under one memory budget. Not included: `world.restore`, `world.changeShared`, `travel.whistle`, `travel.poses`, `traverse.*`. `docs/WORLD-ONE.md` |
 | `world.seams` | **1** (2026-12-29) | 1 = the city and the Coast are one world to a flyer: the next place is built behind the one you are in (`core/stageGate.ts`), the haze closes, and you come out at the same height, pace and heading. No page load, no loading line. docs/WORLD-SEAMS.md |
@@ -11431,11 +11432,11 @@ Tests: `lib/babylon/core/lateDressing.test.ts`, `lib/babylon/visual/freeRunDress
 
 | Existing knob | Ships | What this pass adds behind it |
 |---|---|---|
-| `city.worldEvents` | 0 | **The World Events' props are drawn.** The cones, the lanterns, the ball and the tournament set-up the prompts speak of stand at the steps, and change as the steps are done (a lantern lights when you reach it; the cone stack is gone while you carry it; the banners go up at the end). An event finished today, or one you walked away from, stays set up for the rest of the day. |
+| `city.worldEvents` | 1 | **The World Events' props are drawn.** The cones, the lanterns, the ball and the tournament set-up the prompts speak of stand at the steps, and change as the steps are done (a lantern lights when you reach it; the cone stack is gone while you carry it; the banners go up at the end). An event finished today, or one you walked away from, stays set up for the rest of the day. |
 | `rep.hype` (with `rep.reputation`) **and** a dressing switch (`city.dressCrossroads`, `city.dressAll`, or `city.districtDressed` with `city.dressKit`) | 0 | **Hype posters and banners are drawn** at a venue with a big game coming: a sign board (no words), one short lit lamp for each day to go, pennant poles from "the city is buzzing", two more on the day, a quieter pair for the week after. Also needs the venue's own door on (the courts: the hoops doors; the Ring Hall and the stadium: the sports doors). |
 | `worlds.proving` **and** `advRoam.encounters` | 0 | **Roaming in a registered world.** Pass 26's hook is applied: a registered world's zones are added to roaming's own list for a map that holds the world. Tested on the proving world (a stand-in). |
-| `coast.events` | 0 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |
-| `advWin.posture` | 0 | Nothing new. A roaming foe's posture already outlives calm and rouse; a test now holds it. |
+| `coast.events` | 1 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |
+| `advWin.posture` | 1 | Nothing new. A roaming foe's posture already outlives calm and rouse; a test now holds it. |
 
 **The props (`lib/adventure/city/cityKitProps.ts`, `cityEventProps.ts`, `cityHypeDress.ts`, `cityKitHost.ts`).**
 - They are pass 10's kit pieces (`bollard`, `lantern`, `pole`, `sign`, `paving`, `rays`), built by the kit's own builder.
@@ -11591,9 +11592,9 @@ still ships **0**. **Nothing here was seen or played**: built and tested headles
 | Existing knob | Ships | What this pass adds behind it |
 |---|---|---|
 | `advWin.ringOut` | 0 | **The ring is drawn.** Each ring the arena declares gets one thin flat band along its edge, on the ground (`combat/view.ts`). One mesh and one draw call per ring; every ring shares one unlit material with no texture. The yard's ring is 96 triangles. While any fighter teeters on a drawn ring's edge the band turns the warning colour (a steady change, no motion). Read when the fight view mounts, so change it and reload. An arena with no ring (every story arena, the Battle Royale) builds no mesh and no material. |
-| `advWin.result` | 0 | **A card reads the record.** The fight view counts the result records of the local player's side (`combat/fightEnds.ts`); the chapter end card and the Battle Royale end screen show "How your fights ended": Restored, Out of the ring, Posture finish, each with a count, and how many times the player was put back after a ring-out (`components/adventure/FightEnds.tsx`). With the switch off no record is written, so the block is never drawn. The count is for one visit to the page and is not saved. |
-| `advWin.shield` **and** `advSkills.trees` | 0, 0 | **Element weakness feeds the aura.** With both on, a cast's element against the element the foe defends with scales the aura that cast removes, by the relation the fight already had (`contracts.ts` `elementMultiplier`: 1.25 strong, 0.8 weak, 1 otherwise). Casts only (a spell, a partner cast), never a strike, never health. Either switch off: exactly as before. |
-| `advStory.sideStories` | 0 | **A tracker and an end card.** The story pause screen lists the side stories under the SKILLS entry (locked and what is missing, waiting and where, the step being played, done). A finished side story raises the chapter end card saying SIDE STORY COMPLETE, with its recap and its XP (`components/adventure/SideStories.tsx`, `story/sideUi.ts`). With the switch off nothing is bound and neither is drawn. |
+| `advWin.result` | 1 | **A card reads the record.** The fight view counts the result records of the local player's side (`combat/fightEnds.ts`); the chapter end card and the Battle Royale end screen show "How your fights ended": Restored, Out of the ring, Posture finish, each with a count, and how many times the player was put back after a ring-out (`components/adventure/FightEnds.tsx`). With the switch off no record is written, so the block is never drawn. The count is for one visit to the page and is not saved. |
+| `advWin.shield` **and** `advSkills.trees` | 1, 1 | **Element weakness feeds the aura.** With both on, a cast's element against the element the foe defends with scales the aura that cast removes, by the relation the fight already had (`contracts.ts` `elementMultiplier`: 1.25 strong, 0.8 weak, 1 otherwise). Casts only (a spell, a partner cast), never a strike, never health. Either switch off: exactly as before. |
+| `advStory.sideStories` | 1 | **A tracker and an end card.** The story pause screen lists the side stories under the SKILLS entry (locked and what is missing, waiting and where, the step being played, done). A finished side story raises the chapter end card saying SIDE STORY COMPLETE, with its recap and its XP (`components/adventure/SideStories.tsx`, `story/sideUi.ts`). With the switch off nothing is bound and neither is drawn. |
 
 **What the ring costs.** One draw call per declared ring, and one material in all. Only the test yard declares a ring, so the
 cost today is one draw call in the yard and none anywhere else. No budget test covers the Adventure's fight view (the phone rows in
@@ -11682,3 +11683,19 @@ bring it back to 20 s. The switch ships 0.
 
 Tests: `lib/babylon/audio/{footSfx,crowdSwell}.test.ts`, `lib/audio/loudnessTap.test.ts`, `lib/qa/loudnessProof.test.ts`,
 `lib/credits/credits.test.ts`.
+
+## Switched on 2026-12-30 (lane/switch-on-world, the owner's picks)
+
+These switches have no row of their own above; they ship on now.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `coast.creatureAware` | 1 | The Coast's creatures notice you. |
+| `coast.gulls` | 8 | Gulls over the Coast (0 to 16). |
+| `coast.seaGlass` | 1 | Twenty pieces to find. |
+| `coast.postsInDeck` | 1 | The dock's posts are part of the deck: one draw freed, which `coast.events` takes. |
+| `coast.wayfinding` | 1 | A small map of the Coast and your quest's goal. |
+| `coast.richSound` | 1 | A sound for each thing that happens on the Coast. |
+| `coast.richGround`, `coast.assetDetail`, `coast.v2BoardwalkLook` | 1 | Richer ground, detailed houses, grain in the ground. |
+| `venue.veniceMinimapPaths` | 1 | Venice's paths on its small map. |
+| `touch.hideWalkHubDpad`, `ui.placeholderSweep` | 1 | No d-pad where nothing reads it; no working note after a city name. |

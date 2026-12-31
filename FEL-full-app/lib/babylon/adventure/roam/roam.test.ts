@@ -3,7 +3,7 @@
 // inputs, and the whole of it mounted on the real host in the test yard. Nothing here is a look at a screen or a hand on a
 // pad: how any of it feels, reads or looks is not claimed by these tests. Where a test restores a foe by writing its health
 // (a scripted shortcut, not a fight) it says so.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
@@ -684,8 +684,9 @@ const snapshot = (r: ScriptResult) => [...r.sandbox.host.world.actors.values()]
   .join('\n');
 
 describe('pass 18 switches off: the world exactly as before', () => {
-  it('both switches ship 0, and with both at 0 nothing is mounted: no listener, no storage read, no line, no mesh', () => {
-    expect([ROAM_ENCOUNTERS, ROAM_CHALLENGES]).toEqual([0, 0]);
+  beforeEach(() => knobs({ 'advRoam.encounters': 0, 'advRoam.challenges': 0 }));
+  it('both switches ship 1 (owner 2026-12-30), and with both at 0 nothing is mounted: no listener, no storage read, no line, no mesh', () => {
+    expect([ROAM_ENCOUNTERS, ROAM_CHALLENGES]).toEqual([1, 1]);
     const sb = createSandbox({ seed: 7 });
     const touchy: RoamStorage = { getItem() { throw new Error('read'); }, setItem() { throw new Error('written'); } };
     let told = 0;

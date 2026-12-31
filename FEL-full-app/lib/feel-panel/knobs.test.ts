@@ -915,12 +915,12 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
   });
 
-  it('lane/env-weather: the weather, the hour, the beds and the gathering storm ship 0 (today); the rain and wet-ground switches reach phones and act only in rain', () => {
+  it('lane/env-weather: the weather, the hour, and the beds ship 0 (today), the gathering storm 1 (2026-12-30); the rain and wet-ground switches reach phones and act only in rain', () => {
     const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
     const rows: Array<[string, string, number, number]> = [
       ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
       ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 1, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
-      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
+      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 1, 1],
     ];
     for (const [id, name, def, max] of rows) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

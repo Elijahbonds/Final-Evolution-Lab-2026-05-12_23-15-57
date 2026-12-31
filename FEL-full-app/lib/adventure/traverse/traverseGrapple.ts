@@ -26,7 +26,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { findLedge, ledge, standOn, type TVec3, type TraverseWorld } from './traverseModel';
 
 /** traverse.grapple: 1 = the grapple line to a ledge ahead (new, unplayed); 0 = none, as before. */
-export const TRAVERSE_GRAPPLE = 0;
+export const TRAVERSE_GRAPPLE = 1;
 
 // ── the numbers (assumption: every one) ─────────────────────────────────────────────────────────────────────────────────────
 /** How far ahead an anchor is looked for (m, over the ground). */

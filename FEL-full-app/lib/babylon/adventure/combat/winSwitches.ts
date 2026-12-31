@@ -19,14 +19,16 @@
 
 import { feel } from '@/lib/feel-panel/feel';
 
-export const WIN_POSTURE = 0;
-export const WIN_SHIELD = 0;
-export const WIN_KNOCKBACK = 0;
+export const WIN_POSTURE = 1;
+export const WIN_SHIELD = 1;
+export const WIN_KNOCKBACK = 1;
 export const WIN_RING_OUT = 0;
-export const WIN_POSTURE_FINISH = 0;
-export const WIN_RESULT = 0;
-export const WIN_AIR_FOLLOW = 0;
-export const WIN_HUD = 0;
+export const WIN_POSTURE_FINISH = 1;
+export const WIN_RESULT = 1;
+export const WIN_AIR_FOLLOW = 1;
+export const WIN_HUD = 1;
+/** Posture and auras only where a boss is in it (1) / every named foe (0). Owner 2026-12-30 asked for the feature; crowds measured 7 to 23 % harder with it, so assumption: bosses only. */
+export const WIN_BOSSES_ONLY = 1;
 
 /** The size of a posture meter: it breaks when it is full. */
 export const POSTURE_MAX = 100;
@@ -47,6 +49,8 @@ export const postureFinishOn = (): boolean => feel('advWin.postureFinish', WIN_P
 export const winResultOn = (): boolean => feel('advWin.result', WIN_RESULT) >= 0.5;
 export const airFollowOn = (): boolean => feel('advWin.airFollow', WIN_AIR_FOLLOW) >= 0.5;
 export const winHudOn = (): boolean => feel('advWin.hud', WIN_HUD) >= 0.5;
+
+export const winBossesOnly = (): boolean => feel('advWin.bossesOnly', WIN_BOSSES_ONLY) >= 0.5;
 
 export const postureMax = (): number => Math.max(1, feel('advWin.postureMax', POSTURE_MAX));
 export const postureDrainPerSec = (): number => Math.max(0, feel('advWin.postureDrainPerSec', POSTURE_DRAIN_PER_SEC));

@@ -26,7 +26,7 @@ import { elementOf, fightStateOf } from './fightState';
 import { blockCost, guardAnswer, inGuardArc, parryWindowMsFor, substitutionSpot } from './defense';
 import { AIR, DAMAGE, GUARD, HIT, POISE, SUBSTITUTION } from './tuning';
 import {
-  AIR_FOLLOW, KNOCKBACK, POSTURE, addPosture, airFollowOn, finishFloor, hasPosture, hitShield, knockbackOn, knockbackSpeed, openPosture,
+  AIR_FOLLOW, KNOCKBACK, POSTURE, addPosture, airFollowOn, finishFloor, hasPosture, hitShield, knockbackOn, knockbackSpeed, openPosture, postureFight,
   posture01, postureBreakSec, postureFinishOn, postureOn, ringOutOn, shieldOn, winResultOn, winStateOf, type FightEnd,
 } from './winConditions';
 
@@ -182,6 +182,8 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
   const tfs = fightStateOf(target);
   const afs = attacker ? fightStateOf(attacker) : null;
 
+  const meters = postureFight(attacker, afs, target, tfs);   // advWin.bossesOnly
+
   if (target.iframeSec > 0) {
     return emit(bus, tSec, attacker, target, spec, tfs.iframeCause === 'dodge' ? 'dodged' : 'iframe', 0, 0, 0, 0, false, null);
   }
@@ -205,7 +207,7 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
       if (attacker && afs) { attacker.stunSec = Math.max(attacker.stunSec, GUARD.parryStaggerSec); afs.move = null; }
       tfs.counterSec = GUARD.riposteSec;
       // quality pass 17 (advWin.posture; 0 = nothing): a parry fills the ATTACKER's posture, and can open them
-      const parryOpened = postureOn() && !!attacker && !!afs && addPosture(attacker, afs, POSTURE.parriedFill);
+      const parryOpened = postureOn() && meters && !!attacker && !!afs && addPosture(attacker, afs, POSTURE.parriedFill);
       return emit(bus, tSec, attacker, target, spec, 'parried', 0, 0, 0, attacker ? (parryOpened ? Math.max(GUARD.parryStaggerSec, postureBreakSec()) : GUARD.parryStaggerSec) : 0, false, null);
     }
     // A parry press on an unparryable hit is still a guard.
@@ -218,11 +220,11 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
       // quality pass 17 (0 = the block as before): a guarded hit pushes the guard back a share (advWin.knockback), and fills
       // the guard's posture (advWin.posture); a full meter opens the guard, which reads as a guard break
       let blockKb: { x: number; y: number; z: number } | null = null;
-      if (knockbackOn() && spec.knockbackM > 0 && !tfs.hyperArmor) {
+      if (knockbackOn() && meters && spec.knockbackM > 0 && !tfs.hyperArmor) {
         blockKb = pushAway(target, spec, knockbackSpeed(spec.knockbackM, { fill01: posture01(tfs), open: false, guarding: true }));
         if (ringOutOn()) notePush(tfs, attacker);
       }
-      if (postureOn() && addPosture(target, tfs, would * POSTURE.blockFillPerDamage)) {
+      if (postureOn() && meters && addPosture(target, tfs, would * POSTURE.blockFillPerDamage)) {
         return emit(bus, tSec, attacker, target, spec, 'guardBreak', 0, cost, 0, postureBreakSec(), false, blockKb);
       }
       return emit(bus, tSec, attacker, target, spec, 'blocked', 0, cost, 0, 0, false, blockKb);
@@ -234,7 +236,7 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
     target.stunSec = Math.max(target.stunSec, GUARD.guardBreakStaggerSec);
     tfs.move = null;
     // quality pass 17 (advWin.posture; 0 = nothing): a broken guard is an open fighter (the window is the guard break's own stagger)
-    if (postureOn() && hasPosture(target, tfs) && tfs.postureSafeSec <= 0) openPosture(target, tfs, GUARD.guardBreakStaggerSec);
+    if (postureOn() && meters && hasPosture(target, tfs) && tfs.postureSafeSec <= 0) openPosture(target, tfs, GUARD.guardBreakStaggerSec);
     return emit(bus, tSec, attacker, target, spec, 'guardBreak', 0, spent, 0, GUARD.guardBreakStaggerSec, false, null);
   }
 
@@ -284,7 +286,7 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
   // quality pass 17 (0 = nothing): a clean hit fills a little posture (advWin.posture); an emptied aura opens the foe (advWin.shield)
   let opened = false;
   if (auraBroke && hp.cur > 0) { openPosture(target, tfs); opened = true; }
-  else if (postureOn() && hp.cur > 0 && (spec.source === 'strike' || spec.source === 'spell' || spec.source === 'partner')
+  else if (postureOn() && meters && hp.cur > 0 && (spec.source === 'strike' || spec.source === 'spell' || spec.source === 'partner')
     && addPosture(target, tfs, poiseDamage * POSTURE.hitFillPerPoise)) opened = true;
   if (opened) stagger = Math.max(stagger, postureBreakSec());
   const open = tfs.postureOpenSec > 0;

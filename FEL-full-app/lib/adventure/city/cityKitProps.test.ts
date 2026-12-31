@@ -4,7 +4,7 @@
  * two meshes for both layers; inside the kit's triangle cap; nothing stands in a solid, a ring, a doorway, a stop or a street.
  */
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { hypeFor, HYPE_EVENTS, HYPE_LEAD_DAYS } from '@/lib/hype/hype';
@@ -32,6 +32,9 @@ import type { DayPart } from './cityLifePeople';
 import { connectCityLivingWorld } from './cityRepLink';
 import { REP_HYPE } from '@/lib/hype/switches';
 
+/** These ship on since 2026-12-30 (the owner's pick); each test here says which it wants, so it starts from all of them off. */
+const allOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['city.dressKit', 'city.dressAll', 'city.districtDressed', 'city.dressCrossroads', 'city.dressRooms', 'city.worldEvents', 'city.peopleReact', 'city.peopleRemember', 'city.peopleGreetLines']) setFeelOverride(id, 0); };
+beforeEach(allOff);
 afterEach(() => resetFeelForTests());
 const on = (...ids: string[]): void => { setFeelUser(true); setFeelSession(null); for (const id of ids) expect(setFeelOverride(id, 1), id).not.toBeNull(); };
 
@@ -68,9 +71,9 @@ function blocked(parts: readonly DressPart[], rule: PropRule, doors: DoorsOn): s
   return out;
 }
 
-describe('wave 8: as it ships, nothing of this exists', () => {
-  it('city.worldEvents and rep.hype ship 0: no props view, no rider, no mesh, no material, no observer, and the kit is told nothing', () => {
-    expect(CITY_WORLD_EVENTS).toBe(0); expect(REP_HYPE).toBe(0);
+describe('wave 8: switched off, nothing of this exists', () => {
+  it('city.worldEvents (ships 1) at 0 and rep.hype (ships 0): no props view, no rider, no mesh, no material, no observer, and the kit is told nothing', () => {
+    expect(CITY_WORLD_EVENTS).toBe(1); expect(REP_HYPE).toBe(0);
     const s = scene(), before = counts(s);
     expect(mountCityEvents(s, null, { tier: 'desktop', player: { pos: { x: 316, z: 46 } } })).toBeNull();
     const undo = connectCityLivingWorld();

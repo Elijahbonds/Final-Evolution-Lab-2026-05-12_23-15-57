@@ -25,7 +25,7 @@ import { ChangeField } from '../state';
 import { softPlace } from './softPlace';
 
 /** world.changeSoft: 0 = spells leave nothing there; 1 = soft marks on computers and TV; 2 = phones too. Ships 0. */
-export const WORLD_CHANGE_SOFT = 0;
+export const WORLD_CHANGE_SOFT = 2;
 export const worldChangeSoftOn = (phone: boolean): boolean => (feel('world.changeSoft', WORLD_CHANGE_SOFT) >= (phone ? 1.5 : 0.5) || (!phone && oneWorldOn())) && showMovesOn() && magicOneOn();
 /** At a target this near and this far off the line ahead the spell flies level, as before (m, radians). */
 const AIM = { m: 20, rad: 0.45 } as const;

@@ -1,11 +1,11 @@
 // Quality pass 30 (wave 8 loose ends of pass 24; docs/CHAPTER-3-AND-SIDE-STORIES.md §7): the side stories' tracker and end
-// card as far as the page. `advStory.sideStories` ships 0, and at 0 nothing is bound, there are no rows and no ending. On, the
+// card as far as the page. `advStory.sideStories` ships 1, and at 0 nothing is bound, there are no rows and no ending. On, the
 // pause screen can ask for the rows and a finished side story raises the chapter card's own shape. Nothing here was seen: these
 // are the sim's facts, a server render of the two components, and the page's wiring read from source.
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { SideStoryEnd, SideTrackerList } from '@/components/adventure/SideStories';
 import { StoryEndCard } from '@/components/adventure/StoryEndCard';
@@ -29,6 +29,7 @@ const ch1Done = clone(ch1Run.saves.at(-1)!.save) as AdventureSave;
 ch1Done.story.flags[chapterDoneFlag(CH2.chapterId)] = true;
 const EXIT = { href: '/play', label: 'Back to Play' };
 const html = (el: ReturnType<typeof createElement>): string => renderToStaticMarkup(el);
+beforeEach(() => { sideUi.bind(null); });   // the playthrough above is a session of its own, and it binds too now that the side stories ship on
 afterEach(() => { resetFeelForTests(); sideUi.bind(null); });
 
 const row = (o: Partial<SideTrackerRow>): SideTrackerRow => ({
@@ -37,10 +38,10 @@ const row = (o: Partial<SideTrackerRow>): SideTrackerRow => ({
 });
 
 describe('wave 8: the side stories on the page (advStory.sideStories)', () => {
-  it('the switch ships 0, and a session with it off binds nothing: no rows (the one empty list), no ending', () => {
-    expect(ADV_STORY_SIDE_STORIES).toBe(0);
+  it('the switch ships 1 (2026-12-30), and a session with it off binds nothing: no rows (the one empty list), no ending', () => {
+    expect(ADV_STORY_SIDE_STORIES).toBe(1);
     const empty = sideUi.rows();
-    const s = new StorySession({ save: clone(ch1Done), seed: 3 });
+    const s = new StorySession({ save: clone(ch1Done), seed: 3, sideStories: false });
     expect(s.start()).toBe('free');
     expect(s.side).toBeNull();
     expect(sideUi.bound).toBe(false);
@@ -65,7 +66,7 @@ describe('wave 8: the side stories on the page (advStory.sideStories)', () => {
     s.save.story.flags[sideDoneFlag(mentor.id)] = true;
     expect(sideUi.rows()[0]).toMatchObject({ id: mentor.id, state: 'done' });
     // a second session that is disposed later does not unbind this one's director
-    const other = new StorySession({ save: clone(ch1Done), seed: 4 });
+    const other = new StorySession({ save: clone(ch1Done), seed: 4, sideStories: false });
     other.dispose();
     expect(sideUi.bound).toBe(true);
     s.dispose();

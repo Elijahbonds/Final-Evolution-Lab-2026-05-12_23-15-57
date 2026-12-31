@@ -14,7 +14,7 @@ import { BOARDWALK_ROW } from './hubSolids';
 import { KEEP_CLEAR } from './midground';
 
 /** venue.veniceMinimapPaths: 1 = the bike path, the boardwalk row and the walking routes on the mini-map; 0 = the courts only, as before. */
-export const VENICE_MINIMAP_PATHS = 0;
+export const VENICE_MINIMAP_PATHS = 1;
 export const minimapPathsOn = (): boolean => feel('venue.veniceMinimapPaths', VENICE_MINIMAP_PATHS) >= 0.5;
 
 /** The bike path as courtsView lays it: 8 m wide, centred 6 m east of the courts' rect. */
