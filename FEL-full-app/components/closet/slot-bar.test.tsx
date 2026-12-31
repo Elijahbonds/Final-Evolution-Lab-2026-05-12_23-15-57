@@ -53,7 +53,7 @@ describe('the slot bar', () => {
 describe('the per-character controls', () => {
   it('free colour: the swatches, plus any colour (a picker and a hex box)', () => {
     const html = renderToStaticMarkup(createElement(ColourRow, { label: 'Skin tone', swatches: ['#8D5524'], value: '#22CC44', onPick: () => {}, group: 'g' }));
-    expect(html).toContain('aria-label="Skin tone: any colour"');
+    expect(html).toContain('aria-label="Skin tone: any color"');
     expect(html).toContain('value="#22cc44"');
     expect(html).toContain('aria-label="Skin tone hex"');
   });

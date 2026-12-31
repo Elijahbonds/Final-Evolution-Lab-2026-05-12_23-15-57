@@ -15,7 +15,7 @@ export function onevoneTouchOffense(): string {
     'SHOOT: hold it, let go in the green',
     'AT THE RIM: sprint + SHOOT = DUNK, SHOOT alone = LAY IT IN',
     'DRIBBLE MOVES on the RIGHT PAD (relative to the ball hand): flick TOWARD the ball = hesi, AWAY = between the legs, UP-AWAY = crossover, UP = in and out',
-    'DOWN-AWAY = behind the back, DOWN = STEP-BACK (shoot inside it = the step-back jumper), UP-TOWARD = size-ups, ROTATE = SPIN, hold the pad = PAUSIN',
+    'DOWN-AWAY = behind the back, DOWN = STEP-BACK (shoot inside it = the step-back jumper), UP-TOWARD = size-ups, ROTATE = SPIN, hold it out = PAUSIN',
     'ESCAPES: sprint with any of them (crossover → momentum cross · down → the SNATCHBACK · rotate → the WRAP SPIN)',
     ...(deckContextOn() ? ['POST UP: tap it near the block, tap again to stop (back to the rim: SHOOT = HOOK · LEFT PAD off the rim + SHOOT = FADE, with a sprint = SHIMMY FADE · LEFT PAD at the rim + SHOOT = DROP STEP · swing the LEFT PAD across = SPIN · let go early = PUMP FAKE, then SHOOT again = UP AND UNDER)'] : []),
     'drive into a body to SPIN off him',

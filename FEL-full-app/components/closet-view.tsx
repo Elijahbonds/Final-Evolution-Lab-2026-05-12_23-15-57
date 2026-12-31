@@ -1072,9 +1072,9 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {/* CREATOR-PLAN phase 4a (tool #5): any colour for skin, hair and eyes */}
               <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} shown={skinShown} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
               <Group title="Face Shape"><div className="flex flex-wrap gap-2">{FACE_SHAPES.map((s) => <Chip key={s} label={s} active={face.faceShape === s} onClick={() => setF('faceShape', s)} />)}</div></Group>
-              <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-left text-xs text-fel-white-75 hover:bg-white/[0.06]">{hairWorn} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
+              <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-left text-xs text-fel-white-75 hover:bg-white/[0.06]">{hairWorn} · styles, colors, accessories and beards are on the Hair tab →</button></Group>
               {!sketchEye && gEyeShape}
-              <Group title="Eye Color"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={face.eyeColor} group="colour:eye" onPick={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} /></Group>
+              <Group title="Eye Color"><ColourRow label="Eye color" swatches={EYE_COLORS} value={face.eyeColor} group="colour:eye" onPick={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #3): the procedural eyes */}
               <Group title="Eyes"><EyeControls eyes={doc?.eyes} onChange={setEyes} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #4): hide the eyeballs, ears, head or hair (masks, helmets, mascot heads) */}
@@ -1183,8 +1183,8 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                 </div>
               </div>
               <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
-                <h3 className="mb-1 text-sm font-semibold text-fel-white-80">Kit colours</h3>
-                <p className="mb-3 text-[12px] text-fel-white-50">Any colour, on top of each item&apos;s own. Shows in every mode. Reset hands a slot back to the item&apos;s colour.</p>
+                <h3 className="mb-1 text-sm font-semibold text-fel-white-80">Kit colors</h3>
+                <p className="mb-3 text-[12px] text-fel-white-50">Any color, on top of each item&apos;s own. Shows in every mode. Reset hands a slot back to the item&apos;s color.</p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {KIT_COLOUR_SLOTS.map(([slot, label]) => {
                     const own = doc?.colours[slot];
@@ -1193,7 +1193,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                       <label key={slot} className="flex flex-col gap-1 text-[12px] text-fel-white-60">
                         <span>{label}</span>
                         <span className="flex items-center gap-2">
-                          <input type="color" value={/^#[0-9a-f]{6}$/.test(shown) ? shown : '#000000'} aria-label={`${label} colour`}
+                          <input type="color" value={/^#[0-9a-f]{6}$/.test(shown) ? shown : '#000000'} aria-label={`${label} color`}
                             onChange={(e) => setKitColour(slot, e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-fel-wire-15 bg-transparent" />
                           <span className="font-mono text-[12px] uppercase text-fel-white-50">{shown}</span>
                         </span>
