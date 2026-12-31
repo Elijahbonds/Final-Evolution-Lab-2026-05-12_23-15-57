@@ -8,7 +8,7 @@ import { hintFor, type HintState } from '../modes/onevoneRules';
 import { touchHint } from './hudHints';
 import { DriftPress } from './threesDeck';
 import { CALLOUT_SPOT, calloutCss } from '../premium/juiceStyles';
-import { PILL_HALF_PX, PILL_SLOT_TOP_PX, uprightCalloutSpot, uprightPillSpot } from './uprightCallout';
+import { PILL_GAP_PX, PILL_HALF_PX, PILL_SLOT_FULL_PX, uprightCalloutSpot, uprightPillSpot } from './uprightCallout';
 import { LINE_SLOT_TOP } from '@/lib/ui/hudZones';
 import { oneVOneDeckFor, oneVOneDeckOverrides, oneVOneDeckSlots, slotSig, type OneVOneDeck } from './touch2k';
 
@@ -72,11 +72,12 @@ describe('the message on an upright phone: off the buttons, in the slot for line
   // the real 1v1 / 3v3 page on a 390 x 844 phone: a stage 792 px tall, the deck's top button from 514 to 578 px down it
   const STAGE = 792, BUTTONS_TOP = 514;
   const box = (top: number): [number, number] => [(top / 100) * STAGE - PILL_HALF_PX, (top / 100) * STAGE + PILL_HALF_PX];
-  it('the usual spot is on the top button; the new one starts at the line slot and is far above the buttons, under a full slot too', () => {
-    expect(PILL_SLOT_TOP_PX).toBe(parseFloat(LINE_SLOT_TOP) * 16);
+  it('the usual spot is on the top button; the new one is under the line slot at its fullest and far above the buttons, whatever the slot shows', () => {
+    expect(PILL_SLOT_FULL_PX).toBeGreaterThan(parseFloat(LINE_SLOT_TOP) * 16 + 100);
     expect(box(CALLOUT_SPOT.top)[1]).toBeGreaterThan(BUTTONS_TOP);   // the fault
-    const empty = uprightPillSpot(STAGE, null); expect(empty.left).toBe(50); expect(Math.round(box(empty.top)[0])).toBe(PILL_SLOT_TOP_PX);
-    for (const lines of [64, 100, 150, 200]) { const [a, b] = box(uprightPillSpot(STAGE, lines).top); expect(a).toBeGreaterThan(lines); expect(b).toBeLessThan(BUTTONS_TOP); }
+    const empty = uprightPillSpot(STAGE, null); expect(empty.left).toBe(50); expect(Math.round(box(empty.top)[0])).toBe(PILL_SLOT_FULL_PX + PILL_GAP_PX);
+    for (const lines of [64, 150, PILL_SLOT_FULL_PX]) expect(uprightPillSpot(STAGE, lines)).toEqual(empty);   // a line that comes later cannot slide under it
+    for (const lines of [null, 64, 200, 240]) { const [a, b] = box(uprightPillSpot(STAGE, lines).top); expect(a).toBeGreaterThan(lines ?? 0); expect(b).toBeLessThan(BUTTONS_TOP); }
     expect(calloutCss('#fff', empty)).toContain(`top:${empty.top}%`);
   });
   it('no screen, no deck: the usual spot; only 1v1 and 3v3 ask, and the 3v3 keeps its spot behind the play', () => {
