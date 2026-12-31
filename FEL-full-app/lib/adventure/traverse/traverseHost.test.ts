@@ -7,7 +7,7 @@
 //   routes     a scripted player (the stick, JUMP, DASH) runs every route in traverseRoutes
 //   never      random input for minutes of play: never under the ground, never out of the world, never on its edge, never higher
 //              in one airtime than the jump and the reach allow
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
 import { block, clearBetween, flat, groundYOf, type GroundPiece } from '@/lib/babylon/adventure/world/pieces';
@@ -82,10 +82,13 @@ const line = (h: AdventureHost): string => {
   return [a.pos.x, a.pos.y, a.pos.z, a.vel.x, a.vel.y, a.vel.z, a.facingYaw, a.grounded, a.state, a.stateSec].join(',');
 };
 
+/** The six moves ship on since 2026-12-30 (the owner's pick); these tests are about each one alone, so they start from all of them off. */
+const movesOff = (): void => { setFeelUser(true); setFeelSession(null); for (const k of ['climb', 'vault', 'superJump', 'hoverBoard', 'wallRun', 'grapple']) setFeelOverride(`traverse.${k}`, 0); };
+beforeEach(movesOff);
 afterEach(() => { resetFeelForTests(); });
 
 describe('off: the open world as before', () => {
-  it('with the shipped switches nothing is mounted on the host', () => {
+  it('with the six switches at 0 nothing is mounted on the host', () => {
     const r = rig(CITY, [608, 30], null);
     expect(mountTraverse(r.host, CITY)).toBeNull();
     expect(traverseOf(r.host)).toBeNull();

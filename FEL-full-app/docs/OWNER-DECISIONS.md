@@ -4030,6 +4030,54 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
 
+## 2026-12-30, the graphics are to be rich (`lane/rich-look`)
+
+The owner: "Let's upgrade the graphics too ... the visuals should be rich." They named the biggest console titles as the bar. That bar is for quality
+only: no other game is named in code, docs or game text, and nothing of theirs is copied. First step, on `lane/rich-look`: one showpiece, the 1v1
+court at Venice, behind `art.showcaseCourt` (ships 0), realistic and warm, with no cartoon outline. The recipe and the order for the other places are in
+`docs/RICH-LOOK.md`. Waiting for them: whether the pilot goes on, and whether the look without the outline is the direction for the rest.
+## 2026-12-30, the people of the story: improved further (`lane/story-people`)
+
+The owner, to the coordinator, after the new skin on the story's people: **"Keep improving them against console competitors"** (as the coordinator passed it on). On today's bodies, until the finished ones are built:
+
+1. **No red in the whites of the eyes.** The hull of the outline crossed the opening of the eye in the depth buffer and hid the white; it no longer does. In every mode with that line but the locked ones.
+2. **The headband lies on the head** and over the hair (`art.bandFit` 1), not a stiff ring. Karate Endless, the Physics Arena, the Dunk Contest and the Dunk Duel keep the ring.
+3. **No line round people in the story and the city**: `art.storyInk` **0 -> 2** (0 = the thick purple line, 1 = thin and dark). The owner answered on the sheet of the rich 1v1 court, which was
+   described as "more realistic, has no cartoon outline": "Is this the look for the whole game?" **"Yes, whole game"** (2026-12-30, about 20:50Z, as the coordinator passed it on). This makes
+   the story, the Coast, the Sanctuary, the hub and the city match that court. The owner answered about the court, not about a picture of these people without the line. The locked modes keep theirs.
+4. **The coach, the opponents and the teammates with a deep skin get the soft light on the face that a deep player has** (`ui.skinForm`, same rule, same strength, no new number): the owner's
+   "lift the deepest faces a little at night" and "Yes to both", for the coach and the opponents too. The Dunk Contest and the Dunk Duel follow through the same switch, as with the skin itself.
+
+## 2026-12-30, getting around, city life, story and the world's look (`lane/switch-on-world`)
+
+The owner: "Let's get what's built switched on", then picked feature by feature by multiple choice (as the coordinator passed it on). New strikes and dodges stay off
+("Turn the strikes and dodges off"). "What fails stays 0 with the reason."
+
+**Getting around, all four: "Climb and vault", "Wall-run", "Super-jump, hover board", "Grapple".** From 0 to 1: `traverse.climb`, `traverse.vault`, `traverse.wallRun`,
+`traverse.superJump`, `traverse.hoverBoard`, `traverse.grapple`.
+No button does two things at once. JUMP is always "up": a ledge or a low block in front turns it into a climb or a vault, on a wall it leaves the wall, a second JUMP in the
+air still flies. Standing still and holding DASH, which did nothing, now charges a high jump. R1 (E, or the HOOK button that shows on a phone while a roof is in reach) is the
+grapple alone: it never locks on in the city. The grapple could not be reached in the city before (the hub throws the LOCK press away); its line was already drawn.
+assumption: the borrowed poses (no climb, vault or wall-run clip exists yet) are good enough to switch on.
+
+**City life (2026-12-30), the owner picked all four.** On: people react, remember you and greet you (`city.peopleReact`, `peopleRemember`, `peopleGreetLines`); the clock lights the day (`city.lifeTime`), with weather
+sounds, radios and district ambience; every district dressed, and the rooms (`city.dressKit`, `dressAll`, `districtDressed`, `dressCrossroads`, `dressRooms`); city events and finds (`city.worldEvents`, `travel.finds`).
+`city.weather` 4: it changes through the day (assumption: changing, not one fixed weather), and a clouded dusk or night is lifted, because it read near black on a phone. `city.peopleReputation` 1 since the reputation switches joined (a pick of the owner's, "People react to you"). To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).
+
+**Side stories (owner, 2026-12-30, by multiple choice): the four open slots are filled, word for word.** The Dark Lamp, the guide: "I had you help the others before your own work. You asked me what that had to do with you." and, on your return: "So. What did you learn out there?" You Will Hear Me Again,
+you: "Nobody was watching anymore, and there you were again. You said nobody cared." and at the end: "When you talk now, I get quiet and I pray. Then I get up." All lines: `docs/SIDE-STORIES-LINES.md`.
+**The yes, 2026-12-30, about 18:00Z:** "Yes turn stuff on", asked about both stories with these four lines in (as the coordinator passed it on). `advStory.sideStories` ships 1.
+
+**Story and fights (2026-12-30), the owner picked all four.** On: skill trees (`advSkills.trees`), posture and auras (`advWin.*`), roaming foes and challenges (`advRoam.*`), side stories (`advStory.sideStories`, the yes above).
+assumption: posture and auras only where a boss fights (`advWin.bossesOnly` 1), because crowds measured 7 to 23 % harder. assumption: the first chapter's two bosses get an aura of 60, about an eighth of their health.
+`advWin.ringOut` stays 0.
+
+**World and look (2026-12-30), the owner picked all four.** On: the livelier Coast (`coast.creatureAware`, `seaGlass`, `events`, `ground`, `postsInDeck`, `wayfinding`, `richSound`, and `gulls` at 8: assumption, half of its cap); richer places
+(`coast.richGround`, `assetDetail`, `v2BoardwalkLook`; the dojo's wood floor, `combat.v2ArenaLook`, looks better but failed and stays 0: 8.2 % of a phone's frame, 2.9 to 12.2; `venue.veniceGroundV2` failed and stays 0: 7.2 % of a phone's frame in Venice, 6.0 to 8.0, for a change you can hardly see); magic changes the land (`world.changeStory`, `changeReact`, `changeSoft` 2, phones too; `changeShared` stays 0, it needs the server); the
+storm over the Stormside gate (`env.storyStorm`) and three small fixes (`venue.veniceMinimapPaths`, `touch.hideWalkHubDpad`, `ui.placeholderSweep`). The Coast's map on an upright phone is smaller and sits under the way back: it lay under two buttons.
+**New light and sky: looked at in seven games, with the new skin merged in, and it stays 0.** Both skies take the sunset away (`look.p5SkyHaze` makes it flat beige, `look.v2SkyHaze` a plain blue), `look.v2LightRig` washes the
+courts and the people out, and `venue.p5LivingArena` stands its benches in the sea at the Coast. The light the game has now is the better picture. `look.p5KeyLight`, `p5ContactGround`, `p5NightArena` and `v2PhoneAutoTier` changed nothing
+one could see. A richer light needs new work, not these switches.
 ## "Let's get what's built switched on" (owner 2026-12-30, the coordinator's chat)
 
 The owner's words, as the coordinator passed them on. For `lane/switch-on-2`: every on/off switch still at 0 is sorted in
@@ -4060,3 +4108,10 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
 - **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
 - `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.
+
+### 2026-12-30, later: the owner saw the picture sheet and answered (`lane/rich-look`, by multiple choice)
+
+1. **"Yes, whole game."** The realistic look without the cartoon outline is the look for every place: the open world next, then the other Venice courts, then
+   the rest. The locked modes stay as they are. `art.showcaseCourt` therefore ships at 1.
+2. **"Day, then pink."** The new court keeps its clear late-afternoon sky, which turns pink as the match runs down.
+3. **"FEL logo in the sun."** The painted sun stays and the round FEL logo goes in the middle of it, the right way up from the play camera.

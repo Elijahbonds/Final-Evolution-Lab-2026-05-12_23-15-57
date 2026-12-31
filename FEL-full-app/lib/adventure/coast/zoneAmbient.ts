@@ -13,7 +13,7 @@ import { DOCK_Z, GULL_KEY, ISLANDS, mainlandShoreX, zoneGrown } from './zoneLayo
 import { hash01 } from './zoneLayout';
 
 /** coast.gulls: how many gulls wheel over the zone (0 = none, as shipped). */
-export const COAST_GULLS = 0;
+export const COAST_GULLS = 8;
 /** The most the knob may ask for (the buffer's size). */
 export const MAX_GULLS = 16;
 

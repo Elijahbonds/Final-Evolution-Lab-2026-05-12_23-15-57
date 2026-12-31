@@ -26,7 +26,7 @@ import { COAST_PARTS, type CoastPart, type Pt } from './coastGround';
 import { ISLANDS, SANDBAR } from './zoneLayout';
 
 /** coast.events: 1 = the three Coast activities turn up on the Coast; 0 = none, nothing mounted, the storage untouched. */
-export const COAST_EVENTS = 0;
+export const COAST_EVENTS = 1;
 export const coastEventsOn = (): boolean => feel('coast.events', COAST_EVENTS) >= 0.5;
 
 // ── the tunables (not on the panel). assumption: each one. ─────────────────────────────────────────────────────────────────

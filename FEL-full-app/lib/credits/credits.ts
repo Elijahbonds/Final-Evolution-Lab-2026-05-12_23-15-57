@@ -247,6 +247,21 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/rich-look (2026-12-30): the showcase court (art.showcaseCourt)
+    id: 'showcase-court',
+    section: 'models',
+    title: 'Poly Haven textures, models and a sky (the showcase court)',
+    by: 'Amal Kumar, Charlotte Baglioni, Dario Barresi, Dimitrios Savva, Gonçalo Felício, Greg Zaal, GurJas Studios, Hank Kaamura, James Ray Cock, Jarod Guest, Jenelle van Heerden, MP, Monsta3D, PierreB3D, Rico Cilliers, Rob Tuytel, Sergej Majboroda, Thomas Paul Mouilleron, Ulan Cabanilla and eye-candy.xyz, via Poly Haven (polyhaven.com)',
+    used: 'The richest Venice court in 1v1: walls, wood, sand, concrete, blacktop, benches and tables, and the evening sky. The shapes, paint, signs and light are our own work.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://polyhaven.com/license',
+    recordedIn: ['public/art/showcase/CREDITS.md'],
+    covers: ['art/showcase/'],
+    manifestLicences: [],
+  },
+  {
     // lane/env-venice (2026-12-05): the Venice hub's ground photographs on desktop and TV (art.veniceGround)
     id: 'polyhaven-venice',
     section: 'models',

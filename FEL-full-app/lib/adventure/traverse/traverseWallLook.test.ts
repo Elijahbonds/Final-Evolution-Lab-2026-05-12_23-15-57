@@ -1,6 +1,6 @@
 // QUALITY WAVE 13: the wall-run's pose. The clip is a real one the city's and the hub's bodies may play; the mount asks for it
 // only while the feet are on a wall, and hands the body back when the run ends. Headless: nothing here says how it LOOKS.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REAL_CLIPS } from '@/lib/babylon/anim/clipRegistry';
 import { scopeAllows, scopeForMode } from '@/lib/babylon/anim/clipScope';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
@@ -13,6 +13,9 @@ import { TRAVERSE_CLIPS } from './traverseLook';
 import { WALL_RUN_CLIP, wallRunClipFor } from './traverseWallLook';
 import { newWallRunState } from './traverseWallRun';
 
+/** The six moves ship on since 2026-12-30 (the owner's pick); these tests are about each one alone, so they start from all of them off. */
+const movesOff = (): void => { setFeelUser(true); setFeelSession(null); for (const k of ['climb', 'vault', 'superJump', 'hoverBoard', 'wallRun', 'grapple']) setFeelOverride(`traverse.${k}`, 0); };
+beforeEach(movesOff);
 afterEach(() => resetFeelForTests());
 
 describe('the wall-run\'s clip', () => {

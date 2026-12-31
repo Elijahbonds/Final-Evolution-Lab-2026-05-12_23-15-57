@@ -42,7 +42,7 @@ export type Temper = 'curious' | 'shy' | 'still';
 export type Mood = 'wander' | 'watch' | 'come' | 'flee';
 
 /** coast.creatureAware: 1 = the creatures notice you (new, unseen); 0 = they wander as if you were not there, as shipped. */
-export const COAST_CREATURE_AWARE = 0;
+export const COAST_CREATURE_AWARE = 1;
 /** [TUNE], all unseen: how near you are noticed (m), how close a curious one comes (m), how near a run spooks a shy one (m),
  *  the speed that counts as running at it (m/s), how long it stays spooked (s), how much faster than its walk it bolts. */
 export const AWARE = { noticeM: 9, keepM: 2.2, spookM: 11, runSpeed: 3.2, calmSec: 2.5, fleeBoost: 1.9 } as const;

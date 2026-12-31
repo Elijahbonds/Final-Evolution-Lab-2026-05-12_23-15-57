@@ -1,5 +1,5 @@
 /**
- * QUALITY PASS 30 (wave 8 loose ends of pass 24, docs/CHAPTER-3-AND-SIDE-STORIES.md §7; knob `advStory.sideStories`, ships 0;
+ * QUALITY PASS 30 (wave 8 loose ends of pass 24, docs/CHAPTER-3-AND-SIDE-STORIES.md §7; knob `advStory.sideStories`, ships 1 since 2026-12-30;
  * no new switch, no new number). The side stories' two missing surfaces, as far as the page: THE TRACKER (the rows
  * `session.side.rows()` always had and nothing showed) and THE END CARD (a side story's recap was in the data and shown
  * nowhere). A small bridge beside story/uiBridge.ts, so the mode file does not change:

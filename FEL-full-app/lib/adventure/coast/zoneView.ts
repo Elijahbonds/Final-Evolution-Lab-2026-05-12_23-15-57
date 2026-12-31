@@ -52,7 +52,7 @@ import {
 export const COAST_STREAM_ON = 1;
 /** coast.postsInDeck (quality wave 11): 1 = the dock's and the bridge's posts are part of the decks' one mesh (a draw freed: new,
  *  unseen); 0 = the posts are their own thin-instanced draw, as shipped. */
-export const COAST_POSTS_IN_DECK = 0;
+export const COAST_POSTS_IN_DECK = 1;
 /** Terrain spacing (m) in the full ring and elsewhere. 64 / 32 and 64 / 8: the coarse edge points are the fine ones' subset. */
 export const FINE_DIV = 32;
 export const COARSE_DIV = 8;

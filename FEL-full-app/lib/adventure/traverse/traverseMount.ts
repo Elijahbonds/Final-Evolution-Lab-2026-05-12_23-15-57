@@ -61,6 +61,10 @@ export interface TraverseRider {
 export interface TraverseMount {
   readonly kit: TraverseKit;
   input(out: MoveInput): void;
+  /** lane/switch-on-world: the hook's button was pressed (R1, E, or the page's HOOK). */
+  hook(): void;
+  /** What the page may say about the kit's own buttons now. */
+  says(): { hook: boolean; wall: boolean; charge: boolean; superJump: boolean };
   bindView(rider: TraverseRider): void;
   frame(dt: number): void;
   /** lane/world-integrate (world.seams): the player is in another place of the same scene now, or home again (null). Whatever move was under way is dropped. */
@@ -96,7 +100,8 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
     piecesAt: (x, z) => (there ? NONE : world.index?.at(x, z) ?? world.pieces),
   };
   const enabled = (): boolean => !world.rooms?.active;
-  const kit = createTraverseKit({ world: ground, tune, hoverAsk: boardRidden, enabled, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null, grapple: grapple ? grappleTune({ stepUp: p.ground.stepUp }) : null });
+  let hooked = false;
+  const kit = createTraverseKit({ hookAsk: () => { const h = hooked; hooked = false; return h; }, world: ground, tune, hoverAsk: boardRidden, enabled, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null, grapple: grapple ? grappleTune({ stepUp: p.ground.stepUp }) : null });
   const plugged = plugs.length ? withPlugs(kit, plugs.map((p) => p.make(ground)), enabled) : null;
   host.movement.setTraverse(plugged ?? kit);
 
@@ -122,8 +127,11 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
       out.jump = pout.jump; out.jumpHeld = pout.jumpHeld; out.dash = false; out.dashHeld = pout.dashHeld;
       if (pilot.done) pilot = null;
     },
+    hook() { if (grapple) hooked = true; },
+    says: () => ({ hook: grapple && kit.hookReach(host.player as never), wall: kit.wallRun.on, charge: kit.state.charge >= 0.1, superJump: tune.superJump }),
     bindView(r) { rider = r; },
     frame() {
+      hooked = false;   // a press that no step could use (in flight, up a ledge) is spent, not kept for the landing
       if (!rider) return;
       const s = kit.state;
       // the board's own view steps off at a ledge (the ground is not flat there): through the glide the kit keeps the stance

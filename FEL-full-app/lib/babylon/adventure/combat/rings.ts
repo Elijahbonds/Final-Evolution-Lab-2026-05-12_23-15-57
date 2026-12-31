@@ -3,14 +3,15 @@
  * Nothing here is read unless its switch is on (combat/winSwitches.ts). Pure data.
  *
  * WHAT IS NOT HERE STAYS AS IT WAS. A foe that is not in WIN_FOES has no aura, no posture meter and cannot be finished:
- * the story's own bodies (the light spirit, the hoop's rim, a chapter's boss) are not listed, so a story fight is decided
- * by health alone until a chapter's author lists them. An arena that is not in ARENA_RINGS has no ring. The Battle
+ * the story's own bodies (the light spirit, the hoop's rim) are not listed, so those are decided by health alone; the two
+ * chapters' bosses are (2026-12-30). With `advWin.bossesOnly` (the default) only the bosses here count. An arena that is not in ARENA_RINGS has no ring. The Battle
  * Royale has its storm circle and is not given a ring.
  *
  * assumption: every number is a starting value nobody has felt.
  */
 
 import type { RingDef } from './winConditions';
+import { winBossesOnly } from './winSwitches';
 
 export interface WinFoe {
   /** The aura that must be broken before this foe's health moves (0 = none). */
@@ -25,9 +26,13 @@ export const WIN_FOES: Readonly<Record<string, WinFoe>> = {
   flyer: { aura: 0 },
   swarm: { aura: 0 },
   'boss.placeholder': { aura: 120 },
+  // lane/switch-on-world (owner 2026-12-30, "Posture and auras"): the two chapters' bosses. assumption: a light aura, about an eighth of their health
+  'boss.ch1': { aura: 60 },
+  'boss.shadow': { aura: 60 },
 };
 
 export function winFoeOf(defId: string): WinFoe | null {
+  if (winBossesOnly() && !defId.startsWith('boss.')) return null;
   return Object.prototype.hasOwnProperty.call(WIN_FOES, defId) ? WIN_FOES[defId] : null;
 }
 

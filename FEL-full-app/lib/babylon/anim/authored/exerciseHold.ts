@@ -17,6 +17,9 @@ export interface Hold {
   /** ONE weight between both hands (a goblet squat, a pullover): drawn half-way between them, the fingers half closed round it */ one?: boolean;
   /** (with `one`) how it hangs: a dumbbell on end under the hands, or a kettlebell held bell up */ stands?: 'down' | 'up';
   /** a trap bar's two handles: one frame round the legs */ frame?: boolean;
+  /** a barbell listed for it is drawn: along the one fist that holds it, or from fist to fist when it is astride */ bar?: boolean;
+  /** the end of a long bar whose other end stands on the floor: where it stands (x, z), the bar's length, where the plate sits along it, m */ pivot?: readonly [number, number, number, number];
+  /** a plate held by its rim */ plate?: boolean;
   /** the hands stay as the loop keys them (they turn as they lift, or cup a weight): drawn, not turned */ asKeyed?: boolean;
   /** the bar lies on the body, not in the fists: across the crooks of the elbows, or on the fronts of the shoulders */ rest?: 'elbows' | 'shoulders';
   /** the wrists do the lift (a wrist curl): the bend the loop's keys give them is kept, not flattened */ wrists?: boolean;
@@ -32,8 +35,8 @@ const ROWS: [string, Hold][] = [
   ...T('pullup pullup_eccentric pullup_rear dead_hang scap_pullup hang_leg_raise hang_pike sternum_chin', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('hang_one', { kind: 'bell', thumb: 'in', fixed: true, hands: 'Right' }), ...T('chinup_one', { kind: 'bell', thumb: 'out', fixed: true, hands: 'Right' }), ...T('bike', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('bar_triceps', { kind: 'bar', thumb: 'in', fixed: true }), ...T('high_bench_curl', { kind: 'bar', thumb: 'out' }), ...T('row_machine rear_delt_row press_situp decline_pullover decline_press_skull', { kind: 'bar', thumb: 'in' }), ...T('toe_raise_bar pistol_bar', { kind: 'bar', thumb: 'in', back: 40, big: true }),
-  // the handles of a machine; the bar astride, a hand either side of the body (not drawn: it runs front to back)
-  ...T('ring_dip dip_machine bike_recumbent jefferson_squat', { kind: 'bells', thumb: 'front' }), ...T('rear_pec_deck', { kind: 'bells', thumb: 'up' }),
+  // the handles of a machine; the bar astride, a hand either side of the body (it runs front to back)
+  ...T('ring_dip dip_machine bike_recumbent', { kind: 'bells', thumb: 'front' }), ...T('jefferson_squat', { kind: 'bells', thumb: 'front', bar: true, big: true }), ...T('rear_pec_deck', { kind: 'bells', thumb: 'up' }),
   ...T('inverted_row inverted_row_feet_up', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('side_bend_bar seat_twist_bar', { kind: 'bar', thumb: 'in', back: 40, big: true, loose: true }),
   ...T('squat_rack', { kind: 'bells', thumb: 'up' }),
@@ -54,14 +57,14 @@ const ROWS: [string, Hold][] = [
   ...T('curl_alt seated_curl_alt incline_curl_alt high_curl', { kind: 'bells', thumb: 'out' }),
   ...T('curl_hammer row_alt renegade_row kickback seated_kickback reverse_fly seated_reverse_fly', { kind: 'bells', thumb: 'up' }),
   // one bell, one hand
-  ...T('carry_suitcase side_bend deadlift_side', { kind: 'bell', thumb: 'front', hands: 'Right' }),
+  ...T('carry_suitcase side_bend', { kind: 'bell', thumb: 'front', hands: 'Right' }),
   // lane/workout-moves (2026-12-29): the lifts that showed empty hands
   ...T('bb_clean bb_clean_jerk bb_clean_press bb_hang_clean bb_hang_clean_low bb_hang_power_clean bb_power_clean bb_block_power_clean bb_split_clean bb_snatch bb_block_snatch bb_hang_snatch bb_hang_snatch_low bb_power_snatch bb_block_power_snatch bb_split_snatch', { kind: 'bar', thumb: 'in', big: true }),
   ...T('good_morning back_lunge_elevated bb_snatch_balance calf_raise_bar jump_bar', { kind: 'bar', thumb: 'in', back: 40, big: true }),
   ...T('jm_press anti_gravity_press incline_shoulder_raise pullover_bent prone_front_raise cuban_press', { kind: 'bar', thumb: 'in' }),
   ...T('wrist_curl_bench', { kind: 'bar', thumb: 'out', wrists: true }), ...T('wrist_curl_bench_down', { kind: 'bar', thumb: 'in', wrists: true }),
   ...T('kb_clean_two kb_clean_alt kb_push_press_two front_raise_incline', { kind: 'bells', thumb: 'in' }), ...T('incline_t scaption cross_hammer lying_db_curl', { kind: 'bells', thumb: 'up' }), ...T('db_clean front_to_lateral around_world', { kind: 'bells', thumb: 'front' }),
-  ...T('kb_clean_one kb_clean_jerk_one kb_push_press_one kb_snatch_one kb_split_jerk_one kb_split_snatch_one kb_swing_one kb_dead_clean kb_windmill kb_overhead_squat_one press_one floor_press_one bench_press_one fly_one skull_crusher_one triceps_overhead_one leg_over_floor_press', { kind: 'bell', thumb: 'in', hands: 'Right' }),
+  ...T('kb_clean_one kb_clean_jerk_one kb_push_press_one kb_snatch_one kb_split_jerk_one kb_split_snatch_one kb_swing_one kb_dead_clean kb_windmill kb_overhead_squat_one press_one bench_press_one fly_one skull_crusher_one triceps_overhead_one leg_over_floor_press', { kind: 'bell', thumb: 'in', hands: 'Right' }),
   ...T('concentration_curl concentration_stand', { kind: 'bell', thumb: 'out', hands: 'Right' }), ...T('incline_t_one', { kind: 'bell', thumb: 'up', hands: 'Right' }),
   ...T('row_one kickback_one seated_kickback_one', { kind: 'bell', thumb: 'up', hands: 'Left' }),
   ...T('wrist_curl_one', { kind: 'bell', thumb: 'out', hands: 'Right', wrists: true }), ...T('wrist_curl_one_down', { kind: 'bell', thumb: 'in', hands: 'Right', wrists: true }),
@@ -77,6 +80,12 @@ const ROWS: [string, Hold][] = [
   ...T('kb_jerk_two kb_snatch_two', { kind: 'bells', thumb: 'in' }), ...T('kb_jerk_one upright_row_one', { kind: 'bell', thumb: 'in', hands: 'Right' }),
   ...T('arnold_one preacher_curl_one', { kind: 'bell', thumb: 'out', asKeyed: true, hands: 'Right' }), ...T('side_lying_raise', { kind: 'bell', thumb: 'front', hands: 'Left' }),
   ...T('bb_muscle_snatch', { kind: 'bar', thumb: 'in', big: true }), ...T('raise_pullover', { kind: 'bar', thumb: 'in' }),
+  // a barbell in one hand, astride, on the hips, by its end, turned by the wrists; a plate (2026-12-29)
+  ...T('deadlift_side', { kind: 'bell', thumb: 'front', hands: 'Right', bar: true, big: true }), ...T('floor_press_one', { kind: 'bell', thumb: 'in', hands: 'Right', bar: true }),
+  ...T('bridge_bar', { kind: 'bar', thumb: 'in', big: true }), ...T('wrist_rotation_bar', { kind: 'bar', thumb: 'in', wrists: true }),
+  ...T('row_long_bar', { kind: 'bell', thumb: 'up', hands: 'Left', pivot: [-0.30, -1.55, 2.25, 2.10] }),
+  ...T('jammer', { kind: 'bells', thumb: 'up', asKeyed: true, pivot: [0, 2.1, 2.34, 2.02] }), ...T('jammer_one', { kind: 'bell', thumb: 'up', hands: 'Right', asKeyed: true, pivot: [0.13, 2.1, 2.34, 2.02] }),
+  ...T('car_driver', { kind: 'bells', thumb: 'up', one: true, asKeyed: true, plate: true }),
 ];
 const HOLDS: ReadonlyMap<string, Hold> = new Map(ROWS);
 export const holdOf = (clip: string): Hold | null => HOLDS.get(clip) ?? null;

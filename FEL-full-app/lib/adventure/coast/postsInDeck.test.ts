@@ -46,10 +46,10 @@ function build(postsInDeck: boolean) {
 }
 
 describe('coast.postsInDeck', () => {
-  it('ships OFF, as a row in the Coast\'s group', () => {
-    expect(COAST_POSTS_IN_DECK).toBe(0);
+  it('ships ON (the owner\'s pick, 2026-12-30), as a row in the Coast\'s group', () => {
+    expect(COAST_POSTS_IN_DECK).toBe(1);
     const k = FEEL_KNOBS.find((x) => x.id === 'coast.postsInDeck')!;
-    expect([k.def, k.min, k.max, k.group, k.source]).toEqual([0, 0, 1, 'Coast · zone', 'lib/adventure/coast/zoneView.ts COAST_POSTS_IN_DECK']);
+    expect([k.def, k.min, k.max, k.group, k.source]).toEqual([1, 0, 1, 'Coast · zone', 'lib/adventure/coast/zoneView.ts COAST_POSTS_IN_DECK']);
     expect(fs.readFileSync(path.resolve(__dirname, '../../babylon/modes/CoastZoneMode.ts'), 'utf8')).toMatch(/postsInDeck: feel\('coast\.postsInDeck', COAST_POSTS_IN_DECK\) >= 0\.5/);
   });
 

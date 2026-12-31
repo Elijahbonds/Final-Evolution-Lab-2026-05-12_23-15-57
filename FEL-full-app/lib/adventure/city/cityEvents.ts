@@ -26,7 +26,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { DAY_PARTS, type DayPart } from './cityLifePeople';
 
 /** city.worldEvents: 1 = World Events turn up in the city; 0 = none, nothing mounted, the storage untouched. */
-export const CITY_WORLD_EVENTS = 0;
+export const CITY_WORLD_EVENTS = 1;
 export const cityWorldEventsOn = (): boolean => feel('city.worldEvents', CITY_WORLD_EVENTS) >= 0.5;
 
 // ── the tunables (not on the panel). assumption: each one. ─────────────────────────────────────────────────────────────────
