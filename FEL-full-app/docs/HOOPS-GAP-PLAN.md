@@ -407,6 +407,12 @@ no new clips), and on the slide bench with the knob on and no new clips the numb
 1.5 / 2.5 m/s, back-left 2.7 / 5.6). #7 and #8 of §6b (the crossover step and the hop step re-keyed) keep their names and need no wiring.
 When the owner's clips land: put them on the rig under those names, turn the switch on, run the slide bench (§8) against §6b's bar.
 
+### 5.9 Rivals and teammates step the way they go — `hoops.slideStepsOne` (built, ships OFF; 2026-12-30)
+
+The clips of §6b #1–#6 exist as authored clips since December, and the 1v1 plays them. What was left was not a clip: only the hero's hips turned toward his travel, and only his legs
+stepped under a raised hand. One switch gives both to every rival and teammate, with the route and the stepping clips. Bench, 45 angles and speeds: planted-foot p90 3.3 → 0.9 cm a
+frame on average, leg pops 270 → 96. In play the gain is smaller: the table is in `docs/FEEL-PANEL.md` under the same name.
+
 ## 6. Waiting on the owner (recommendation first; each is reversible)
 
 0. **The AI's make rate against a patient defender** (§2b): the 1v1 rival scores 0.36 / 0.48 / 0.63 points a possession against a defender

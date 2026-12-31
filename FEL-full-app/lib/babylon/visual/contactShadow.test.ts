@@ -71,7 +71,7 @@ describe('a phone pools the contact discs', () => {
   it('each instance rides its body on the floor, fades and grows with height, and a hidden body draws nothing', async () => {
     // depth pass phase 1 (2026-12-01): the feet pool ships ON; this pins the OFF path (look.phoneFeetPool 0), which still restores today
     const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
-    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0); setFeelOverride('look.phoneFeetPoolStrong', 0);
     try {
     const { scene, roots } = mk('mobile', 3);
     const m0 = contactPoolMatrix(scene, 1);
@@ -112,7 +112,7 @@ describe('the phone feet pool (look.phoneFeetPool)', () => {
     const { PHONE_FEET_POOL, contactPoolFeet } = await import('./contactShadow');
     expect(PHONE_FEET_POOL).toBe(0.6);
     const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
-    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0); setFeelOverride('look.phoneFeetPoolStrong', 0);   // the strong pool (0.8) ships 1 since 2026-12-30
     try {
     const scene = new Scene(new NullEngine());
     (scene.metadata ??= {}).felTier = 'mobile';
@@ -145,7 +145,7 @@ describe('the phone feet pool (look.phoneFeetPool)', () => {
   it('on (mobile): one draw still, darker, the long axis on the sun\'s ground direction; desktop is untouched', async () => {
     const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
     const { DirectionalLight } = await import('@babylonjs/core');
-    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0.6);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0.6); setFeelOverride('look.phoneFeetPoolStrong', 0);
     try {
       for (const tier of ['mobile', 'desktop']) {
         const scene = new Scene(new NullEngine());

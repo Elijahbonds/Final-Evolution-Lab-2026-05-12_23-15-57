@@ -14,6 +14,7 @@ import { DOOR_LEAF, PARTS, THINGS, isDoor } from './catalog';
 import { FINISHES, FLOORS, PAINTS, ROOFS, toneRgb } from './lists';
 import { SHEET_M, SHEET_ROWS, SLOT, sheetV, type Kit } from './kitFile';
 import { itemBox, turnXZ } from './plan';
+import { stairsOf, storeys } from './upstairs';
 import { trophySlot, type Trophy } from './trophies';
 
 type RGB = [number, number, number];
@@ -39,6 +40,7 @@ export class Layer {
 }
 export interface HomeGeometry { solid: Layer; glow: Layer; shade: Layer }
 export interface BuildLook { mode: 'yard' | 'inside'; level?: Level; trophies?: readonly Trophy[]; /** 0 day .. 1 night: the windows' light. */ night?: number; /** Left out (it is being moved). */ skip?: ReadonlySet<string>; /** Which part of the house and its ground (absent: all of it): the house's own shell, or everything but it. A yard look only. */ part?: 'shell' | 'rest';
+  /** A yard look: only these floors of the house (from, to), its roofs with them: walkIn.ts lets the floors above you go and keeps the rest. */ floors?: readonly [number, number];
   /** Doors whose leaf is left out (it swings by itself: walkIn.ts). */ open?: ReadonlySet<string>;
   /** An inside look that stands in its real place: its windows are clear and no lawn is laid (the city is there). */ inPlace?: boolean;
   /** An inside look: only the wall the door is in (true), or all but it (false): walkIn.ts lets it go when the camera is behind you. */ doorWall?: boolean;
@@ -218,6 +220,7 @@ function fridgeOpen(w: Layer, g: Layer, paint: RGB): void {
 
 export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry {
   const g: HomeGeometry = { solid: new Layer(), glow: new Layer(), shade: new Layer() }, cells = floorCells(d), night = look.night ?? 0, yard = look.mode === 'yard', level = look.level ?? 0;
+  const lo = look.floors?.[0] ?? 0, hi = look.floors?.[1] ?? 9, shown = (l: number): boolean => !yard || (l >= lo && l <= hi);
   const has = (x: number, l: number, z: number) => cells.has(cellKey(x, l, z));
   const plain = [0, 1, 2, 3].map((l) => d.parts.find((p) => PARTS[p.p].group === 'wall' && !isDoor(p.p) && p.c[1] === l)?.col ?? 0), wallOf = (l: number): number => plain[l];
   const front = look.doorWall !== undefined ? frontDoor(d) : null, atDoor = (p: { c: readonly [number, number, number]; t: number }): boolean => !!front && p.t === front.t && (p.t % 2 === 0 ? p.c[2] === front.c[2] : p.c[0] === front.c[0]);
@@ -229,7 +232,10 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
     if (def.edge) {
       const [x, z] = edgePoint(d, p.c, p.t), [l] = [p.c[1]], out = !has(p.c[0] + TURN_DX[p.t], l, p.c[2] + TURN_DZ[p.t]) || !has(p.c[0], l, p.c[2]);
       if (def.group === 'yard') { if (yard && look.part !== 'shell') stamp(g, kit, p.p, { x, y: 0, z, t: p.t, paint: p.col, trim: d.trim }, night); continue; }
-      if ((yard ? !out || look.part === 'rest' : l !== level) || (look.doorWall !== undefined && (out && atDoor(p)) !== look.doorWall)) continue;
+      if ((yard ? !out || look.part === 'rest' || !shown(l) : l !== level) || (look.doorWall !== undefined && (out && atDoor(p)) !== look.doorWall)) continue;
+      if (yard && out && l > 0) {   // the band between two floors, which was open: you saw through the house
+        const a = p.t % 2 === 0, b = 1.12, e = 0.14, y = l * LEVEL_H; box(g.solid, x - (a ? b : e), x + (a ? b : e), y - 0.22, y + 0.02, z - (a ? e : b), z + (a ? e : b), 7, toneRgb(PAINTS[d.trim]?.hex ?? PAINTS[1].hex));
+      }
       const put: Put = {
         x, y: l * LEVEL_H, z, t: p.t, paint: p.col, trim: d.trim, row: FINISHES[p.m]?.row ?? 0,
         wallHex: PAINTS[isDoor(p.p) ? wallOf(p.c[1]) : p.col]?.hex, shadeTop: yard && !d.roofs.some((r) => r.kind === 'gable' && r.c[1] === l && (p.t % 2 === 0) === (r.ax === 1)),
@@ -241,6 +247,8 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
         const ex = x + (p.t % 2 === 0 ? s : 0), ez = z + (p.t % 2 === 0 ? 0 : s), k = `${l}:${Math.round(ex)}:${Math.round(ez)}`, e = ends.get(k) ?? { x: ex, z: ez, l, dirs: 0, n: 0 };
         e.dirs |= p.t % 2 === 0 ? 1 : 2; e.n++; ends.set(k, e);
       }
+    } else if (p.p !== 'floor' && p.p !== 'path') {
+      if (yard && look.part !== 'shell') stamp(g, kit, p.p, { x: cellX(d, p.c[0]), y: 0, z: cellZ(d, p.c[2]), t: p.t, paint: p.col, trim: d.trim }, night);   // a road's square, a dock's
     } else if (p.p === 'path' && yard && look.part !== 'shell') {
       const x = cellX(d, p.c[0]), z = cellZ(d, p.c[2]), c = toneRgb(PAINTS[p.col].hex);
       for (const [ox, oz, w, h, s] of [[-0.42, -0.45, 1.0, 0.95, 1], [0.55, -0.55, 0.75, 0.72, 0.94], [0.48, 0.45, 0.9, 1.0, 1.03], [-0.55, 0.55, 0.72, 0.8, 0.96]] as const) {
@@ -256,23 +264,31 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
   for (const e of ends.values()) if (e.dirs === 3 || e.n === 1) stamp(g, kit, 'post', { x: e.x, y: e.l * LEVEL_H, z: e.z, t: 0, trim: d.trim }, night);
   // ── floors
   if (!yard && look.doorWall !== true) {
-    const lit = 0.5;
+    const lit = 0.5, wells = stairsOf(d).filter((s) => !look.skip?.has(s.id)), well = (l: number): Array<ReturnType<typeof itemBox>> => wells.filter((s) => levelOf(s.at[1]) === l - 1).map((s) => itemBox(s)), above = well(level + 1), under = well(level);   // the stairs' opening in a floor, and in the ceiling below it
+    const over = (a: number, b: number, e: number, f: number, w: ReturnType<typeof itemBox>): boolean => a < w.maxX - 0.01 && b > w.minX + 0.01 && e < w.maxZ - 0.01 && f > w.minZ + 0.01;
     for (const p of d.parts) if (p.p === 'floor' && p.c[1] === level) {
       const x0 = cellX(d, p.c[0]) - 1, z0 = cellZ(d, p.c[2]) - 1, y = level * LEVEL_H, row = FLOORS[p.m]?.row ?? 4, c = toneRgb(PAINTS[p.col].hex), m = SHEET_ROWS[row][2], small = m < 1;
       for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
-        const a = x0 + i * lit, b = z0 + j * lit, v0 = small ? 0 : ((j * lit) % m) / m, v1 = small ? 1 : v0 + lit / m;
+        const a = x0 + i * lit, b = z0 + j * lit;
+        if (under.some((w) => over(a, a + lit, b, b + lit, w))) {   // at the opening's edge, quarter metres
+          for (const [p0, q0] of [[a, b], [a + 0.25, b], [a, b + 0.25], [a + 0.25, b + 0.25]]) if (!under.some((w) => over(p0, p0 + 0.25, q0, q0 + 0.25, w))) { const v = small ? 0 : ((q0 - z0) % m) / m, v2 = small ? 0.5 : v + 0.25 / m; quad(g.solid, [[p0, y, q0], [p0 + 0.25, y, q0], [p0 + 0.25, y, q0 + 0.25], [p0, y, q0 + 0.25]], [0, 1, 0], row, [[p0, v], [p0 + 0.25, v], [p0 + 0.25, v2], [p0, v2]], c); }
+          continue;
+        }
+        const v0 = small ? 0 : ((j * lit) % m) / m, v1 = small ? 1 : v0 + lit / m;
         quad(g.solid, [[a, y, b], [a + lit, y, b], [a + lit, y, b + lit], [a, y, b + lit]], [0, 1, 0], row, [[a, v0], [a + lit, v0], [a + lit, v1], [a, v1]], c);
       }
-      if (level === 0) quad(g.solid, [[x0, y + WALL_H, z0 + 2], [x0 + 2, y + WALL_H, z0 + 2], [x0 + 2, y + WALL_H, z0], [x0, y + WALL_H, z0]], [0, -1, 0], 1, [[0, 0], [2, 0], [2, 0.66], [0, 0.66]], [0.93, 0.88, 0.8]);   // the ceiling, seen from below only
+      if (above.some((w) => over(x0, x0 + 2, z0, z0 + 2, w))) { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const a = x0 + i * 0.25, b = z0 + j * 0.25, t = y + WALL_H; if (!above.some((w) => over(a, a + 0.25, b, b + 0.25, w))) quad(g.solid, [[a, t, b + 0.25], [a + 0.25, t, b + 0.25], [a + 0.25, t, b], [a, t, b]], [0, -1, 0], 1, [[0, 0], [0.25, 0], [0.25, 0.08], [0, 0.08]], [0.93, 0.88, 0.8]); } }
+      else if (level === 0 || storeys(d) > level + 1) quad(g.solid, [[x0, y + WALL_H, z0 + 2], [x0 + 2, y + WALL_H, z0 + 2], [x0 + 2, y + WALL_H, z0], [x0, y + WALL_H, z0]], [0, -1, 0], 1, [[0, 0], [2, 0], [2, 0.66], [0, 0.66]], [0.93, 0.88, 0.8]);   // the ceiling, seen from below only
     }
   }
+  if (!yard && level > 0 && look.doorWall !== true) for (const s of stairsOf(d, level - 1)) if (!look.skip?.has(s.id)) stamp(g, kit, 'stairs_rail', { x: s.at[0], y: level * LEVEL_H, z: s.at[2], t: s.t, trim: d.trim }, night);
   // ── roofs
-  if (yard && look.part !== 'rest') for (const r of d.roofs) { const w = d.parts.find((p) => PARTS[p.p].group === 'wall' && !isDoor(p.p) && p.c[1] === r.c[1]); roof(g.solid, d, r, { row: FINISHES[w?.m ?? 0].row, rgb: toneRgb(PAINTS[w?.col ?? 0].hex) }); }
+  if (yard && look.part !== 'rest') for (const r of d.roofs) if (shown(r.c[1])) { const w = d.parts.find((p) => PARTS[p.p].group === 'wall' && !isDoor(p.p) && p.c[1] === r.c[1]); roof(g.solid, d, r, { row: FINISHES[w?.m ?? 0].row, rgb: toneRgb(PAINTS[w?.col ?? 0].hex) }); }
   // ── things
   const lamps: Array<[number, number, number, number]> = [];
   for (const i of d.items) {
     const l = levelOf(i.at[1]), def = THINGS[i.k], hung = 'wall' in def && def.wall, inside = hung ? def.where !== 'yard' : insideAt(d, cells, i.at[0], i.at[2], l);
-    if (look.skip?.has(i.id) || (i.on && look.skip?.has(i.on)) || inside === yard || (inside && l !== level) || look.doorWall === true || (yard && look.part && (look.part === 'shell') !== !!hung)) continue;
+    if (look.skip?.has(i.id) || (i.on && look.skip?.has(i.on)) || inside === yard || (inside && l !== level) || look.doorWall === true || (yard && look.part && (look.part === 'shell') !== !!hung) || (yard && hung && !shown(l))) continue;
     const at: Put = { x: i.at[0], y: i.at[1], z: i.at[2], t: i.t, paint: i.col, trim: d.trim }, used = !!look.live?.has(i.id);
     if (used && (i.k === 'lamp_floor' || i.k === 'lamp_table')) { stamp(g, kit, i.k, { ...at, dark: true }, night); if (!i.on) { const b = itemBox(i, true); patch(g.shade, b.minX, b.maxX, b.minZ, b.maxZ, i.at[1] + 0.055, inside ? 0.42 : 0.34, 0.28); } continue; }
     stamp(g, kit, i.k, at, night);

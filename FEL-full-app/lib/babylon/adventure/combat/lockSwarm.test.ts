@@ -8,6 +8,9 @@ import { stickBasis } from '../host/stickBasis';
 import { clearBetween, flat, groundYOf } from '../world/pieces';
 import { MONSTERS, type MonsterArchetype, type MonsterDef } from './monsters/defs';
 import { inPicture, turnsFor } from './swarm';
+import { lockLine } from './lock';
+import { DEBRIS, RIM } from '../world/ch2/bestiary';
+import { STORY_BESTIARY } from '../world/ch1/bestiary';
 import { spellAim } from '../magic/cast';
 import { SWARM, SWARM_ON, forceLockSwarmForTests } from './swarmTuning';
 
@@ -53,6 +56,19 @@ describe('repairs', () => {
     const g = host(); press = true; add(g, 'light', 'flyer', 0.5, 5, { aggroM: 0 });   // alone, it can still be chosen (the chasm's chain)
     drive(g, (i) => { i.lock = press; press = false; }); g.frame(DT); g.frame(DT); expect(g.player.lock?.actorId).toBe('light'); g.dispose();
   });
+  it('while a living foe is in reach neither a press nor a flick takes an anchor, however near or straight ahead; with none, it does (lane/monster-bar)', () => {
+    const h = host(); let press = true, look = 0; const lock = () => h.player.lock?.hard ? h.player.lock.actorId : null, tap = () => { press = true; h.frame(DT); h.frame(DT); };
+    h.spawnMonster(RIM, 'rim.n', { x: 0, y: 0, z: 3 }); h.spawnMonster(DEBRIS, 'debris.1', { x: 3, y: 0, z: 3 }); add(h, 'foe', 'brute', -2, -17, still);   // the rims in the picture, the foe far behind
+    drive(h, (i) => { i.lock = press; press = false; i.look.x = look; }); tap(); expect(lock()).toBe('foe');
+    for (const x of [1, 0, -1, 0]) { look = x; h.frame(DT); h.frame(DT); expect(lock()).toBe('foe'); }
+    tap(); expect(lock()).toBeNull(); h.world.actors.get('foe')!.stats.hp.cur = 0; tap(); expect(['rim.n', 'debris.1']).toContain(lock()); h.dispose();
+  });
+  it('the line for a lock: a foe has its health, an anchor only TARGET; which things are anchors is written on them', () => {
+    const h = host(), of = (id: string) => lockLine(h.world.actors.get(id)!, undefined, h.combat.isAnchor(id)); h.spawnMonster(RIM, 'rim.n', { x: 0, y: 0, z: 3 }); add(h, 'foe', 'brute', 0, 6, { hp: 40 });
+    expect(of('rim.n')).toBe('TARGET'); expect(of('foe')).toBe('TARGET 40'); expect(lockLine({ kind: 'boss', stats: h.world.actors.get('foe')!.stats }, 'core', false)).toBe('BOSS · CORE 40'); h.dispose();
+    expect(Object.entries(STORY_BESTIARY).filter(([, d]) => d.anchor).map(([k]) => k).sort()).toEqual(['debris', 'rim', 'wisp']); for (const d of Object.values(STORY_BESTIARY)) expect(!!d.anchor, d.id).toBe(d.poise === 999);
+    const src = readFileSync('lib/babylon/modes/AdventureMode.ts', 'utf8'); expect(src.match(/lock: lock \? lockLine\(/g)!.length).toBe(2); expect(src).not.toMatch(/'TARGET'/);
+  });
   it('the keyboard can pass the lock left and right (U / O), and the browser keeps its own shortcuts', () => {
     const h = host(), m = createInputMapper(); let press = true;
     add(h, 'mid', 'brute', 0, 6, still); add(h, 'left', 'brute', -4, 6, still); add(h, 'right', 'brute', 4, 6, still);
@@ -86,9 +102,9 @@ describe('combat.swarm', () => {
   const crowd = (on: Parameters<typeof forceLockSwarmForTests>[0]) => { forceLockSwarmForTests(on); const h = host(9); kinds.forEach((k, i) => add(h, `${k}${i}`, k, Math.sin(i) * 6, (i % 2 ? -1 : 1) * (7 + (i % 3)))); drive(h, () => { h.player.stats.hp.cur = h.player.stats.hp.max; }); return h; };
   const foes = (h: AdventureHost) => [...h.world.actors.values()].filter((a) => a.kind === 'monster');
 
-  it('ships on (owner, 2026-12-29), and off means every brain runs itself', () => {
-    expect(SWARM_ON).toBe(1);
-    const h = crowd({ swarm: false }); run(h, 2);
+  it('ships off (owner, 2026-12-29), and off means every brain runs itself', () => {
+    expect(SWARM_ON).toBe(0);
+    const h = crowd(null); run(h, 2);
     expect(h.combat.swarm.phaseOn(h.playerId)).toBeNull(); expect(foes(h).every((a) => !h.combat.swarm.memberOf(a.id)!.turn)).toBe(true); h.dispose();
   });
   it('a limited number attack, never two on the same beat, and everyone gets a turn', () => {

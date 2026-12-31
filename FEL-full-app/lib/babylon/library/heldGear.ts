@@ -11,7 +11,7 @@ export { heldGearOn, holdOf };
 
 type Side = 'Left' | 'Right';
 const SIDES: Side[] = ['Left', 'Right'];
-export type Gear = 'bar' | 'handle' | 'dumbbells' | 'kettlebells' | null;
+export type Gear = 'bar' | 'handle' | 'dumbbells' | 'kettlebells' | 'trapbar' | 'longbar' | 'plate' | null;
 
 /** Loops whose gear goes through something, so it is not drawn (measured: scripts/library-gear-tests.ts). THIS LIST ONLY SHRINKS: fix the loop, delete its line. */
 export const GEARLESS: Readonly<Record<string, string>> = {
@@ -24,8 +24,14 @@ export const GEARLESS: Readonly<Record<string, string>> = {
 };
 /** The gear an exercise's own equipment list says is in the hands of a loop that holds something; null: draw nothing (never a guess). */
 export function gearFor(clip: string | null, equipment: readonly string[]): Gear {
-  const h = clip ? holdOf(clip) : null; if (!h || h.fixed || (h.grip ?? 1) < 0.1 /* both hands on one bell: not drawn yet */) return null;
+  const h = clip ? holdOf(clip) : null; if (!h || h.fixed) return null;
   const has = (...e: string[]) => e.some((x) => equipment.includes(x)), drawn = (g: Gear): Gear => (g && `${clip}@${g}` in GEARLESS ? null : g);
+  if (h.frame) return drawn(has('trap-bar') ? 'trapbar' : null);
+  if (h.pivot) return drawn(has('barbell', 'landmine') ? 'longbar' : has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : null);
+  if (h.plate) return drawn(has('barbell', 'plate') ? 'plate' : null);   // (the library lists a loose plate as a barbell)
+  if (h.bar && has('barbell')) return drawn('bar');
+  if (h.one) return drawn(has('kettlebell') ? 'kettlebells' : has('dumbbell') ? 'dumbbells' : null);
+  if (h.rest) return drawn(has('barbell', 'ez-bar') ? 'bar' : null);
   if (h.kind === 'bar') return drawn( has('barbell', 'ez-bar') ? 'bar' : has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : has('cable') ? 'handle' : null);
   return drawn(has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : null);
 }
@@ -96,9 +102,9 @@ export function mountHeld(scene: Scene, body: { root: TransformNode; meshes: Abs
   if (!frames.Left || !frames.Right) return null;
   let state = '', own = false;
   const shape = (hold: Hold | null) => {
-    const k = hold ? hold.hands ?? 'both' : ''; if (k === state) return; state = k;
+    const k = hold ? `${hold.hands ?? 'both'}${hold.one && hold.asKeyed ? ' cupped' : ''}` : ''; if (k === state) return; state = k;
     if (!own) { own = true; skinned.makeGeometryUnique(); }
-    const out = Float32Array.from(base); for (const s of SIDES) if (hold && (!hold.hands || hold.hands === s)) closeHand(base, out, frames[s]!);
+    const out = Float32Array.from(base); for (const s of SIDES) if (hold && (!hold.hands || hold.hands === s)) closeHand(base, out, frames[s]!, hold.one && hold.asKeyed ? 0.45 : 1);
     skinned.setVerticesData(VertexBuffer.PositionKind, out, true);
     if (baseN) {   // the light on the closed fingers: the hand's own faces, the rest of the body's as shipped
       const n = Float32Array.from(baseN);
@@ -118,7 +124,15 @@ export function mountHeld(scene: Scene, body: { root: TransformNode; meshes: Abs
   const rod = (n: string, len: number, r: number, x: number, m: StandardMaterial, root: Mesh, seg = 16) => { const c = MeshBuilder.CreateCylinder(n, { height: len, diameter: r * 2, tessellation: seg }, scene); c.rotation.z = Math.PI / 2; c.position.x = x; c.material = m; c.parent = root; c.isPickable = false; return c; };
   const build = (g: Exclude<Gear, null>, big: boolean): Mesh => {
     const { iron, steel } = paint(), root = new Mesh(`held_${g}`, scene); root.rotationQuaternion = new Quaternion();
+    if (g === 'longbar') {   // from the end on the floor (the root) to past the hands, the plate where the row says
+      const [, , long, at] = wearing!.pivot!; rod('heldLong', long, 0.016, long / 2, steel, root); rod('heldFoot', 0.10, 0.035, 0.05, iron, root); rod('heldPlate', 0.045, 0.13, at, iron, root, 28); return root;
+    }
+    if (g === 'plate') { rod('heldPlate', 0.035, 0.165, 0, iron, root, 32); rod('heldHub', 0.045, 0.045, 0, steel, root, 20); return root; }
     if (g === 'bar' || g === 'handle') { const half = g === 'handle' ? 0.5 : 0.86; rod('heldBar', half * 2, 0.014, 0, steel, root); if (g === 'bar') for (const s of [-1, 1]) { rod('heldPlate', 0.045, big ? 0.215 : 0.13, s * (half - 0.16), iron, root, 28); rod('heldCollar', 0.03, 0.028, s * (half - 0.12), steel, root); } }
+    else if (g === 'trapbar') {   // a six-sided frame round the legs: the two handles run front to back inside it, the plates out at the sides
+      const side = 0.30, deep = 0.24, wide = 0.42, tube = (x1: number, z1: number, x2: number, z2: number) => { const l = Math.hypot(x2 - x1, z2 - z1), c = MeshBuilder.CreateCylinder('heldFrame', { height: l, diameter: 0.03, tessellation: 12 }, scene); c.rotationQuaternion = Quaternion.FromUnitVectorsToRef(Vector3.Up(), new Vector3((x2 - x1) / l, 0, (z2 - z1) / l), new Quaternion()); c.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2); c.material = steel; c.parent = root; c.isPickable = false; };
+      for (const s of [-1, 1]) { tube(-side * 0.6, s * deep, side * 0.6, s * deep); for (const e of [-1, 1]) tube(e * side * 0.6, s * deep, e * wide, 0); tube(s * side * 0.86, -deep * 0.62, s * side * 0.86, deep * 0.62); rod('heldSleeve', 0.40, 0.018, s * (wide + 0.20), steel, root); rod('heldPlate', 0.045, 0.215, s * (wide + 0.12), iron, root, 28); }
+    }
     else if (g === 'dumbbells') { rod('heldGrip', 0.15, 0.015, 0, steel, root); for (const s of [-1, 1]) rod('heldHead', 0.075, 0.055, s * 0.105, iron, root, 6); }
     else { const ring = MeshBuilder.CreateTorus('heldRing', { diameter: 0.115, thickness: 0.028, tessellation: 20 }, scene); ring.rotation.x = Math.PI / 2; ring.position.y = -0.045; ring.material = iron; ring.parent = root; const ball = MeshBuilder.CreateSphere('heldBall', { diameter: 0.185, segments: 12 }, scene); ball.position.y = -0.165; ball.material = iron; ball.parent = root; ring.isPickable = ball.isPickable = false; }
     return root;
@@ -134,17 +148,40 @@ export function mountHeld(scene: Scene, body: { root: TransformNode; meshes: Abs
   const place = () => {
     if (!made.length || !wearing) return; chain(nodes.Left!); chain(nodes.Right!);
     const put = (m: Mesh, at: Vector3, x: Vector3, down: Vector3) => { const ax = x.normalizeToNew(), y = down.scale(-1); y.subtractInPlace(ax.scale(Vector3.Dot(y, ax))).normalize(); m.position.copyFrom(at); Quaternion.RotationQuaternionFromAxisToRef(ax, y, Vector3.Cross(ax, y), m.rotationQuaternion!); };
+    if (wearing.rest) {   // on the body: across the crooks of the elbows, or on the fronts of the shoulders
+      const [aL, aR, fL, fR, sp] = lean.map((n) => { chain(n!); return n!.getAbsolutePosition(); }), hL = grip('Left').at, hR = grip('Right').at, mid = (a: Vector3, b: Vector3) => a.add(b).scaleInPlace(0.5), across = aR.subtract(aL);
+      const s = mid(aL, aR), up = s.subtract(sp).normalize(), front = Vector3.Cross(up, across).normalize(); if (Vector3.Dot(front, mid(hL, hR).subtractInPlace(s)) < 0) front.scaleInPlace(-1);
+      const at = wearing.rest === 'elbows' ? (() => { const e = mid(fL, fR), inside = mid(s, mid(hL, hR)).subtractInPlace(e); return e.addInPlace(inside.normalize().scaleInPlace(0.06)).addInPlace(front.scaleInPlace(0.065)); })()   // (forward of the elbows too: over them it ran through the shirt)
+        : s.addInPlace(front.scaleInPlace(0.115)).addInPlace(up.scaleInPlace(0.065));
+      put(made[0].root, at, across, new Vector3(0, -1, 0)); return;
+    }
+    if (kind === 'trapbar') { const l = grip('Left'), r = grip('Right'); put(made[0].root, l.at.add(r.at).scaleInPlace(0.5), r.at.subtract(l.at), new Vector3(0, -1, 0)); return; }
+    if (kind === 'longbar') {   // from its foot on the floor through the hands
+      const [x, z] = wearing.pivot!, held = SIDES.filter((s) => !wearing!.hands || wearing!.hands === s).map((s) => grip(s).at), to = held.reduce((a, b) => a.add(b)).scaleInPlace(1 / held.length), from = new Vector3(x, 0.036, z);
+      put(made[0].root, from, to.subtract(from), new Vector3(0, -1, 0)); return;
+    }
+    if (kind === 'plate') {   // its rim in both hands, its face to the front
+      const l = grip('Left'), r = grip('Right'), rim = r.at.subtract(l.at).normalize(), face = l.away.add(r.away); face.subtractInPlace(rim.scale(Vector3.Dot(face, rim)));
+      put(made[0].root, l.at.add(r.at).scaleInPlace(0.5), face, rim); return;
+    }
+    if (kind === 'bar' && wearing.hands) { const g = grip(wearing.hands), level = new Vector3(g.thumb.x, 0, g.thumb.z); put(made[0].root, g.at, level, new Vector3(0, -1, 0)); return; }   // (balanced in one fist)
+    if (wearing.one) {   // half-way between the hands: a kettlebell by its handle, a dumbbell on end, its upper head in the palms
+      const l = grip('Left'), r = grip('Right'), at = l.at.add(r.at).scaleInPlace(0.5), away = wearing.stands === 'down' ? new Vector3(0, -1, 0) : l.away.add(r.away).normalize();
+      if (kind === 'kettlebells') put(made[0].root, at, r.at.subtract(l.at), new Vector3(0, wearing.stands === 'up' ? 1 : -1, 0)); else put(made[0].root, at.addInPlace(away.scale(0.07)), away, r.at.subtract(l.at));
+      return;
+    }
     if (kind === 'bar' || kind === 'handle') { const l = grip('Left'), r = grip('Right'); put(made[0].root, l.at.add(r.at).scaleInPlace(0.5), r.at.subtract(l.at), new Vector3(0, -1, 0)); return; }
     const sides = SIDES.filter((s) => !wearing!.hands || wearing!.hands === s);
     sides.forEach((s, i) => { const g = grip(s); if (made[i]) put(made[i].root, g.at, g.thumb, kind === 'kettlebells' ? new Vector3(0, -1, 0) : g.away); });
   };
+  const lean = ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'Spine1'].map((n) => findBone(sk, n)?.getTransformNode() ?? null);
   const obs = scene.onBeforeRenderObservable.add(place);
   return {
     show(clip, gear = null) {
       const now = `${clip}|${gear}`; if (now === showing) return; showing = now;
       const h = clip ? holdOf(clip) : null; shape(h); wearing = h; clear();
       if (!h || !gear) return; kind = gear;
-      const n = gear === 'bar' || gear === 'handle' || h.hands ? 1 : 2; for (let i = 0; i < n; i++) made.push({ root: build(gear, !!h.big), kind: gear });
+      const n = gear === 'bar' || gear === 'handle' || gear === 'longbar' || gear === 'plate' || h.hands || h.one || h.frame ? 1 : 2; for (let i = 0; i < n; i++) made.push({ root: build(gear, !!h.big), kind: gear });
       place();
     },
     grips: () => { chain(nodes.Left!); chain(nodes.Right!); return SIDES.map((x) => grip(x).thumb); },

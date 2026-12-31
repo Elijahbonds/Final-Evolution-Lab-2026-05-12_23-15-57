@@ -10,7 +10,9 @@ import type { Element } from '@/lib/babylon/adventure/contracts';
 import { BODY, GLOW, type RGB } from './batch';
 import type { Tile } from './atlas';
 import { clamp01, h01, outCubic, swell, type Fx, type FxDef, type FxKit } from './kit';
+import { windHead, windRing, windTail } from './clearer';
 import { FOE, LOOK, type Look } from './palette';
+import { clearOneOn } from './switches';
 
 export interface ElementArt {
   head(k: FxKit, x: number, y: number, z: number, dx: number, dy: number, dz: number, s: number, age: number, seed: number, up: boolean): void;
@@ -187,12 +189,14 @@ const EARTH: ElementArt = {
 
 const WIND: ElementArt = {
   head(k, x, y, z, dx, dy, dz, s, age, seed) {
+    if (clearOneOn()) { windHead(k, x, y, z, dx, dy, dz, s, age, seed); return; }
     const L = LOOK.wind, P = k.pen, t = k.reduced ? 0 : age;
     // three blades turning about its way
     let px = Math.abs(dy) < 0.9 ? -dz : 1, pz = Math.abs(dy) < 0.9 ? dx : 0; const m = Math.hypot(px, pz) || 1; px /= m; pz /= m; const ux = dy * pz, uy = dz * px - dx * pz, uz = -dy * px;
     for (let i = 0; i < 3; i++) { const g = t * 14 + i * TAU / 3 + seed, c = cos(g), n = sin(g), h = s * 0.62, rx = (px * c + ux * n) * h, ry = uy * n * h, rz = (pz * c + uz * n) * h, b = -i * s * 0.16; P.plane(BODY, 'crescent', x + dx * b, y + dy * b, z + dz * b, rx, ry, rz, dx * h * 0.8, dy * h * 0.8, dz * h * 0.8, i ? L.main : L.deep, 0.9); P.plane(GLOW, 'crescent', x + dx * b, y + dy * b, z + dz * b, rx * 0.8, ry * 0.8, rz * 0.8, dx * h * 0.66, dy * h * 0.66, dz * h * 0.66, L.core, 0.6); }
   },
   tail(k, n, s) { // two threads winding round the way it came
+    if (clearOneOn()) { windTail(k, n, s); return; }
     const L = LOOK.wind, p = k.pts; for (let c = 0; c < 2; c++) { for (let i = 0; i < n; i++) { const g = i * 1.1 + k.now * 10, r = s * 0.24 * (c ? 1 : -1) * (c ? 2 : 1); p[i * 3 + 1] += sin(g) * r; p[i * 3] += cos(g) * r * 0.7; } k.pen.ribbon(BODY, 'line', p, n, s * 0.16, 0.02, c ? L.main : L.core, 0.95, L.main, 0); }
   },
   shed(k, x, y, z) { const r = Math.random; if (r() < 0.6) k.bit(BODY, 'leaf', x, y, z, (r() - 0.5) * 2.4, r() * 1.2, (r() - 0.5) * 2.4, -1.5, 0.6, 0.14, 0.1, LOOK.wind.main, 1, 8); },
@@ -386,7 +390,7 @@ export function ringOf(k: FxKit, e: Element, x: number, y: number, z: number, ax
     case 'fire': for (let i = 0; i < 8; i++) { const g = i / 8 * TAU + t * 0.8 + seed, h = r * (0.42 + 0.12 * sin(t * 14 + i * 2)); if (flatRing) P.stand(BODY, 'tongue', px(g, r), y - 0.02, pz(g, r), 0, h * 0.9, 0, r * 0.62, i % 2 ? L.main : L.deep, a); else P.stand(BODY, i % 2 ? 'flameA' : 'flameB', px(g, r * 0.82), py(g, r * 0.82), pz(g, r * 0.82), px(g + 0.35, h) - x, py(g + 0.35, h) - y, pz(g + 0.35, h) - z, r * 0.4, i % 2 ? L.main : L.deep, a); } break;
     case 'water': loop(32, (_i, g) => r * (1 + 0.07 * sin(g * 5 - t * 7)), r * 0.13, L.main, a); loop(32, (_i, g) => r * (0.86 + 0.07 * sin(g * 5 - t * 7 + 1.4)), r * 0.07, FOAM, a); break;
     case 'earth': for (let i = 0; i < 7; i++) { const g = i / 7 * TAU + t * 0.9 + seed; P.rock(px(g, r), py(g, r) + (flatRing ? r * 0.08 : 0), pz(g, r), r * (0.2 + 0.1 * h01(seed, i)), t * 3 + i, t * 2 + i, i, i % 2 ? L.main : L.deep, a); } break;
-    case 'wind': for (let i = 0; i < 3; i++) { const g = i / 3 * TAU + t * 5 + seed, q = r * 0.62, cx = px(g, r * 0.5), cy = py(g, r * 0.5), cz = pz(g, r * 0.5), h = g - Math.PI / 2; P.plane(BODY, 'crescent', cx, cy, cz, px(h, q) - x, py(h, q) - y, pz(h, q) - z, px(g, q) - x, py(g, q) - y, pz(g, q) - z, i ? L.main : L.deep, a); P.plane(GLOW, 'crescent', cx, cy, cz, (px(h, q) - x) * 0.85, (py(h, q) - y) * 0.85, (pz(h, q) - z) * 0.85, (px(g, q) - x) * 0.85, (py(g, q) - y) * 0.85, (pz(g, q) - z) * 0.85, L.core, a * 0.4); } break;
+    case 'wind': if (clearOneOn()) { windRing(k, x, y, z, X, Y, Z, U, V, W, r, a, seed); break; } for (let i = 0; i < 3; i++) { const g = i / 3 * TAU + t * 5 + seed, q = r * 0.62, cx = px(g, r * 0.5), cy = py(g, r * 0.5), cz = pz(g, r * 0.5), h = g - Math.PI / 2; P.plane(BODY, 'crescent', cx, cy, cz, px(h, q) - x, py(h, q) - y, pz(h, q) - z, px(g, q) - x, py(g, q) - y, pz(g, q) - z, i ? L.main : L.deep, a); P.plane(GLOW, 'crescent', cx, cy, cz, (px(h, q) - x) * 0.85, (py(h, q) - y) * 0.85, (pz(h, q) - z) * 0.85, (px(g, q) - x) * 0.85, (py(g, q) - y) * 0.85, (pz(g, q) - z) * 0.85, L.core, a * 0.4); } break;
     case 'lightning': { const j = k.jit(seed); loop(12, (i) => r * (0.8 + 0.4 * h01(j, i)), r * 0.16, L.deep, a * 0.85); loop(12, (i) => r * (0.8 + 0.4 * h01(j, i)), r * 0.09, L.main, a); loop(12, (i) => r * (0.8 + 0.4 * h01(j, i)), r * 0.04, L.core, a, GLOW); break; }
     case 'ice': for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + seed, l = r * (i % 2 ? 0.5 : 0.7); P.shard(px(g, r * 0.55), py(g, r * 0.55) + (flatRing ? 0.03 : 0), pz(g, r * 0.55), px(g, l) - x, py(g, l) - y, pz(g, l) - z, r * 0.17, g, i % 2 ? L.deep : L.main, a, 0.35); } P.plane(BODY, 'flake', x, y, z, X * r * 0.5, Y * r * 0.5, Z * r * 0.5, U * r * 0.5, V * r * 0.5, W * r * 0.5, L.core, a * 0.8); break;
     case 'light': { const g = t * 0.6 + seed, c = cos(g) * r * 1.25, s = sin(g) * r * 1.25; P.plane(BODY, 'sigil', x, y, z, X * c + U * s, Y * c + V * s, Z * c + W * s, U * c - X * s, V * c - Y * s, W * c - Z * s, L.deep, a); P.plane(GLOW, 'sigil', x, y, z, X * c + U * s, Y * c + V * s, Z * c + W * s, U * c - X * s, V * c - Y * s, W * c - Z * s, L.main, a * 0.5); break; }

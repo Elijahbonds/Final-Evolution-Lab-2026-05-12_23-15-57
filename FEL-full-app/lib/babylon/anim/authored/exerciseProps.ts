@@ -76,7 +76,7 @@ function slBoxSquat(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 /** ex_pistol / ex_pistol_goblet — the full single-leg squat, the free leg held long in front off the floor. */
-function pistol(scene: Scene, sk: Skeleton, name: string, hands: Pair): AnimationGroup | null {
+export function pistol(scene: Scene, sk: Skeleton, name: string, hands: Pair): AnimationGroup | null {
   const top: Pose = { bones: { ...STAND, RightUpLeg: [-44, 0, 0], RightLeg: [10, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.08, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: hands, poles: bothDir(0.3, -1, 0), hipsY: 0 };
   const low: Pose = { bones: { Hips: [36, 0, 0], Spine: [14, 0, 0], Neck: [-20, 0, 0], RightUpLeg: [-128, 0, 0], RightLeg: [4, 0, 0], RightFoot: [-10, 0, 0], LeftFoot: [-48, 0, 0] }, feet: { Left: [-0.08, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: hands, poles: bothDir(0.3, -1, 0), hipsY: -0.62, hipsZ: -0.08 };
   return run(scene, sk, name, 3.0, [at(top, 0, true), at(low, 1.2, true), at(low, 1.5, true)], true);
@@ -102,7 +102,7 @@ function bulgarian(scene: Scene, sk: Skeleton, name: string, bar: boolean): Anim
 // ── leg machines and benches ─────────────────────────────────────────────────────────────────────────────────────────
 /** ex_lying_leg_curl — face down on a bench, the knees just off its end: the heels curl up toward the glutes and lower. */
 function lyingLegCurl(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const base: Pose = { bones: { Hips: [90, 0, 0], Spine: [-4, 0, 0], Neck: [-24, 0, 0], LeftUpLeg: [0, 0, 3], RightUpLeg: [0, 0, -3], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.20, 0.42, 0.58), poles: bothDir(0.6, -0.2, -0.6), hipsY: -0.40 };
+  const base: Pose = { bones: { Hips: [90, 0, 0], Spine: [-4, 0, 0], Neck: [-24, 0, 0], LeftUpLeg: [0, 0, 3], RightUpLeg: [0, 0, -3], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.24, 0.42, 0.58), poles: bothDir(0.6, -0.2, -0.6), hipsY: -0.40 };
   const curl = (k: number): Pose => ({ ...base, bones: { ...base.bones, LeftLeg: [k, 0, 0], RightLeg: [k, 0, 0] } });
   return run(scene, sk, 'ex_lying_leg_curl', 2.4, [at(curl(4), 0, true), at(curl(112), 0.9, true), at(curl(112), 1.2, true)], true);
 }
@@ -116,15 +116,15 @@ function seatedKnee(scene: Scene, sk: Skeleton, name: string, from: number, to: 
 }
 /** ex_seated_calf — seated, the knees bent at right angles: the heels rise and lower, the hands on the knees. */
 function seatedCalf(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const down: Pose = { ...SEATED, bones: { ...SEATED.bones }, hands: both(0.20, 0.56, 0.40), poles: bothDir(0.6, -0.4, -0.4), hipsY: SEAT_Y };
-  const up: Pose = { ...down, bones: { ...down.bones, LeftFoot: [32, 0, 0], RightFoot: [32, 0, 0] }, feet: both(0.19, ANKLE + 0.08, 0.48), hands: both(0.20, 0.62, 0.40) };
+  const down: Pose = { ...SEATED, bones: { ...SEATED.bones }, hands: both(0.20, 0.595, 0.40), poles: bothDir(0.6, -0.4, -0.4), hipsY: SEAT_Y };
+  const up: Pose = { ...down, bones: { ...down.bones, LeftFoot: [32, 0, 0], RightFoot: [32, 0, 0] }, feet: both(0.19, ANKLE + 0.08, 0.48), hands: both(0.20, 0.655, 0.40) };
   return run(scene, sk, 'ex_seated_calf', 1.8, [at(down, 0, true), at(up, 0.6, true), at(up, 0.9, true)], true);
 }
 /** ex_standing_leg_curl — standing on the left, the hands on the hips: the right heel curls up toward the glute and lowers. */
 function standingLegCurl(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const hips: Pair = { Left: [0.04, -0.42, 0.08], Right: [-0.04, -0.42, 0.08] };
   const p = (k: number): Pose => ({ bones: { ...STAND, RightUpLeg: [6, 0, 0], RightLeg: [k, 0, 0], RightFoot: [k > 60 ? 30 : 0, 0, 0] }, feet: { Left: [-0.09, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: hips, poles: bothDir(1, -0.2, 0), hipsY: 0 });
-  return run(scene, sk, 'ex_standing_leg_curl', 2.2, [at(p(6), 0, true), at(p(118), 0.8, true), at(p(118), 1.1, true)], true);
+  return run(scene, sk, 'ex_standing_leg_curl', 2.2, [at(p(22), 0, true), at(p(118), 0.8, true), at(p(118), 1.1, true)], true);
 }
 
 // ── hip thrusts and bridges ───────────────────────────────────────────────────────────────────────────────────────────
@@ -133,8 +133,8 @@ function standingLegCurl(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function hipThrust(scene: Scene, sk: Skeleton, name: string, oneLeg: boolean): AnimationGroup | null {
   const free: Record<string, Deg3> = oneLeg ? { RightUpLeg: [-62, 0, 0], RightLeg: [92, 0, 0] } : {};
   const feet: Pair = oneLeg ? { Left: [-0.14, ANKLE, 0.42] } : both(0.18, ANKLE, 0.42);
-  const up: Pose = { bones: { Hips: [-92, 0, 0], Spine: [0, 0, 0], Neck: [26, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.26, 0.58, 0.02), poles: bothDir(0.8, 0.4, 0), hipsY: -0.45 };
-  const down: Pose = { bones: { Hips: [-58, 0, 0], Spine: [0, 0, 0], Neck: [30, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.26, 0.32, -0.02), poles: bothDir(0.8, 0.4, 0), hipsY: -0.70, hipsZ: -0.04 };
+  const up: Pose = { bones: { Hips: [-92, 0, 0], Spine: [0, 0, 0], Neck: [26, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.29, 0.67, -0.01), poles: bothDir(0.8, 0.4, 0), hipsY: -0.45 };
+  const down: Pose = { bones: { Hips: [-58, 0, 0], Spine: [0, 0, 0], Neck: [30, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.29, 0.41, 0.01), poles: bothDir(0.8, 0.4, 0), hipsY: -0.70, hipsZ: -0.04 };
   return run(scene, sk, name, 2.4, [at(down, 0, true), at(up, 0.8, true), at(up, 1.2, true)], true);
 }
 /** The bridge's floor and top (exercise.ts ex_bridge). */
@@ -145,10 +145,13 @@ function bridgeMarch(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const lift = (s: Side): Pose => ({ ...BRIDGE_UP, feet: { [s === 'Left' ? 'Right' : 'Left']: BRIDGE_UP.feet![s === 'Left' ? 'Right' : 'Left'], [s]: [sx(s, 0.14), 0.40, 0.34] } as Pair, kneePoles: bothDir(0.1, 1, 0.6) });
   return run(scene, sk, 'ex_bridge_march', 3.2, [at(BRIDGE_UP, 0, true), at(lift('Left'), 0.8, true), at(BRIDGE_UP, 1.6, true), at(lift('Right'), 2.4, true)], true);
 }
+/** ex_bridge_bar — the glute bridge under a bar: it lies across the hips, both hands on it, and goes up and down with them (lane/workout-moves, 2026-12-29). */
+const bridgeBar = (scene: Scene, sk: Skeleton): AnimationGroup | null => run(scene, sk, 'ex_bridge_bar', 2.4, [at(BAR_DOWN, 0, true), at(BAR_UP, 0.8, true), at(BAR_UP, 1.3, true)], true);
+const BAR_DOWN: Pose = { ...BRIDGE_DOWN, hands: both(0.29, 0.30, 0.02), poles: bothDir(1, 0.2, 0) }, BAR_UP: Pose = { ...BRIDGE_UP, hands: both(0.29, 0.52, 0.02), poles: bothDir(1, 0.2, 0) };
 /** ex_bridge_sl — the single-leg glute bridge: the right leg long and lifted, the left foot drives the hips up. */
 function bridgeSl(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const down: Pose = { ...BRIDGE_DOWN, feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.42, 0.86] }, kneePoles: bothDir(0.1, 1, 0.2) };
-  const up: Pose = { ...BRIDGE_UP, feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.62, 0.90] }, kneePoles: bothDir(0.1, 1, 0.4) };
+  const down: Pose = { ...BRIDGE_DOWN, hands: both(0.30, 0.04, -0.27), feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.42, 0.86] }, kneePoles: bothDir(0.1, 1, 0.2) };
+  const up: Pose = { ...BRIDGE_UP, hands: both(0.30, 0.04, -0.27), feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.62, 0.90] }, kneePoles: bothDir(0.1, 1, 0.4) };
   return run(scene, sk, 'ex_bridge_sl', 2.4, [at(down, 0, true), at(up, 0.8, true), at(up, 1.2, true)], true);
 }
 /** ex_bridge_feetup — the bridge with the feet on a bench in front. */
@@ -175,7 +178,7 @@ function nordic(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 // ── bars ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const BAR_Y = 2.20;
+export const BAR_Y = 2.20;
 /** ex_pullup / ex_chinup / ex_dead_hang / ex_scap_pullup — hanging from the bar overhead: pull the chin over it and lower;
  *  the chin-up with the hands closer and the elbows forward; the hang held; the shoulders set down and up on long arms. */
 function hang(scene: Scene, sk: Skeleton, name: string, kind: 'pull' | 'chin' | 'hang' | 'scap'): AnimationGroup | null {
@@ -216,7 +219,7 @@ function invertedRow(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 /** ex_dip / ex_dip_hold — on the parallel bars, arms long: lower until the elbows are bent to a right angle and press up. */
-function dip(scene: Scene, sk: Skeleton, name: string, hold: boolean): AnimationGroup | null {
+export function dip(scene: Scene, sk: Skeleton, name: string, hold: boolean): AnimationGroup | null {
   const legs = { LeftUpLeg: [14, 0, 2] as Deg3, RightUpLeg: [14, 0, -2] as Deg3, LeftLeg: [76, 0, 0] as Deg3, RightLeg: [76, 0, 0] as Deg3, LeftFoot: [20, 0, 0] as Deg3, RightFoot: [20, 0, 0] as Deg3 };
   const top: Pose = { bones: { Hips: [6, 0, 0], Spine: [2, 0, 0], ...legs }, handsAt: both(0.27, 1.14, 0.02), poles: bothDir(0.2, 0, -1), hipsY: 0.24 };
   if (hold) return loop(scene, sk, name, 3.0, [at(top, 0, true), at({ ...top, bones: { ...top.bones, Spine1: [-2, 0, 0] } }, 1.5, true)]);
@@ -226,7 +229,7 @@ function dip(scene: Scene, sk: Skeleton, name: string, hold: boolean): Animation
 /** ex_bench_dip (/ _bent) — the hands on a bench edge behind, the legs long (or bent) in front: lower the hips toward the floor
  *  by bending the elbows straight back, press up. */
 function benchDip(scene: Scene, sk: Skeleton, name: string, bent: boolean): AnimationGroup | null {
-  const feet = bent ? both(0.13, ANKLE, 0.40) : both(0.12, 0.07, 0.66);
+  const feet = bent ? both(0.13, ANKLE, 0.40) : both(0.12, 0.07, 0.62);   // (at 0.66 the straight legs did not reach: the heels came 5 cm off the floor at the top)
   const legBones: Record<string, Deg3> = bent ? {} : { LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] };
   const top: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], ...legBones }, feet, kneePoles: bothDir(0.1, 1, 0.4), handsAt: both(0.22, BENCH_TOP + 0.02, -0.30), poles: bothDir(0, 0, -1), hipsY: -0.46, hipsZ: -0.18 };
   const low: Pose = { ...top, bones: { Hips: [4, 0, 0], Spine: [2, 0, 0], ...legBones }, hipsY: -0.74, hipsZ: -0.16 };
@@ -235,7 +238,7 @@ function benchDip(scene: Scene, sk: Skeleton, name: string, bent: boolean): Anim
 
 // ── push-ups with the hands or feet raised, against a wall, off the floor ────────────────────────────────────────────
 // (lane/workout-moves: down for a second under control, a short stop, up a little quicker, as ex_pushup; they went down quicker than they came up)
-function pushVariant(scene: Scene, sk: Skeleton, name: string, top: Pose, bottom: Pose, opts: ContactOpts = {}): AnimationGroup | null {
+export function pushVariant(scene: Scene, sk: Skeleton, name: string, top: Pose, bottom: Pose, opts: ContactOpts = {}): AnimationGroup | null {
   return rep(scene, sk, name, top, bottom, 1.0, 0.25, 0.75, 0.4, { pivot: true, ...opts });
 }
 /** The hands on a bench: one straight body from the toes to the head (exerciseKit plank), the chest to the bench's edge and back to long arms. */
@@ -243,8 +246,8 @@ const INCLINE_AZ = -0.66;
 const INCLINE_TOP: Pose = { ...plank(BENCH_TOP + PLANK_TOP - 0.02, PLANK_ANKLE, INCLINE_AZ), handsAt: both(0.25, BENCH_TOP + 0.03, 0.54), poles: bothDir(0.6, 0.2, -0.7) };
 const INCLINE_LOW: Pose = { ...INCLINE_TOP, ...plank(BENCH_TOP + PLANK_LOW, PLANK_ANKLE, INCLINE_AZ), poles: bothDir(0.6, 0.4, -0.7) };
 /** The toes on a bench: the same line, the head end lower. */
-const DECLINE_TOP: Pose = { ...HIGH_PLANK, ...plank(PLANK_TOP, BENCH_TOP + PLANK_ANKLE, -0.90) };
-const DECLINE_LOW: Pose = { ...LOW_PLANK, ...plank(PLANK_LOW + 0.02, BENCH_TOP + PLANK_ANKLE, -0.90) };
+export const DECLINE_TOP: Pose = { ...HIGH_PLANK, ...plank(PLANK_TOP, BENCH_TOP + PLANK_ANKLE, -0.90) };
+export const DECLINE_LOW: Pose = { ...LOW_PLANK, ...plank(PLANK_LOW + 0.02, BENCH_TOP + PLANK_ANKLE, -0.90) };
 const WALL_TOP: Pose = { bones: { Hips: [12, 0, 0], Spine: [0, 0, 0], Neck: [-6, 0, 0] }, feet: both(0.12, ANKLE + 0.02, -0.06), kneePoles: bothDir(0, 0, 1), handsAt: both(0.24, 1.30, 0.67), poles: bothDir(0.6, -0.3, -0.6), hipsY: -0.02 };
 const WALL_LOW: Pose = { ...WALL_TOP, bones: { ...WALL_TOP.bones, Hips: [22, 0, 0], LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0] }, feet: both(0.12, ANKLE + 0.06, -0.06), handsAt: both(0.27, 1.30, 0.67), poles: bothDir(0.8, -0.2, -0.5), hipsY: -0.04, hipsZ: 0.10 };
 /** ex_plyo_pushup — the push-up driven hard enough that the hands leave the floor at the top, and land soft. */
@@ -328,8 +331,8 @@ export function padElbowRep(scene: Scene, sk: Skeleton, name: string, single: bo
 }
 /** The elbow angles of the pad's two ends, for the machine that shares it (exerciseFamilies8.ts ex_machine_triceps). */
 export const PAD_ELBOW = { long: PREACHER_LONG, bent: PREACHER_TOP } as const;
-// 2.3 s with the 0.3 s rest, as before
-const preacher = (scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null => padElbowRep(scene, sk, name, single, PREACHER_LONG, PREACHER_TOP, [0.8, 0.2, 1.0], 2.3);
+// 2.3 s with the 0.3 s rest, as before; one arm starts at 18°: at 12° its dumbbell met the body
+const preacher = (scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null => padElbowRep(scene, sk, name, single, single ? 18 : PREACHER_LONG, PREACHER_TOP, [0.8, 0.2, 1.0], 2.3);
 /** The concentration curl: seated, leaning over, the right elbow braced inside the right thigh: the dumbbell curls up. */
 function concentration(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const base: Pose = { ...SEATED, bones: { ...SEATED.bones, Hips: [30, 0, 0], Spine: [10, 0, 0], Neck: [-20, 0, 0] }, feet: both(0.30, ANKLE, 0.44), kneePoles: bothDir(0.5, 0.3, 1), hipsY: SEAT_Y };
@@ -350,12 +353,12 @@ const alt = (name: string, p: { a: Pose; b: Pose; t: [number, number, number, nu
 export const PROP_BUILDERS: readonly [string, Builder][] = [
   ['ex_step_up', (scene, sk) => stepUp(scene, sk, 'ex_step_up', false)], ['ex_step_up_knee', (scene, sk) => stepUp(scene, sk, 'ex_step_up_knee', true)], ['ex_step_up_lat', stepUpLateral],
   ['ex_step_down', (scene, sk) => stepDown(scene, sk, 'ex_step_down', false)], ['ex_step_down_lat', (scene, sk) => stepDown(scene, sk, 'ex_step_down_lat', true)],
-  ['ex_sl_box_squat', slBoxSquat], ['ex_pistol', (scene, sk) => pistol(scene, sk, 'ex_pistol', ARMS_FWD)], ['ex_pistol_goblet', (scene, sk) => pistol(scene, sk, 'ex_pistol_goblet', CHEST)], ['ex_skater_squat', skaterSquat],
+  ['ex_sl_box_squat', slBoxSquat], ['ex_pistol', (scene, sk) => pistol(scene, sk, 'ex_pistol', ARMS_FWD)], ['ex_pistol_goblet', (scene, sk) => pistol(scene, sk, 'ex_pistol_goblet', { Left: [0.12, -0.13, 0.27], Right: [-0.12, -0.13, 0.27] })], ['ex_skater_squat', skaterSquat],
   ['ex_bulgarian', (scene, sk) => bulgarian(scene, sk, 'ex_bulgarian', false)], ['ex_bulgarian_bar', (scene, sk) => bulgarian(scene, sk, 'ex_bulgarian_bar', true)],
   ['ex_lying_leg_curl', lyingLegCurl], ['ex_seated_leg_curl', (scene, sk) => seatedKnee(scene, sk, 'ex_seated_leg_curl', 4, 100, false)],
   ['ex_leg_extension', (scene, sk) => seatedKnee(scene, sk, 'ex_leg_extension', 92, 6, false)], ['ex_leg_extension_one', (scene, sk) => seatedKnee(scene, sk, 'ex_leg_extension_one', 92, 6, true)],
   ['ex_seated_calf', seatedCalf], ['ex_standing_leg_curl', standingLegCurl],
-  ['ex_hip_thrust', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust', false)], ['ex_hip_thrust_sl', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust_sl', true)],
+  ['ex_bridge_bar', bridgeBar], ['ex_hip_thrust', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust', false)], ['ex_hip_thrust_sl', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust_sl', true)],
   ['ex_bridge_march', bridgeMarch], ['ex_bridge_sl', bridgeSl], ['ex_bridge_feetup', bridgeFeetUp], ['ex_slider_curl', sliderCurl], ['ex_nordic', nordic],
   ['ex_pullup', (scene, sk) => hang(scene, sk, 'ex_pullup', 'pull')], ['ex_chinup', (scene, sk) => hang(scene, sk, 'ex_chinup', 'chin')],
   ['ex_dead_hang', (scene, sk) => hang(scene, sk, 'ex_dead_hang', 'hang')], ['ex_scap_pullup', (scene, sk) => hang(scene, sk, 'ex_scap_pullup', 'scap')],

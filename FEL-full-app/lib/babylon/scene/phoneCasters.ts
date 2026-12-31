@@ -16,12 +16,14 @@
 // wireframe sleeve over the real net — the rim and the net already throw that shadow, and each flash re-baked the phone's
 // shadow cache (3-Point, phone sweep).
 //   dunk_takeoff_mark               the Dunk's take-off mark, a see-through strip lying on the court (lane/dunk-row)
+//   downpour, drizzle, gust, skitter and pack_<kind>   the story's sculpted monsters (lane/monster-bar, art.monsterOne; no other mesh has
+//                  these names): always moving, so each was drawn again every frame; the soft dark under their feet stands in
 //
 // MOBILE TIER ONLY. Desktop and high keep every caster they had: their map is 4096² with cascades, where nothing here is
 // asked to change. The main pass is untouched on every tier (each part still draws where the camera sees it).
 
 /** Caster names a phone keeps out of its shadow map. */
-export const PHONE_NO_CAST = /^(acc_|eyes(_|$)|KitSole_|threat_(cue|arrow)_|mook_bar_|juice_(rim|net)$|dunk_takeoff_mark$)/;
+export const PHONE_NO_CAST = /^(acc_|eyes(_|$)|KitSole_|threat_(cue|arrow)_|mook_bar_|juice_(rim|net)$|dunk_takeoff_mark$|(pack_)?(downpour|drizzle|gust|skitter)$)/;
 
 /** Pure: does this tier skip this mesh as a shadow caster? Only the mobile tier skips anything. */
 export function phoneSkipsCaster(name: string | null | undefined, tier: string): boolean {

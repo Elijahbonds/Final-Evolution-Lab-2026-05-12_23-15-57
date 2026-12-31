@@ -2,6 +2,7 @@
 // answers empty) over a wider list of screens, for the screens contact sheets. Built by ./screens-static.mts with buildRig.
 import { Fragment, cloneElement, createElement as h, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { StatusRail } from '@/components/shell/status-rail';
 import { TabBar } from '@/components/shell/tab-bar';
 import { ErrorScreen, LoadingScreen } from '@/components/ui/fel/page-states';
@@ -15,10 +16,13 @@ type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
 
 const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; wallet?: { coins: number; shards: number; lc: number }; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
   'landing': { path: '/', signedIn: false, load: () => import('@/app/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-P4 (2026-12-29): the landing with ui.p7First60Onboarding on (it ships 0), so the hero's "no account needed" line is drawn
+  'landing-first60': { path: '/', signedIn: false, load: async () => { const f = await import('@/lib/feel-panel/feel'); f.setFeelUser(true); f.setFeelSession(null); f.setFeelOverride('ui.p7First60Onboarding', 1); return import('@/app/page'); }, props: { searchParams: {}, params: {} } },
   'login': { path: '/login', signedIn: false, load: () => import('@/app/login/page'), props: { searchParams: {}, params: {} } },
   'signup': { path: '/signup', signedIn: false, load: () => import('@/app/signup/page'), props: { searchParams: {}, params: {} } },
   'try': { path: '/try', signedIn: false, load: () => import('@/app/try/page'), props: { searchParams: {}, params: {} } },
   'welcome': { path: '/welcome', signedIn: true, load: () => import('@/app/welcome/page'), props: { searchParams: {}, params: {} } },
+  'play-guest': { path: '/play', signedIn: false, load: () => import('@/app/play/page'), props: { searchParams: {}, params: {} } },
   'play': { path: '/play', signedIn: true, load: () => import('@/app/play/page'), props: { searchParams: {}, params: {} } },
   'modes': { path: '/modes', signedIn: true, load: () => import('@/app/modes/page'), props: { searchParams: {}, params: {} } },
   'venues': { path: '/venues', signedIn: true, load: () => import('@/app/venues/page'), props: { searchParams: {}, params: {} } },
@@ -47,6 +51,7 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; w
   'challenges': { path: '/profile/challenges', signedIn: true, load: () => import('@/app/profile/challenges/page'), props: { searchParams: {}, params: {} } },
   'cards': { path: '/cards', signedIn: true, load: () => import('@/app/cards/page'), props: { searchParams: {}, params: {} } },
   'creator': { path: '/creator', signedIn: true, load: () => import('@/app/creator/page'), props: { searchParams: {}, params: {} } },
+  'creator-hoops': { path: '/creator/hoops', signedIn: true, load: () => import('@/app/creator/hoops/page'), props: { searchParams: {}, params: {} } },
   'create': { path: '/create', signedIn: true, load: () => import('@/app/create/page'), props: { searchParams: {}, params: {} } },
   'store': { path: '/store', signedIn: true, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
   // QUALITY-PLAN Q4: the same page for a player who holds Lab Credits (the top bar names the one balance)
@@ -126,6 +131,9 @@ w.__SCENE = scene;
 w.__PATH = cfg.path;
 w.__SESSION = cfg.signedIn ? { user: { id: 'u1', name: 'Jordan Reyes', email: 'jordan@example.com', ...(cfg.role ? { role: cfg.role } : {}) }, expires: '2099-01-01' } : null;
 try { localStorage.clear(); } catch { /* a fresh page anyway */ }
+// `#scene?feel=ui.v2MenuGlass:1` draws a page with feel-panel switches set, as games-entry.tsx does (screens-static.mts --feel=…)
+{ const f = (new URLSearchParams(location.hash.split('?')[1] ?? '').get('feel') ?? '').split(',').filter(Boolean);
+  if (f.length) { setFeelUser(true); setFeelSession(null); for (const kv of f) { const [k, v] = kv.split(':'); setFeelOverride(k, Number(v)); } } }
 
 // Every API answers "nothing yet": the page's empty state, which is what a new account sees.
 window.fetch = (async (input: RequestInfo | URL) => {

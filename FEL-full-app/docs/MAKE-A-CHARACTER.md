@@ -47,6 +47,7 @@ If a step stops, the message says whether to change the file or whether it is th
 | `role` | `player` (someone may dress them and shape their face) or `opponent` (they are who they are: a smaller file without the builder's extra shapes) |
 | `sex` | `man`, `woman` |
 | `build` | `slim`, `athletic`, `strong`, `heavy` (soft and wide), `big` (heavy with a lot of muscle) |
+| `height` | opponents only: metres from the floor to the top of the head without hair, 1.55 to 2.15. Without it, about 1.71 |
 | `age` | 18 to 60; 25 when left out |
 | `roots` | the bones of the face, in parts that add up to 100: `african`, `european`, `asian` |
 | `skin` | `deep`, `dark`, `brown`, `tan`, `olive`, `light`, `fair` |

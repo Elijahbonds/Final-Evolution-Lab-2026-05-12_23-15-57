@@ -1,7 +1,7 @@
 # Clean the moves in Blender
 
 One pass takes every move the game plays, fixes it in Blender, and writes a second copy beside the shipped one. The game plays the second copy
-only while the knob `anim.cleanClipsOn` is 1. You edit no game code. A Mac can run all of it. Run everything from `FEL-full-app/`.
+only while the knob `anim.cleanClipsOn` is 1 (it is, since 2026-12-30), and never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena. You edit no game code. A Mac can run all of it. Run everything from `FEL-full-app/`.
 
 You need Blender's Python (5.2 or later) with numpy: either `pip install bpy numpy` in a Python environment of its own, or Blender's own
 program (`blender -b --python scripts/anim/clean/clean.py -- <the same words>`). It is a tool on your machine, never part of the app.
@@ -71,9 +71,26 @@ game plays them in turn under the move's own name (`lib/babylon/anim/moveVersion
 
 `keep` lists clips that must stay as they are. Put a clip there when the new one is not better to the eye.
 
+## An upper arm wrung round: `clean.py --shoulder`
+
+`packs.json` names under `shoulder` the clips, and the arm of each, where the elbow went round the arm until the upper arm stood 136 to 180 degrees round in
+its shoulder (both hook shots, the post-up, the ankle slip). The tool moves only that elbow, round the line from shoulder to wrist, to where a real one is
+(94 degrees at most), and the hand turns with the forearm. The wrist stays within 0.03 mm, the other bones and the length are the file's. It writes `shoulder.json`
+alone; the game plays it in 1v1 and 3v3 when `anim.shoulderClipsOn` is 1. Measure with `npx tsx scripts/probes/motion-bar/clip-shoulder.ts bball_hook hinge=1 [mended=1]`.
+
+## An arm that goes through the chest: `clean.py --arms`
+
+`packs.json` names under `arms` the hang layup, the spin layup and the drop step. In them the free hand was held to a ball out of its reach, so the elbow locked and the
+upper arm went across through the chest; in the spin both hands went behind the back. `--shoulder` cannot mend that (it only swings the elbow, and the only free place
+was in the chest), so this tool draws the hand's and the elbow's path again over the whole clip: the cheapest way that keeps the elbow bent, in front, and out of the
+chest, neck and head. The release, the landing, the length, the body and the legs are the file's. It writes `arms.json` alone; the game plays it in 1v1 and 3v3 when
+`anim.armClipsOn` is 1. In the spin the ball's way before the release is now tucked in front of the body.
+
 ## Rules
 
 - Never change a clip's length, the frame of a contact, a release or a take-off, a speed or a timing window. Write down what the clip needs and ask the owner.
 - Never raise a limit to get a pass. Never edit the files in `public/models/clips/clean/` by hand.
-- The Physics Arena keeps its old clips (`lib/babylon/anim/cleanClips.ts` leaves it out).
+- The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena keep their old clips (one rule: `lib/babylon/anim/cleanMotion.ts`).
+- **If you repair a move by hand that has a cleaned copy, clean it again or take the copy out.** The copy plays in place of your repair. On 2026-12-30 that was
+  true of the batter's stance, the flinch (four versions) and 217 exercise demos: those copies are gone (`keep` in `scripts/anim/clean/packs.json`), and the standing dribble was cleaned again.
 - An exercise must stay correct. If a demo shows bad technique, list it in `docs/MOTION-BAR.md`. Do not invent coaching text.

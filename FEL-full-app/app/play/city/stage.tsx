@@ -93,6 +93,7 @@ import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGree
 import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 // lane/homes-cities (homes.on, homes.build; ship 0): your home's cards and its build tool
+import { HomeVisitBar } from './homeVisits';
 import { HomeBuildLayer, HomeCardBody, HomeChip, HomeDoorNote, isHomeSpot, useHomes } from './homeLayer';
 import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
 import { HOME_ID } from '@/lib/homes/uses';
@@ -347,6 +348,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
         </div>
       )}
       {!cardUp && phase === 'playing' && !homes.building && !mapOpen && <div className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm"><HomeDoorNote /></div>}{/* lane/homes-cities */}
+      {homes.on && <div className="pointer-events-none absolute inset-x-4 top-[7.5rem] z-10 mx-auto max-w-sm"><HomeVisitBar homes={homes.on} show={!cardUp && phase === 'playing' && !homes.building && !mapOpen} /></div>}{/* lane/homes-cities: homes.visits, 0 = nothing */}
       {cardUp && spot && (
         <div data-testid="city-walkup" className={homes.seated ? `absolute inset-x-4 ${touch ? 'bottom-[14.75rem] landscape:bottom-2' : 'bottom-6'} z-10 mx-auto flex max-w-[17rem] items-center justify-between gap-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-2 pl-4 backdrop-blur` : `absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>{/* lane/homes-cities: on a seat, a low bar at the foot: your face and feet stay clear */}
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
@@ -426,7 +428,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <EventPrompt on={phase === 'playing' && !mapOpen} /><HypePoster on={phase === 'playing' && !mapOpen} district={city.district} />{/* quality pass 15 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} world={worldSeamsOn() ? <WorldMapBody here="city" doors={{ sanctuary: c2.doors.story && sanctuaryDoorOn(), story: STORY_NAMES.mode }} onGo={goPlace} /> : null} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !mapOpen && !cardUp && !homes.building && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      {phase === 'playing' && !mapOpen && !cardUp && !homes.building && <TravelHint press={(d) => busRef.current?.emit({ t: 'button', btn: 'R1', pressed: d })} on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
       <FindNote on={phase === 'playing' && !mapOpen && !cardUp} />{/* lane/travel */}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>

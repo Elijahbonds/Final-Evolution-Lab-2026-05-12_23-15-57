@@ -38,7 +38,7 @@ import { faceFoeOn, noteTarget } from './fightNotes';   // lane/fight-moves
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
 import {
-  cycleLock, isHostile, lockCandidates, lockHolds, lockPoint, pickLock, pickLockAim, type LockAsk, type LockCandidate, yawTo, type PartsOf,
+  cycleLock, foesFirst, isHostile, lockCandidates, lockHolds, lockPoint, pickLock, pickLockAim, type LockAsk, type LockCandidate, yawTo, type PartsOf,
 } from './lock';
 import { ProjectilePool } from './projectiles';
 import { drainStamina, spendStaminaSwing, tickStamina } from './stamina';
@@ -101,6 +101,8 @@ export interface CombatSystem extends AdventureSystem {
   bossPhaseOf(id: ActorId): number;
   /** lane/combat-hud: a registered boss's def (its name and phase thresholds, for the big HUD bar), null for anything else. */
   bossDefOf(id: ActorId): BossDef | null;
+  /** A thing to home onto, not a foe (MonsterDef.anchor). */
+  isAnchor(id: ActorId): boolean;
   /** lane/combat-hud: the supers thrown since the last drain (start / land / miss), appended to `out`; the queue empties. */
   drainSupers(out: SuperEvent[]): SuperEvent[];
   /** Read-only current combo count for an actor (0 when idle). */
@@ -256,6 +258,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   /** lane/lock-swarm: hostile only so it can be struck or homed onto (a light, a rim): it never attacks. */
   const harmless = (id: ActorId): boolean => monsters.get(id)?.def.aggroM === 0;
 
+  const isAnchor = (id: ActorId): boolean => monsters.get(id)?.def.anchor === true;   // lane/monster-bar
+
   // lane/lock-swarm (combat.lockAim): what the lock does by itself: goes on after a knock-out, is taken back from behind a wall, and a soft one
   // on the likely enemy while none is chosen
   interface AimState { inSec: number; next: boolean; lostId: ActorId | null; lostSec: number; softSec: number }
@@ -304,11 +308,11 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
   function acquire(ctx: AdventureStepContext, a: AdventureActor, camYaw: number, wish: { x: number; z: number; mag: number } | null = null): void {
     if (lockAimOn() && a.kind === 'player') {
-      const cands = lockCandidates(a, ctx.world, partsOf, LOCK.acquireM, harmless), i = pickLockAim(a, askOf(a, camYaw, wish), cands);
+      const cands = foesFirst(lockCandidates(a, ctx.world, partsOf, LOCK.acquireM, harmless), isAnchor), i = pickLockAim(a, askOf(a, camYaw, wish), cands);
       if (i >= 0) setLock(ctx, a, { actorId: cands[i].actorId, sinceSec: ctx.tSec, hard: true });
       return;
     }
-    const cands = lockCandidates(a, ctx.world, partsOf, LOCK.acquireM, harmless);
+    const cands = foesFirst(lockCandidates(a, ctx.world, partsOf, LOCK.acquireM, harmless), isAnchor);
     const i = pickLock(a, camYaw, cands);
     if (i < 0) return;
     setLock(ctx, a, { actorId: cands[i].actorId, part: cands[i].part, sinceSec: ctx.tSec, hard: true });
@@ -318,7 +322,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (!a.lock) return;
     const cur = lockPoint(a.lock, ctx.world, partsOf, scratchPoint);
     if (!cur) return;
-    const cands = lockCandidates(a, ctx.world, partsOf);
+    const cands = foesFirst(lockCandidates(a, ctx.world, partsOf), isAnchor);
     const i = cycleLock(a, { x: cur.x, z: cur.z, actorId: a.lock.actorId, part: a.lock.part }, dir, cands);
     if (i < 0) return;
     setLock(ctx, a, { actorId: cands[i].actorId, part: cands[i].part, sinceSec: ctx.tSec, hard: true });
@@ -580,6 +584,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (d - o.radius > range) continue;
       if (Math.abs(o.pos.y - a.pos.y) > vReach + o.height * 0.5) continue;
       if (d > 0.3 && Math.abs(wrap(yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z) - aimYaw)) > half) continue;
+      if (ctx.world.walled?.(a.pos, o.pos)) continue;   // lane/world-change: raised stone is cover, both ways
       hits.push(o);
       const score = o === target ? -1 : d;
       if (score < primaryD) { primaryD = score; primary = o; }
@@ -729,6 +734,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (d - o.radius > atk.range) continue;
       if (Math.abs(o.pos.y - a.pos.y) > vReach + o.height * 0.5) continue;
       if (atk.kind !== 'nova' && d > 0.3 && Math.abs(wrap(yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z) - lineYaw)) > half) continue;
+      if (ctx.world.walled?.(a.pos, o.pos)) continue;   // lane/world-change
       applyHit(ctx.bus, ctx.tSec, a, o, spec);
     }
   }
@@ -805,6 +811,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     bossPhaseOf(id) { const b = bosses.get(id); return b ? b.phase + 1 : 0; },
     bossDefOf(id) { return bosses.get(id)?.def ?? null; },
+    isAnchor,
 
     drainSupers(out) { for (const e of superEvents) out.push(e); superEvents.length = 0; return out; },
 

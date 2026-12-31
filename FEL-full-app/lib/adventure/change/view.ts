@@ -7,7 +7,7 @@
  */
 import { Color3, DynamicTexture, Matrix, Mesh, Quaternion, StandardMaterial, Texture, Vector3, VertexBuffer, VertexData, type Scene } from '@babylonjs/core';
 import { ICE_EDGE_DROP, MEND_SHARE, RISE_SEC, amountOf, familyOf, type ChangeField, type Stamp } from './state';
-import { GroundPatch, MAX_QUADS, QUAD_TRIS, noise, quadsFor, type PatchGround, type Rgb } from './patch';
+import { GroundPatch, MAX_QUADS, QUAD_M, QUAD_TRIS, noise, quadsFor, type PatchGround, type Rgb } from './patch';
 import { FLOWERS_MAX, flowerGeo, flowerSpots, iceGeo, stoneGeo, type Geo } from './shapes';
 
 /** The land mesh this patch is let into (the Coast: zoneView's `ground`). */
@@ -79,7 +79,7 @@ class Heap {
 function moving(s: Stamp, t: number): boolean { return t - s.t0 < RISE_SEC + 0.05 || (s.k !== 'floe' && s.until - t < (s.until - s.t0) * MEND_SHARE); }
 const rising = (s: Stamp, t: number): boolean => t - s.t0 < RISE_SEC + 0.05;
 
-export function mountChangeView(scene: Scene, field: ChangeField, ground: ChangeGround, o: { rockAt?: (x: number, z: number) => boolean } = {}): ChangeView {
+export function mountChangeView(scene: Scene, field: ChangeField, ground: ChangeGround, o: { rockAt?: (x: number, z: number) => boolean; /** only the raised stone: the marks are drawn elsewhere (marksPen.ts) */ stoneOnly?: boolean; /** light of the stone's own, for a place whose shade is darker than the Coast's */ lift?: number } = {}): ChangeView {
   // ── the ground patch: the land's own material, so light, sand and colour are the land's
   const patch = new GroundPatch(ground, ground.uvM);
   const pm = new Mesh('__change_ground', scene);
@@ -94,8 +94,8 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   const mat = (name: string, tex: Texture | null, spec: number): StandardMaterial => {
     const m = new StandardMaterial(name, scene); m.diffuseTexture = tex; m.specularColor = new Color3(spec, spec, spec); m.specularPower = 48; own.push(m); if (tex) own.push(tex); return m;
   };
-  const stoneMat = mat('__change_stone_mat', stoneTexture(scene), 0.04);
-  const iceMat = mat('__change_ice_mat', iceTexture(scene), 0.5); iceMat.emissiveColor = new Color3(0.22, 0.28, 0.32);
+  const stoneMat = mat('__change_stone_mat', stoneTexture(scene), 0.04); if (o.lift) stoneMat.emissiveColor = new Color3(o.lift, o.lift, o.lift);
+  const iceMat = mat('__change_ice_mat', o.stoneOnly ? null : iceTexture(scene), 0.5); iceMat.emissiveColor = new Color3(0.22, 0.28, 0.32);
   const stones = new Heap(scene, '__change_stone', stoneMat), ice = new Heap(scene, '__change_ice', iceMat);
 
   // ── flowers: one mesh, an instance each
@@ -126,7 +126,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   };
 
   const layGround = (): void => {
-    const quads = quadsFor(field.list, ground.open);
+    const quads = o.stoneOnly ? [] : quadsFor(field.list, ground.open);
     if (patch.set(quads)) {
       pm.updateVerticesData(VertexBuffer.UVKind, patch.uvs);
       ground.cut(quads);
@@ -143,6 +143,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
 
   const layFlowers = (): void => {
     let n = 0;
+    if (o.stoneOnly) return;
     for (let q = field.list.length - 1; q >= 0; q--) {
       const s = field.list[q];
       if (s.k !== 'bloom') continue;
@@ -150,7 +151,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
       for (const [x, z, size, turn, hue] of flowerSpots(s)) {
         if (n >= FMAX) break;
         const k = Math.max(0.01, size * a);
-        Quaternion.RotationYawPitchRollToRef(turn, (hue - 0.5) * 0.3, 0, Q); S3.set(k, k, k); T3.set(x, field.land(x, z, ground.trueY(x, z)), z);
+        Quaternion.RotationYawPitchRollToRef(turn, (hue - 0.5) * 0.3, 0, Q); S3.set(k, k, k); T3.set(x, patch.flatAt(x, z) ?? field.land(x, z, ground.trueY(x, z)), z);
         Matrix.ComposeToRef(S3, Q, T3, M); M.copyToArray(fm, n * 16);
         const p = PETALS[Math.floor(hue * PETALS.length) % PETALS.length]; fc[n * 4] = p.r; fc[n * 4 + 1] = p.g; fc[n * 4 + 2] = p.b; fc[n * 4 + 3] = 1;
         n++;
@@ -176,7 +177,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   };
 
   return {
-    recolor() { if (patch.count) { patch.forget(); layGround(); } },
+    recolor() { if (patch.count) { patch.recolor(); layGround(); } },
     sync(dt) {
       now += dt; sec += dt;
       const t = field.t, list = field.list;
@@ -184,6 +185,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
       if (field.rev !== rev || ground.rev() !== gRev) {
         const next = new Map(list.map((s) => [s.id, s]));
         for (const [id, s] of known) if (!next.has(id)) { local.delete(id); if (s.k === 'floe') sinking.push({ s, at: now }); }
+        if (ground.rev() !== gRev) patch.reshape();
         known = next; rev = field.rev; gRev = ground.rev();
         ground1 = stone1 = ice1 = flower1 = true;
       }
@@ -208,5 +210,9 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
     },
     dispose() { ground.cut([]); pm.dispose(false, false); stones.dispose(); ice.dispose(); flower.dispose(); for (const d of own) d.dispose(); },
   };
+}
+/** Just the raised stone, for flat places whose floor is not cut (the story): one draw while a stone is up, none otherwise. */
+export function mountStoneView(scene: Scene, field: ChangeField, material: StandardMaterial): ChangeView {
+  return mountChangeView(scene, field, { material, uvM: QUAD_M, cut() {}, rev: () => 0, cornerY: () => 0, trueY: () => 0, open: () => false, color() {} }, { rockAt: () => true, stoneOnly: true, lift: 0.42 });
 }
 export const PATCH_TRIS_MAX = MAX_QUADS * QUAD_TRIS;

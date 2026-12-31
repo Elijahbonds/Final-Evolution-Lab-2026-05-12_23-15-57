@@ -27,6 +27,17 @@ describe('the ground patch', () => {
     expect(worst).toBeLessThan(0.05);
   });
 
+  it('a mark is colour only: under scorch or flowers the land keeps the old mesh\'s surface to the millimetre, on the steepest hill too', () => {
+    for (const [x, z] of [[cx, cz], [-122, 72], [-125, 66]]) {
+      const f = new ChangeField(); f.add({ k: 'bloom', x, z, y: 0, r: 2.6, len: 0, yaw: 0, h: 0, src: 'light' }); f.step(1);
+      const p = new GroundPatch(ground, PIECE_M); p.set(quadsFor(f.list, ground.open)); p.fill(f);
+      for (let a = x - 2; a < x + 2; a += 0.17) for (let b = z - 2; b < z + 2; b += 0.17) {
+        const i = Math.floor(a / 2) * 2, j = Math.floor(b / 2) * 2, u = (a - i) / 2, w = (b - j) / 2, A = cornerY(i, j), B = cornerY(i + 2, j), D = cornerY(i, j + 2), E = cornerY(i + 2, j + 2);
+        expect(p.drawnAt(a, b)!).toBeCloseTo(u + w <= 1 ? A + (B - A) * u + (D - A) * w : E + (D - E) * (1 - u) + (B - E) * (1 - w), 3);
+      }
+    }
+  });
+
   it('its outer edge lies on the old mesh, and the old mesh loses exactly the squares drawn here', () => {
     const f = new ChangeField(); f.add({ k: 'crater', x: cx, z: cz, y: 1, r: 2.8, len: 0, yaw: 0, h: 0.6, src: 'slam' }); f.step(1);
     const p = new GroundPatch(ground, PIECE_M), quads = quadsFor(f.list, ground.open); p.set(quads); p.fill(f);

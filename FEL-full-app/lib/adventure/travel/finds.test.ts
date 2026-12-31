@@ -1,6 +1,6 @@
 /** lane/travel, travel.finds: every find can be taken with the real movement in the real city, once, and only this device remembers. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
@@ -36,7 +36,7 @@ const turn = (want: number, has: number): number => Math.max(-1, Math.min(1, Mat
 afterEach(() => findsUi.set(null));
 
 describe('what there is', () => {
-  it('ships on (the owner, 2026-12-31)', () => { expect(TRAVEL_FINDS).toBe(1); expect(travelFindsOn()).toBe(true); });
+  it('ships on (owner 2026-12-30: "City events and finds")', () => { expect(TRAVEL_FINDS).toBe(1); expect(travelFindsOn()).toBe(true); });
   it('25 sky rings, a lantern on 12 roofs, a ring for every kicker, no id twice', () => {
     expect([of('sky').length, of('roof').length, of('ramp').length]).toEqual([25, 12, RAMPS.length]); expect(RAMPS.length).toBeGreaterThan(4);
     expect(new Set(ALL.map((f) => f.id)).size).toBe(ALL.length);
@@ -142,6 +142,17 @@ describe('what is remembered and shown', () => {
     v.frame(1, s); const n = v.shown; expect(n).toBeGreaterThan(1); expect(scene.meshes.length).toBe(1); expect(scene.textures.length).toBe(0); expect(v.mesh.isEnabled()).toBe(true);
     F.got.add(s.id); v.frame(1, s); expect(v.shown).toBe(n - 1);
     v.frame(1, { x: 5000, y: 0, z: 0 }); expect(v.mesh.isEnabled()).toBe(false);
+    v.dispose(); e.dispose();
+  });
+  it('a ramp\'s ring is not drawn across the lens, and is there again from further off; a sky ring is drawn wherever the camera is', () => {
+    const e = new NullEngine(), scene = new Scene(e), F = new Finds(ALL, null, { set: () => {} }), v = mountFindsView(scene, null, () => F.open(), true);
+    for (const kind of ['ramp', 'sky'] as const) {
+      const f = of(kind)[0], cam = new FreeCamera('c', new Vector3(f.x, f.y, f.z - 40), scene); scene.activeCamera = cam;
+      cam.computeWorldMatrix(true); v.frame(1, f); const n = v.shown;
+      cam.position.z = f.z - 4; cam.computeWorldMatrix(true); v.frame(1, f);
+      expect(v.shown, kind).toBeLessThanOrEqual(n); expect(v.shown === n, kind).toBe(kind === 'sky');
+      cam.dispose();
+    }
     v.dispose(); e.dispose();
   });
 });

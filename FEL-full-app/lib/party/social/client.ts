@@ -54,7 +54,7 @@ const browserIo = (): PartyIo => ({
 /** Reconnect waits: quick first (a blip, a reload), then patient. Gives up inside netd's resume grace. */
 export const PARTY_RETRY_MS = [400, 1000, 2000, 4000, 8000, 8000];
 /** lane/city-c10: the frames of the party's city presence and made-game room (server/netd/src/together.ts), handed to `tap` listeners. */
-export const TOGETHER_FRAMES: ReadonlySet<string> = new Set(['p_city', 'p_city_gone', 'p_watch', 'p_made']);
+export const TOGETHER_FRAMES: ReadonlySet<string> = new Set(['p_city', 'p_city_gone', 'p_watch', 'p_made', 'p_ground']);
 const PING_MS = 20_000;
 
 type Target = { create: true } | { code: string };

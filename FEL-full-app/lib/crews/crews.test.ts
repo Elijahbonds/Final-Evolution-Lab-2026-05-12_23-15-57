@@ -3,7 +3,7 @@
 // versioned, capped and safe to corrupt, the switches ship 0 and touch nothing, and no file of the pass can reach another person.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
 import { VENUES } from '@/lib/game-data';
@@ -34,8 +34,9 @@ class SpyStore implements CrewStorage {
 }
 function switchesOn(...ids: string[]): void {
   resetFeelForTests(); setFeelUser(true); setFeelSession(null);
-  for (const id of ids) setFeelOverride(id, 1);
+  for (const id of ['crew.card', 'crew.identity', 'crew.rivalry', 'rep.reputation', 'rep.rivalries', 'rep.card']) setFeelOverride(id, ids.includes(id) ? 1 : 0);   // they ship 1 since 2026-12-30: what is not named is off
 }
+beforeEach(() => switchesOn());
 afterEach(() => resetFeelForTests());
 
 const PLACES = crewPlaces();
@@ -202,9 +203,10 @@ describe('the crew look on this device', () => {
 });
 
 describe('the switches', () => {
-  it('ship 0, and the look and the rivals need the card', () => {
-    expect([CREW_CARD, CREW_IDENTITY, CREW_RIVALRY]).toEqual([0, 0, 0]);
-    expect([crewCardOn(), crewIdentityOn(), crewRivalryOn()]).toEqual([false, false, false]);
+  it('ship 1 (owner, 2026-12-30: turn those switches on), and the look and the rivals need the card', () => {
+    resetFeelForTests();
+    expect([CREW_CARD, CREW_IDENTITY, CREW_RIVALRY]).toEqual([1, 1, 1]);
+    expect([crewCardOn(), crewIdentityOn(), crewRivalryOn()]).toEqual([true, true, true]);
     switchesOn('crew.identity', 'crew.rivalry');
     expect([crewCardOn(), crewIdentityOn(), crewRivalryOn()]).toEqual([false, false, false]);
     switchesOn('crew.card');
@@ -215,7 +217,7 @@ describe('the switches', () => {
   it('the three rows are in the panel, in their group, with no quote mark in a label or hint', () => {
     const rows = FEEL_KNOBS.filter((k) => k.group === 'Social · quality pass 20');
     expect(rows.map((k) => k.id)).toEqual(['crew.card', 'crew.identity', 'crew.rivalry']);
-    for (const k of rows) { expect(k.def).toBe(0); expect(`${k.label}${k.hint ?? ''}`).not.toMatch(/['"`’‘“”]/); }
+    for (const k of rows) { expect(k.def).toBe(1); expect(`${k.label}${k.hint ?? ''}`).not.toMatch(/['"`’‘“”]/); }
   });
   it('with everything off: no card, no store is read or written, a pick is refused', () => {
     const prefs = new SpyStore(); const rep = repStore();

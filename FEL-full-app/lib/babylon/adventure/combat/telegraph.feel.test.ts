@@ -53,7 +53,7 @@ describe('FEL Quality Phase 3 Slice 1 — #14 Readable enemy telegraphs', () => 
     const fakeCombat = {
       telegraphOf: (id: string) => (id === 'f1' ? currentTell : null),
       partsOf: () => [],
-      swarm: new SwarmDirector(),   // the crowd's marks and arrows read it (on since 2026-12-29); nobody is in it here
+      swarm: new SwarmDirector(),   // the lock's picture and the arrows read it (on since 2026-12-29); nobody is in it here
       projectiles: { shots: [] },
     } as unknown as ReturnType<typeof createCombatSystem>;
 

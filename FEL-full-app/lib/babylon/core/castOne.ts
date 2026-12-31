@@ -6,7 +6,7 @@ import type { AbstractMesh } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
 import { HERO_ONE_MODES } from './heroOne';
-import { HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL } from './playerBody';
+import { LOCKED_MODES, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL } from './playerBody';
 
 /** art.castOne: 1 = the player in 1v1 is the finished woman; 0 = as before. Waits for the owner's look. */
 export const CAST_ONE = 0;
@@ -16,7 +16,7 @@ export const CAST_ONE_MOBILE_URL = HERO_WOMAN_MOBILE_URL;
 export function readCastOne(): number { const u = urlLook('art.castOne'); return u !== null && Number.isFinite(u) ? u : feel('art.castOne', CAST_ONE); }
 /** Pure: the file the player wears instead, or null (knob off, another mode). */
 export function castOneUrl(mode: string | null | undefined, tier: string | null | undefined, on: number): string | null {
-  if (!(on >= 0.5) || !mode || !HERO_ONE_MODES.includes(mode)) return null;
+  if (!(on >= 0.5) || !mode || LOCKED_MODES.includes(mode) || !HERO_ONE_MODES.includes(mode)) return null;
   return tier === 'mobile' ? CAST_ONE_MOBILE_URL : CAST_ONE_URL;
 }
 export function isCastOneUrl(url: string | null | undefined): boolean { return url === CAST_ONE_URL || url === CAST_ONE_MOBILE_URL; }

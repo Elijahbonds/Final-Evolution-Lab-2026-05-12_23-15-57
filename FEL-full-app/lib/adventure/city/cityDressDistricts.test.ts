@@ -7,7 +7,7 @@
 //     district's own cap and, with all twelve dressed, under the kit's cap; three meshes and three materials at most
 //   * a spec is plain data (it survives JSON) and the same input builds the same output
 // How any of it LOOKS is the owner's eye on real frames: nothing here says it.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NullEngine, Scene } from '@babylonjs/core';
@@ -35,6 +35,9 @@ import {
 } from './cityDressKit';
 
 const ROOT = process.cwd();
+/** These ship on since 2026-12-30 (the owner's pick); each test here says which it wants, so it starts from all of them off. */
+const allOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['city.dressKit', 'city.dressAll', 'city.districtDressed', 'city.dressCrossroads', 'city.dressRooms', 'city.worldEvents', 'city.peopleReact', 'city.peopleRemember', 'city.peopleGreetLines']) setFeelOverride(id, 0); };
+beforeEach(allOff);
 afterEach(() => resetFeelForTests());
 const on = (...ids: string[]): void => { setFeelUser(true); setFeelSession(null); for (const id of ids) setFeelOverride(id, 1); };
 
@@ -71,14 +74,14 @@ const nearTris = (specs: readonly DistrictDressSpec[], x: number, z: number, tie
   kitNearAt(specs, x, z, tier).reduce((s, c) => s + kitCellTris(c, doors, tier === 'mobile'), 0);
 
 describe('the switch', () => {
-  it('ships off; off, pass 10\'s switches decide alone and nothing of pass 11 is drawn', () => {
-    expect(CITY_DRESS_ALL).toBe(0); expect(cityDressAllOn()).toBe(false);
+  it('ships on (owner 2026-12-30); off, pass 10\'s switches decide alone and nothing of pass 11 is drawn', () => {
+    expect(CITY_DRESS_ALL).toBe(1); expect(cityDressAllOn()).toBe(false);
     const k = FEEL_KNOBS.find((q) => q.id === 'city.dressAll')!;
-    expect(k.def).toBe(0); expect(k.group).toBe('City · quality pass 11'); expect(k.label + k.hint).not.toMatch(/['"]/);
+    expect(k.def).toBe(1); expect(k.group).toBe('City · quality pass 11'); expect(k.label + k.hint).not.toMatch(/['"]/);
     expect(dressKitDistricts()).toEqual([]); expect(dressSpecsOn()).toEqual([]);
     // every pass 10 mix gives what it gave: none of the ten, whatever pass 10's switches say
     for (const ids of [['city.districtDressed'], ['city.dressKit'], ['city.dressCrossroads'], ['city.districtDressed', 'city.dressKit', 'city.dressCrossroads']]) {
-      resetFeelForTests(); on(...ids);
+      resetFeelForTests(); allOff(); on(...ids);
       for (const s of dressKitDistricts()) expect(DISTRICT_DRESS_11.includes(s), ids.join('+')).toBe(false);
     }
     // pass 10's registry is as pass 10 left it: the ten are not in it (one switch, not ten)
@@ -91,12 +94,12 @@ describe('the switch', () => {
     on('city.dressAll');
     expect(dressKitDistricts().map((s) => s.district)).toEqual(['floodlight', 'crossroads', 'market', 'yard', 'soundcheck', 'commons', 'stormside', 'dawnline', 'cedar', 'harbor', 'skyfield', 'highpine']);
     // pass 7's own builder is drawing Floodlight Hill (its switch on, the kit's off): the kit leaves it alone
-    resetFeelForTests(); on('city.dressAll', 'city.districtDressed');
+    resetFeelForTests(); allOff(); on('city.dressAll', 'city.districtDressed');
     expect(dressKitDistricts().map((s) => s.district)).toEqual(['crossroads', ...DISTRICT_DRESS_11.map((s) => s.district)]);
     // the kit draws it (both of pass 10's switches): all twelve again, each once
-    resetFeelForTests(); on('city.dressAll', 'city.districtDressed', 'city.dressKit');
+    resetFeelForTests(); allOff(); on('city.dressAll', 'city.districtDressed', 'city.dressKit');
     expect(dressKitDistricts()).toEqual([...ALL_DRESS_SPECS]);
-    resetFeelForTests(); on('city.dressAll', 'city.dressCrossroads');
+    resetFeelForTests(); allOff(); on('city.dressAll', 'city.dressCrossroads');
     expect(dressKitDistricts()).toEqual([...ALL_DRESS_SPECS]);
     expect(new Set(ALL_DRESS_SPECS.map((s) => s.district)).size).toBe(12);
   });

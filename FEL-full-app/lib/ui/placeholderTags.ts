@@ -10,7 +10,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** ui.placeholderSweep: 1 = the city's names are drawn with no bracket mark at either end; 0 = as before. */
-export const PLACEHOLDER_SWEEP = 0;
+export const PLACEHOLDER_SWEEP = 1;
 export const placeholderSweepOn = (): boolean => feel('ui.placeholderSweep', PLACEHOLDER_SWEEP) >= 0.5;
 
 const MARK = /\s*\[(?:PLACEHOLDER|DRAFT|TUNE)\]\s*/g;

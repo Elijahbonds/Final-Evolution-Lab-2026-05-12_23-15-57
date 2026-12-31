@@ -27,9 +27,17 @@ import { applyProportions } from '../core/playerIdentity';
 import { applyDrawnHeight, shouldDrawPlayingHeight } from '../core/drawnHeight';   // quality pass 9 (one drawn height), as Venice
 import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
-import { emptyAdventureSave, type MoveInput } from '../adventure/contracts';
+import { emptyAdventureSave, type MoveInput, type PartnerDef } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
 import { mountShowMoves, showGround, showMovesFilter, storySpells, type ShowMoves } from '../adventure/host/showMoves';
+import { mountCoastHome } from '@/lib/homes/coastHome';   // lane/homes-cities (homes.coast, ships 0)
+import { COAST_PLOT } from '@/lib/homes/coastPlot';
+import type { CityHome } from '@/lib/homes/cityHome';
+import { withHomeWorld } from '@/lib/homes/plot';
+import { homesBuildOn, homesCoastOn, homesUnlocksOn } from '@/lib/homes/knobs';
+import { mayHave } from '@/lib/homes/unlocks';
+import { homeUi } from '@/lib/homes/ui';
+import { readDeviceStory } from '@/lib/worldLife/worlds';
 import { showMovesOn } from '../adventure/host/showMovesOn';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
 import { createInputMapper, loadBindings, lockKey, type InputMapper } from '../adventure/host/inputMap';
@@ -48,21 +56,24 @@ import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { buildCoastWorld, COAST_DEEP_WATER_TURN_BACK, WaterEdge } from '@/lib/adventure/coast/zoneWorld';
 import { COAST_RICH_GROUND } from '@/lib/adventure/coast/zoneDressing';
 import { COAST_ASSET_DETAIL } from '@/lib/adventure/coast/zoneAssets';
-import { COAST_PREWARM_LATE, COAST_STREAM_ON, COAST_STREAM_SLICED, mountZoneView, zoneViewSteps, type ZoneView, type ZoneViewStats } from '@/lib/adventure/coast/zoneView';
+import { COAST_POSTS_IN_DECK, COAST_PREWARM_LATE, COAST_STREAM_ON, COAST_STREAM_SLICED, mountZoneView, zoneViewSteps, type ZoneView, type ZoneViewStats } from '@/lib/adventure/coast/zoneView';
 import { setMaskOnePerFrame } from '../core/bodyMask';
 import { OPEN_WORLD_IN_VIEW } from '../core/CameraDirector';
 import { mountCoastBoard, type CoastBoard } from '@/lib/adventure/coast/zoneBoard';
 import { worldPos } from '@/lib/adventure/world/worldMap';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import type { Rider } from '@/lib/adventure/city/cityRideView';
+import type { HubRider } from './VeniceHubMode';
 import { atStreetDoor, NOWHERE } from '@/lib/adventure/travel/onGround';
 import { inTurns } from '@/lib/adventure/coast/steps';
 import { prewarmInSlices } from '../core/shaderPrewarm';
+import { firstDrawsOf } from '../core/firstDraw';   // lane/world-integrate
 import type { WorldSource } from '../adventure/host/hostWorld';
 import {
-  COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, terrainY, zonePieces, zonePiecesSteps,
+  COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, layCoastPlot, terrainY, zonePieces, zonePiecesSteps,
 } from '@/lib/adventure/coast/zoneLayout';
 import { zoneUi } from '@/lib/adventure/coast/zoneUi';
+import { ZoneFollower } from '@/lib/adventure/coast/zoneFollower';   // lane/world-on
 import { besidePlayer, COAST_PARTNER_CATCHUP_M, COAST_PARTNER_ON, COAST_PARTNER_STUCK_SEC, PartnerKeeper, zonePartner, type CatchupWhy } from '@/lib/adventure/coast/zonePartner';
 import { COAST_CREATURES_ON, COAST_CREATURE_AWARE, COAST_LOG_MEET_M, COAST_LOG_SEEN_M, CreatureHerd } from '@/lib/adventure/coast/zoneCreatures';
 import { CreatureBodies, GullFlock, LogKeeper, mountPartnerBody, type PartnerBody } from '@/lib/adventure/coast/zoneLife';
@@ -103,6 +114,13 @@ import { COAST_WAYFINDING, zonePos } from '@/lib/adventure/coast/zoneWayfinding'
 import { coastField, lentLoadout, mountCoastChange, worldChangeOn, type CoastChange } from '@/lib/adventure/coast/zoneChangeOn';
 import { readColour, withColour } from '@/lib/adventure/coast/zoneGrey';
 import { richProps } from '@/lib/adventure/coast/zoneDressing';
+// lane/world-integrate (world.one): what joins the Coast to the rest of the world when it stands in the city's scene
+import { oneWorldOn } from '@/lib/adventure/world/oneWorld';
+import { Hands } from '@/lib/adventure/world/hands';
+import { mountSparring, type SparringMount } from '@/lib/adventure/coast/sparringOn';
+import { StoneFoes } from '@/lib/adventure/change/story/foes';
+import { walledBy } from '@/lib/adventure/change/wayRound';
+import { changeUi } from '@/lib/adventure/change/ui';
 
 export const COAST_MODE_ID = 'coast_zone';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -157,6 +175,8 @@ interface St {
   offKeys: (() => void) | null;
   /** lane/open-fire (world.showMoves): the moves' looks and sounds here; null = off. */
   show: ShowMoves | null;
+  /** lane/homes-cities (homes.coast): your second home; absent = none. */
+  home?: CityHome;
   /** lane/world-change: null with world.change 0. */
   change: CoastChange | null;
   /** lane/travel (travel.flow): flying alone over the zone and its sea; null = off. */
@@ -263,7 +283,7 @@ function closeZone(scene: object): void {
     S.offKeys?.(); S.offKeys = null; S.show?.dispose(); S.show = null;
     S.travel?.dispose(); S.travel = null; if (S.board) worldPos.reset(); S.board?.dispose(); S.board = null; S.seam?.dispose(); S.seam = null; if (S.plane) { S.host.movement.setCarrier(null); S.plane.view.dispose(); S.plane.strip.dispose(); S.plane = null; }   // lane/travel
     S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
-    S.change?.dispose();
+    S.change?.dispose(); S.home?.dispose();
   }
   closeCoastGate(scene, wasCurrent);   // lane/sanctuary-finish: this scene's gate sign goes with its zone
   closeCoastEvents(scene, wasCurrent);   // quality pass 25: this scene's activity marker goes with its zone
@@ -298,7 +318,7 @@ function camYawOf(ctx: ModeContext, S: St): number {
 }
 
 /** What the zone itself is made of: everything but the player, the input and the camera (which a guest zone borrows). */
-type ZoneParts = Pick<St, 'scene' | 'host' | 'ride' | 'wayOn' | 'view' | 'streamer' | 'spotSec' | 'partner' | 'partnerEdge' | 'keeper' | 'herd' | 'creatures' | 'gulls' | 'finds' | 'log' | 'creaturesShown' | 'town' | 'spots' | 'questsOn' | 'cost' | 'sound' | 'cam' | 'change'>;
+type ZoneParts = Pick<St, 'scene' | 'host' | 'ride' | 'wayOn' | 'view' | 'streamer' | 'spotSec' | 'partner' | 'partnerEdge' | 'keeper' | 'herd' | 'creatures' | 'gulls' | 'finds' | 'log' | 'creaturesShown' | 'town' | 'spots' | 'questsOn' | 'cost' | 'sound' | 'cam' | 'change' | 'home'>;
 
 /** The zone's life round the player for one frame: its partner, creatures, gulls, finds, town and streaming. */
 function zoneLifeFrame(ctx: ModeContext, S: ZoneParts, dt: number, t0: number, turnedBack: boolean, edgeOn: boolean, riding: boolean): FrameMarks {
@@ -352,6 +372,8 @@ function zoneAfterCamera(ctx: ModeContext, S: ZoneParts, dt: number, m: FrameMar
     if (S.cam.sec >= CAM_BOXES_EVERY) { S.cam.sec = 0; S.cam.all = coastCamBoxes(ctx.scene, S.cam.town); if (S.change) S.cam.all.push(...S.change.camBoxes()); }
     if (keepEyeClear(ctx.camera, me.pos, boxesNear(S.cam.all, me.pos.x, me.pos.z, CAM_BOXES_NEAR, S.cam.near))) S.cam.pulls++;
   }
+  // lane/homes-cities: after the play camera, so the build camera has the last word. In the air no door of it is yours (lane/travel)
+  if (S.home) { S.home.frame(dt); if (inTheAir(me)) S.home.spot(NOWHERE, NOWHERE, dt); else S.home.spot(me.pos.x, me.pos.z, dt); }
   if (S.sound) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }
   const t5 = performance.now();
   S.view.frame(ctx.camera.position.x, ctx.camera.position.z, dt);
@@ -386,14 +408,15 @@ function zoneAfterCamera(ctx: ModeContext, S: ZoneParts, dt: number, m: FrameMar
 /**
  * THE COAST AS A GUEST (lane/travel, world.seams; docs/WORLD-SEAMS.md): the zone built into the scene of the place you are flying in, a few
  * milliseconds a frame, round the player who is already there. It draws nothing until show(true). No second engine, body, camera or sound bed.
- * Left out against the zone's own page: the partner that follows (the city has none either), the haze (the evening is the city's), the weather.
+ * Your partner joins the host when you arrive and leaves it when you go (zoneFollower.ts). `wingHere`: the one you whistled for is with you.
+ * Left out against the zone's own page: the haze (the evening is the city's), the weather.
  */
-export interface CoastGuest { readonly source: WorldSource; readonly landing: { pos: { x: number; y: number; z: number }; yaw: number }; /** your board's pace here */ rideTop(): number | undefined; show(on: boolean): void; frame(dt: number): void; dispose(): void }
+export interface CoastGuest { /** everything it drew hangs here */ readonly root: TransformNode; readonly source: WorldSource; readonly landing: { pos: { x: number; y: number; z: number }; yaw: number }; /** your board's pace here */ rideTop(): number | undefined; /** lane/world-integrate (world.one): the Coast's magic at your presses, your home's build tool, the sparring ring; null, or absent, without it */ pad: { keep(i: MoveInput): void; give(i: MoveInput): void } | null; homeInput?(e: FelInput): boolean; readonly spar?: SparringMount | null; show(on: boolean): void; frame(dt: number): void; dispose(): void }
 
 /** Flying, or in the plane off the ground. */
 const inTheAir = (a: { state: string; grounded: boolean }): boolean => a.state === 'flight' || (a.state === 'riding' && !a.grounded);
 
-export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nextFrame: () => Promise<void>, rider: Rider | null = null): Promise<CoastGuest | null> {
+export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nextFrame: () => Promise<void>, rider: HubRider | null = null, wingHere: () => boolean = () => false): Promise<CoastGuest | null> {
   const scene = ctx.scene;
   const root = new TransformNode('coast_place', scene);
   root.setEnabled(false);
@@ -409,6 +432,12 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
 
   const townOn = on('coast.townOn', COAST_TOWN_ON), sportsOn = on('coast.sportsOn', COAST_SPORTS_ON), questsOn = townOn && on('coast.questsOn', COAST_QUESTS_ON);
   setZoneGrow(on('coast.zoneGrow', COAST_ZONE_GROW));
+  // lane/world-integrate what the zone's own page has and a guest left out until now: magic that changes its ground (world.change), and your home here (homes.coast). Only the sparring ring asks for world.one
+  const one = oneWorldOn(), first = firstDrawsOf(scene), changeField = worldChangeOn() ? coastField(on('coast.seaGlass', COAST_SEA_GLASS)) : null;
+  const homeHere = homesCoastOn() && mayHave('coast', { flags: readDeviceStory()?.flags ?? null, weeks: homeUi.weeks }, homesUnlocksOn(), false).open;
+  layCoastPlot(homeHere ? COAST_PLOT.rect : null);
+  const letGo = (): void => { if (changeField) dropGroundChange(changeField); if (homeHere) layCoastPlot(null); };
+  scene.onDisposeObservable.addOnce(letGo);
   setMaskOnePerFrame(scene, true);   // the townsfolk are fitted a step a frame, one at a time
   await inTurns(zonePiecesSteps(), nextFrame);
   await nextFrame();
@@ -417,13 +446,12 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   const mood = ctx.lights?.mood ?? 'daylight', M = MOODS[mood] ?? MOODS.daylight;
   const light = oceanOn ? oceanLightFor(mood, M.sunDir, M.sun, (scene.metadata as { felTier?: string } | undefined)?.felTier ?? 'desktop') : null;
   const detail = on('coast.assetDetail', COAST_ASSET_DETAIL);
-  const view = await build(zoneViewSteps(scene, { streamOn: on('coast.streamOn', COAST_STREAM_ON), sliced: true, later: true, prewarm: false, ocean: oceanOn ? (light ? { light } : {}) : null, rich: on('coast.richGround', COAST_RICH_GROUND), detail }));
+  const view = await build(zoneViewSteps(scene, { streamOn: on('coast.streamOn', COAST_STREAM_ON), sliced: true, later: true, prewarm: false, ocean: oceanOn ? (light ? { light } : {}) : null, rich: on('coast.richGround', COAST_RICH_GROUND), detail, oneFar: !!changeField, postsInDeck: on('coast.postsInDeck', COAST_POSTS_IN_DECK) }));
   await nextFrame();
   if (scene.isDisposed) { view.dispose(); return null; }
-  const town = townOn ? await build(zoneTownSteps(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm: false, detail })) : null;
+  const town = townOn ? await build(zoneTownSteps(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm: false, detail, ahead: (m) => first.add(m) })) : null;
   await nextFrame();
-  // the market and the townsfolk come once you are down: nobody sees them from up here, and their bodies are the zone's dearest arrival
-  if (town) { const tick = town.update.bind(town); town.update = (dt) => tick(inTheAir(host.player) ? 0 : dt); }
+  // lane/world-on: the market and the townsfolk start to come while you are still over the sea, one at a time and out of sight, so that they stand there when you look at the town
   const strip = travelCoastStripOn() ? mine(() => mountStripView(scene, root, COAST_STRIP)) : null;   // lane/travel
   const herd = on('coast.creaturesOn', COAST_CREATURES_ON) ? new CreatureHerd(undefined, on('coast.creatureAware', COAST_CREATURE_AWARE)) : null;
   const creatures = herd ? new CreatureBodies(scene, herd, true) : null;
@@ -442,12 +470,33 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   const dock = buildCoastWorld({ town: townOn }).spawn.pos;
   streamer.step(...pieceAt(dock.x, dock.z));
   view.stream(streamer.tiers, zonePieces().map((p) => p.key));
+  view.near(...pieceAt(dock.x, dock.z));
   while (view.stats().pending) { mine(() => view.frame(ctx.camera.position.x, ctx.camera.position.z, 0)); await nextFrame(); if (scene.isDisposed) return null; }
+  // lane/world-on: the partner that walks with you, as on the zone's own page: the save's, or the loaned one; another picked in the garden is built when you come back
+  const partnerOf = (): PartnerDef | null => (on('coast.partnerOn', COAST_PARTNER_ON) && !host.partnerActor ? zonePartner(log.doc).partner : null);
+  const looksOf = (d: PartnerDef | null): string => (d ? JSON.stringify([d.id, d.kind, d.element, d.creature, d.character]) : '');
+  let mate: { looks: string; walk: ZoneFollower; body: PartnerBody | null } | null = null;
+  const dropMate = (): void => { mate?.walk.leave(); mate?.body?.dispose(); mate = null; };
+  const mountMate = async (): Promise<void> => {
+    const def = partnerOf(), looks = looksOf(def);
+    if ((mate?.looks ?? '') === looks) return;
+    dropMate();
+    if (!def) return;
+    const m = (mate = { looks, walk: new ZoneFollower(host, def), body: null as PartnerBody | null });
+    const body = await mine(() => mountPartnerBody(scene, host, def, COAST_MODE_ID, m.walk.actor, { ...emptyAdventureSave(0), story: log.doc.story, partner: def }));
+    if (mate !== m || scene.isDisposed) { body?.dispose(); return; }
+    m.body = body;   // frame() shows and hides it
+  };
+  await mountMate();
+  if (scene.isDisposed) return null;
+  await nextFrame();
   // and every other material, a few milliseconds a frame
   await prewarmInSlices({ isDisposed: false, meshes: root.getChildMeshes(false) }, nextFrame);
   if (scene.isDisposed) return null;
 
-  const world = buildCoastWorld({ town: townOn });
+  const bare = buildCoastWorld({ town: townOn, ...(changeField ? { clear: (a, b) => changeField.clear(a, b) } : {}) });
+  const homeWorld = homeHere ? withHomeWorld({ source: bare.source }, COAST_PLOT) : null, src = homeWorld?.source ?? bare.source;
+  const world = changeField || homeWorld ? { ...bare, source: { ...src, walled: (a: Parameters<typeof walledBy>[1], b: Parameters<typeof walledBy>[2]) => !!changeField && walledBy(changeField, a, b) } } : bare;
   const S: ZoneParts = {
     scene, host, ride: new ZoneRide(0), wayOn: on('coast.wayfinding', COAST_WAYFINDING), view, spotSec: SPOT_EVERY,
     streamer,
@@ -459,16 +508,30 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   };
   const edge = new WaterEdge(world.spawn.pos);
   let shown = false, board: CoastBoard | null = null;
+  if (changeField) S.change = mine(() => mountCoastChange(scene, host, {
+    field: changeField, ground: view.ground, dressing: view.dressing, juice: ctx.juice, animals: () => S.herd?.states ?? [], active: () => shown, busy: () => host.player.state === 'riding',
+    colour: { mask: readColour(log.doc), back: (h, done, of) => { log.update((sv) => withColour(sv, h.bit)); S.sound?.event(done >= of ? 'glassAll' : 'glass'); } },
+    extraProps: on('coast.richGround', COAST_RICH_GROUND) ? (strip ? offCoastStrip(richProps()) : richProps()) : [],
+  }));
+  await nextFrame();
+  if (homeWorld && rider) S.home = mine(() => mountCoastHome({ scene, parent: new TransformNode('coast_home', scene), tier: (scene.metadata as { felTier?: string } | undefined)?.felTier ?? 'desktop', player: host.player, world: homeWorld.home, build: homesBuildOn(), body: rider.body, rider, away: () => !shown, recam: () => { const p = host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, p.y, p.z), new Vector3(p.x + Math.sin(y) * 6, p.y + 1, p.z + Math.cos(y) * 6)); } }));
+  const spar = one ? mine(() => mountSparring(scene, host, (l) => changeUi.say(l))) : null, foes = changeField && one ? new StoneFoes(host, changeField, terrainY) : null, hands = changeField ? new Hands(host.loadout) : null;
+  await first.add(root.getChildMeshes(false)); if (scene.isDisposed) return null;   // drawn once out of sight, a look a frame, before you may come
+  let tFoes = host.tSec;
+  const offFoes = foes ? host.onTick(() => { const dt = host.tSec - tFoes; tFoes = host.tSec; if (shown) foes.step(dt); }) : null;
   return {
-    source: world.source,
+    root, source: world.source,
     rideTop: () => board?.top(),
+    pad: S.change, homeInput: (e) => S.home?.input(e) ?? false, spar,
     landing: world.spawn,
     show(v) {
       if (v === shown) return;
       shown = v; root.setEnabled(v);
       board?.dispose(); board = v && rider ? mountCoastBoard(scene, root, rider) : null;   // the city's own board view rests meanwhile
+      if (v) hands?.lend(lentLoadout()); else { hands?.back(); spar?.leave(); mate?.walk.leave(); mate?.body?.root.setEnabled(false); }   // lane/world-integrate: the Coast's spells are lent
       if (!v) { zones.close(scene); zoneUi.reset(); zonePos.reset(); worldPos.reset(); return; }
       log.reload();   // another place (the garden) may have saved since: never write an older copy back over it
+      void mountMate().catch((e) => console.warn('[FEL-COAST] the partner did not come', e));
       zones.begin(scene);
       zoneUi.reset(); zonePos.reset();
       zoneUi.setLog(log.entries(), null);
@@ -482,9 +545,16 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
       const me = host.player, edgeOn = on('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK), t0 = performance.now();
       const turned = edge.hold(me, edgeOn && me.state !== 'flight' && me.state !== 'riding');   // lane/travel: nor the plane (nothing else is ridden here)
       board?.frame(dt, me.pos.x, me.pos.z);
+      if (mate?.body) {
+        const by = mate.walk.frame({ dt, edgeOn, turnedBack: turned, catchupM: feel('coast.partnerCatchupM', COAST_PARTNER_CATCHUP_M), stuckSec: feel('coast.partnerStuckSec', COAST_PARTNER_STUCK_SEC), wing: wingHere() });
+        if (mate.body.root.isEnabled(false) !== by) mate.body.root.setEnabled(by);
+        if (by) { placeBody(mate.body.root, mate.walk.actor); mate.body.view.sync(dt); }
+      }
+      mine(() => { S.change?.frame(dt); spar?.frame(dt); });
       mine(() => { zoneAfterCamera(ctx, S, dt, zoneLifeFrame(ctx, S, dt, t0, turned, edgeOn, false)); });
     },
     dispose() {
+      dropMate(); hands?.back(); offFoes?.(); spar?.dispose(); S.change?.dispose(); S.home?.dispose(); letGo();
       shown = false; board?.dispose(); board = null;
       strip?.dispose(); view.dispose(); creatures?.dispose(); gulls?.dispose(); finds?.view.dispose(); town?.dispose();
       root.dispose(false, false);
@@ -509,12 +579,16 @@ export const CoastZoneMode: ModeDefinition = {
     const questsOn = townOn && feel('coast.questsOn', COAST_QUESTS_ON) >= 0.5;
     // phase F-lite: the four pieces past Reef Rock (open sea, the sandbank, Gull Key), before anything reads the layout
     setZoneGrow(feel('coast.zoneGrow', COAST_ZONE_GROW) >= 0.5);
+    // lane/homes-cities (homes.coast, 0 = none): your second home's plot, before anything reads the layout; earned if homes.unlocks says so
+    const homeHere = homesCoastOn() && mayHave('coast', { flags: readDeviceStory()?.flags ?? null, weeks: homeUi.weeks }, homesUnlocksOn(), false).open;
+    layCoastPlot(homeHere ? COAST_PLOT.rect : null); if (homeHere) scene.onDisposeObservable.addOnce(() => layCoastPlot(null));
     const back = sportsOn && typeof window !== 'undefined' ? spotFromSearch(window.location.search) : null;
     const ride = new ZoneRide(Math.round(feel('coast.rideRule', COAST_RIDE_RULE)));
     const changeField = worldChangeOn() ? coastField(feel('coast.seaGlass', COAST_SEA_GLASS) >= 0.5) : null;   // lane/world-change
     if (changeField) scene.onDisposeObservable.addOnce(() => dropGroundChange(changeField));
-    const world = buildCoastWorld({ ...(changeField ? { clear: (a, b) => changeField.clear(a, b) } : {}), town: townOn, spawn: back ? returnSpawnFor(back) : typeof window !== 'undefined' ? coastGateSpawn(window.location.search, terrainY) : null,   // lane/travel: back from the Sanctuary, beside its sign
+    const bare = buildCoastWorld({ ...(changeField ? { clear: (a, b) => changeField.clear(a, b) } : {}), town: townOn, spawn: back ? returnSpawnFor(back) : typeof window !== 'undefined' ? coastGateSpawn(window.location.search, terrainY) : null,   // lane/travel: back from the Sanctuary, beside its sign
       swim: ride.on ? () => ride.swimming : undefined });
+    const homeWorld = homeHere ? withHomeWorld({ source: bare.source }, COAST_PLOT) : null, world = homeWorld ? { ...bare, source: homeWorld.source } : bare;   // lane/homes-cities
     // the Adventure save (the log lives in it; the party's partner comes from it), read once; a guest's stays on the device
     const log = new LogKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
     // one partner (owner 2026-11-17): the save's own, or the Adventure's default creature on loan (never written back)
@@ -522,6 +596,7 @@ export const CoastZoneMode: ModeDefinition = {
     const pick = partnerOn ? zonePartner(log.doc) : { partner: null, loaned: false };
     const party = { ...emptyAdventureSave(0), partner: pick.partner };
     const partnerSpawn = { pos: besidePlayer(world.spawn.pos, world.spawn.yaw, { x: 0, y: 0, z: 0 }), yaw: world.spawn.yaw };
+    ride.groundAt = (x, z) => world.source.groundY(x, z);   // quality wave 16: where a turned-back pair is put down
     // lane/travel (world.seams): the travel button is your board here too, where it does not already mean your partner's back
     const boardOn = worldSeamsOn() && travelFlowOn() && !ride.on;
     let boardNow: CoastBoard | null = null;
@@ -540,7 +615,7 @@ export const CoastZoneMode: ModeDefinition = {
       return light ? { light } : {};
     })() : null;
     const assetDetail = feel('coast.assetDetail', COAST_ASSET_DETAIL) >= 0.5;
-    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail, oneFar: worldChangeOn() });
+    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail, oneFar: worldChangeOn(), postsInDeck: feel('coast.postsInDeck', COAST_POSTS_IN_DECK) >= 0.5 });
     mountZoneHaze(scene, 'coast');   // the depth pass, phase 8 (look.zoneHaze; 0 = the mood's haze, today)
     await breathe();
     const streamer = new ZoneStreamer({
@@ -592,6 +667,7 @@ export const CoastZoneMode: ModeDefinition = {
       herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, 'coast', world.source, ctx.juice), change: null, seam: null, plane: null, travel: travelFlowOn() ? new Travel(() => host.player, boardOn ? rideUi : null) : null, board: null,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
+    if (homeWorld) S.home = mountCoastHome({ scene, parent: new TransformNode('coast_home', scene), tier: (scene.metadata as { felTier?: string } | undefined)?.felTier ?? 'desktop', player: host.player, world: homeWorld.home, build: homesBuildOn(), body, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip }, away: () => false, recam: () => { const p = host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, p.y, p.z), new Vector3(p.x + Math.sin(y) * 6, p.y + 1, p.z + Math.cos(y) * 6)); } });   // lane/homes-cities
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
     if (feel('coast.oceanBed', COAST_OCEAN_BED) >= 0.5) {
       if (current) SoundKit.startAmbient('ocean');
@@ -654,6 +730,7 @@ export const CoastZoneMode: ModeDefinition = {
   onInput(ctx: ModeContext, e: FelInput) {
     const S = zones.get(ctx.scene);
     if (!S) return;
+    if (S.home?.input(e)) { S.stickL.x = S.stickL.y = S.stickR.x = S.stickR.y = 0; if (e.t === 'stick') S.mapper.onInput({ ...e, x: 0, y: 0 }); return; }   // lane/homes-cities: the build tool has it, and you stand still
     if (e.t === 'stick') { const s = e.side === 'L' ? S.stickL : S.stickR; s.x = e.x; s.y = e.y; }
     S.mapper.onInput(e);
   },
@@ -668,6 +745,8 @@ export const CoastZoneMode: ModeDefinition = {
     const edgeOn = feel('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK) >= 0.5;
     // a ridden mount swims (zoneRide): the water's edge is not run on the pair while you ride
     const riding = S.ride.after(me);
+    // quality wave 16: a flying mount is kept inside the zone (the zone's edge is a wall on the ground, not in the air)
+    if (riding && h.partnerActor) S.ride.fence(me, h.partnerActor);
     if (riding !== S.wasRiding) { S.sound?.event(riding ? 'mount' : 'dismount'); S.wasRiding = riding; }
     const turnedBack = S.edge.hold(me, edgeOn && !riding && me.state !== 'flight' && !S.plane?.it.flown);   // lane/travel: a flyer crosses the sea
     S.travel?.frame();

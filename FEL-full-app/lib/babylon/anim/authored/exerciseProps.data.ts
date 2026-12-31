@@ -1,6 +1,16 @@
 // Which prop each loop in exerciseProps.ts needs (LIBRARY-ANATOMY-2, 2026-10-25): data only, so the pure demo table
 // (lib/library/demo.ts DEMO_PROPS) reads it without importing Babylon. The stage draws the prop (demo.ts PROP_SHAPES).
 export const PROPPED_LOOPS = {
+  // exerciseMachines.ts (the rails, handles and pads are lib/library/rigs.ts)
+  ex_smith_bench: 'bench', ex_smith_bench_close: 'bench', ex_smith_incline: 'incline', ex_smith_decline: 'decline', ex_smith_press: 'seat', ex_ab_machine: 'seat', ex_smith_calf: 'calfstep', ex_machine_calf: 'calfstep', ex_elliptical: 'elliptical', ex_stair_climber: 'stepper', ex_step_mill: 'stepmill', ex_air_bike: 'fanbike',
+  // exerciseGymRest.ts
+  ex_ring_dip: 'rings', ex_ball_float: 'ballbelly', ex_ball_chest_stretch: 'ballside',
+  ex_glute_ham_raise: 'hamraise', ex_bar_triceps: 'waistbar', ex_shin_smr: 'rollershins', ex_foot_smr: 'seatroller', ex_neck_smr: 'rollerneck', ex_hug_ball: 'ballkneel', ex_ball_back_ext: 'ballhips',
+  ex_decline_pullover: 'decline', ex_decline_press_skull: 'decline', ex_high_bench_curl: 'highbench', ex_depth_jump: 'stepbox',
+  // exerciseGymMore.ts
+  ex_ball_crunch: 'ballback', ex_crunch_ball_legs: 'ballcalves', ex_bridge_ball: 'ballshoulders', ex_pushup_ball: 'ballfeet', ex_bike: 'bike', ex_bike_recumbent: 'recumbent', ex_row_machine: 'rower',
+  ex_dip_machine: 'seat', ex_rear_pec_deck: 'seat', ex_hang_one: 'pullbar', ex_chinup_one: 'pullbar', ex_reverse_crunch_decline: 'headhigh', ex_neck_plate_up: 'neckbench', ex_neck_plate_down: 'neckbenchprone', ex_neck_harness: 'seat',
+  ex_donkey_calf: 'donkey', ex_toe_raise_bar: 'heelblock', ex_reverse_hyper: 'hyperpad', ex_wall_calf_forearms: 'wall',
   // exerciseStrengthMore.ts
   ex_good_morning_seat: 'seat', ex_concentration_bar: 'seat', ex_pulldown_behind: 'seat', ex_incline_triceps: 'incline', ex_incline_shrug: 'proneincline', ex_prone_front_raise: 'proneincline', ex_incline_t_one: 'proneincline', ex_around_world: 'bench', ex_skull_behind: 'bench', ex_skull_chin: 'bench', ex_sissy_squat: 'dowel',
   ex_step_up: 'box', ex_step_up_knee: 'box', ex_step_up_lat: 'boxside', ex_step_down: 'lowbox', ex_step_down_lat: 'lowbox', ex_sl_box_squat: 'boxback',
@@ -30,7 +40,7 @@ export const PROPPED_LOOPS = {
   // seated tuck, the seated rope crunch and the chair stretches sit on
   ex_bench_leg_raise: 'bench', ex_bench_leg_pull_in: 'bench', ex_seated_leg_tuck: 'seat', ex_rope_crunch_seat: 'seat', ex_seat_side_bend: 'seat', ex_seat_twist: 'seat',
   // exerciseGrip.ts (DEMO-LOOPS-6): the bench the seated wrist curls sit on; the bench the kneeling ones lean across
-  ex_wrist_curl: 'seat', ex_wrist_curl_down: 'seat', ex_wrist_curl_one: 'seat', ex_wrist_curl_one_down: 'seat', ex_wrist_curl_bench: 'handbench', ex_wrist_curl_bench_down: 'handbench',
+  ex_wrist_curl: 'seat', ex_wrist_curl_down: 'seat', ex_wrist_curl_one: 'seat', ex_wrist_curl_one_down: 'seat', ex_wrist_curl_bench: 'forearmbench', ex_wrist_curl_bench_down: 'forearmbench',
   // exerciseFamilies7.ts (DEMO-LOOPS-7): the benches the presses, raises and twists sit or lie on; the decline bench; the bar
   ex_bench_press_one: 'bench', ex_chest_press_seat: 'seat', ex_chest_press_incline: 'seat', ex_chest_press_decline: 'seat', ex_incline_shoulder_raise: 'incline', ex_front_raise_incline: 'incline',
   ex_arnold_seated: 'seat', ex_bradford_seated: 'seat', ex_seat_twist_bar: 'seat', ex_decline_crunch: 'decline', ex_decline_oblique: 'decline', ex_decline_situp: 'decline', ex_gorilla_chin: 'pullbar',

@@ -7,13 +7,14 @@ import { Quaternion, Vector3, type Scene } from '@babylonjs/core';
 import type { CameraDirector } from '@/lib/babylon/core/CameraDirector';
 import type { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { feel } from '@/lib/feel-panel/feel';
+import { oneWorldOn } from './oneWorld';   // lane/world-integrate
 import { approach, comeOut, CROSS, heldBack, PLACES, type Exit, type Motion, type PlaceId, type Places } from './crossings';
 import { basedApproach } from './cloudBase';
 import { PAST_M, Veil } from './veil';
 
-/** world.seams: 1 = the city and the Coast are one world to a flyer: no page change, no loading. On since the owner's review, 2026-12-31; 0 = a page each. */
+/** world.seams: 1 = the city and the Coast are one world to a flyer: no page change, no loading. On since 2026-12-29 (the owner). */
 export const WORLD_SEAMS = 1;
-export const worldSeamsOn = (): boolean => feel('world.seams', WORLD_SEAMS) >= 0.5;
+export const worldSeamsOn = (): boolean => feel('world.seams', WORLD_SEAMS) >= 0.5 || oneWorldOn();
 
 /** What goes along. Everything else (clothes, save, settings) is read by each place from the same saves. */
 export interface Carry { from: PlaceId; at: Motion; yaw: number; cruise: boolean; /** the camera, seen from the player */ eye: [number, number, number]; look: [number, number, number, number]; mix: number }

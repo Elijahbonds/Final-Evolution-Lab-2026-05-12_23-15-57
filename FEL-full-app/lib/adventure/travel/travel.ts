@@ -19,10 +19,11 @@ import type { Ride, RideState } from '@/lib/adventure/city/cityVehicles';
 import type { Wing } from './wing';
 
 export type Way = 'foot' | Exclude<Ride, 'none'> | 'fly' | 'plane' | 'partner';
-export interface TravelState { on: boolean; way: Way; /** in the air on foot or on the board: the next jump press flies */ air: boolean; /** the board can come out here */ board: boolean; /** flying with the board ready for the landing */ ready: boolean; /** the plane: close enough to get in, or in it and letting down where it cannot land ('edge' the sea or a hill, 'short' too little room) */ plane: 'near' | 'edge' | 'short' | null; /** the partner: comes to a whistle, here and ready to carry you, or null (the knob off, or on the ground) */ wing: 'call' | 'here' | null }
+export interface TravelState { on: boolean; way: Way; /** in the air on foot or on the board: the next jump press flies */ air: boolean; /** the board can come out here */ board: boolean; /** flying with the board ready for the landing */ ready: boolean; /** the plane: close enough to get in, or in it and letting down where it cannot land ('edge' the sea or a hill, 'short' too little room) */ plane: 'near' | 'edge' | 'short' | null; /** the partner: comes to a whistle, here and ready to carry you, or null (the knob off, or on the ground) */ wing: 'call' | 'here' | null; /** lane/switch-on-world: what the traversal kit's buttons do now (absent: no kit) */ kit?: { hook: boolean; wall: boolean; charge: boolean; superJump: boolean } | null }
 export const NO_TRAVEL: TravelState = Object.freeze({ on: false, way: 'foot', air: false, board: false, ready: false, plane: null, wing: null });
 
 /** The page's store (the city's rideUi pattern): the mode writes it, the page's deck and chips read it. */
+const sameKit = (a: TravelState['kit'], b: TravelState['kit']): boolean => a === b || (!!a && !!b && a.hook === b.hook && a.wall === b.wall && a.charge === b.charge && a.superJump === b.superJump);
 class TravelUi {
   private state: TravelState = NO_TRAVEL;
   private readonly listeners = new Set<() => void>();
@@ -30,7 +31,7 @@ class TravelUi {
   subscribe = (fn: () => void): (() => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   set(s: TravelState): void {
     const o = this.state;
-    if (o.on === s.on && o.way === s.way && o.air === s.air && o.board === s.board && o.ready === s.ready && o.plane === s.plane && o.wing === s.wing) return;
+    if (o.on === s.on && o.way === s.way && o.air === s.air && o.board === s.board && o.ready === s.ready && o.plane === s.plane && o.wing === s.wing && sameKit(o.kit, s.kit)) return;
     this.state = s; this.listeners.forEach((fn) => fn());
   }
   reset(): void { this.set(NO_TRAVEL); }
@@ -43,11 +44,19 @@ export interface RidePort { getSnapshot(): Pick<RideState, 'ride' | 'boardOk'>; 
 /** The plane, as much of it as the button needs (./plane). */
 export interface PlanePort { readonly flown: boolean; readonly refused: 'edge' | 'short' | null; near(p: AdventureActor['pos']): boolean; getIn(): void; getOut(): void }
 
+/** How often the page asks what the hook could reach (s). */
+const KIT_SAYS_SEC = 0.12;
+
 export class Travel {
   private ready = false;
   private plane: PlanePort | null = null;
   private wing: Wing | null = null;
   constructor(private readonly me: () => Pick<AdventureActor, 'state' | 'grounded' | 'pos' | 'vel' | 'facingYaw' | 'wantsFlight'>, private readonly ride: RidePort | null, private readonly ui: Pick<TravelUi, 'set' | 'reset'> = travelUi) {}
+
+  private kit: { hook(): void; says(): NonNullable<TravelState['kit']> } | null = null;
+  private said: TravelState['kit'] = null; private saidIn = 0;
+  /** lane/switch-on-world: the traversal kit, when one is mounted. */
+  useKit(k: { hook(): void; says(): NonNullable<TravelState['kit']> } | null): void { this.kit = k; }
 
   usePlane(p: PlanePort | null): void { this.plane = p; }
 
@@ -60,9 +69,10 @@ export class Travel {
   boardless = false;
 
   /** Each sim step, after the place has cleared the presses it does not use: `raw` is the input before that. */
-  input(out: MoveInput, raw: { fuse: boolean; descendHeld: boolean }): void {
+  input(out: MoveInput, raw: { fuse: boolean; descendHeld: boolean; lock?: boolean }): void {
     out.descendHeld = raw.descendHeld;   // the mapper only says it in flight
     if (raw.fuse) this.press();
+    if (raw.lock && !this.plane?.flown && !this.boardless) this.kit?.hook();   // R1 is the hook's alone here: it never locks on in the hub or on the Coast
   }
 
   press(): void {
@@ -93,7 +103,8 @@ export class Travel {
     if ((flying || inPlane) && r.ride !== 'none') this.ride!.request('none');
     if (this.boardless) this.ready = false;
     if (this.ready && me.grounded) { this.ready = false; if (r.boardOk) this.ride!.request('board'); }
-    this.ui.set({ on: true, way: inPlane ? 'plane' : w?.carrying ? 'partner' : flying ? 'fly' : r.ride === 'none' ? 'foot' : r.ride, air: me.state === 'air', board: !!this.ride && !this.boardless && !inPlane && (flying || r.boardOk), ready: this.ready, plane: inPlane ? p!.refused : p && !flying && p.near(me.pos) ? 'near' : null, wing: !w || inPlane || (me.grounded && !w.carrying) ? null : w.mode === 'away' || w.mode === 'leaving' ? 'call' : 'here' });
+    if (this.kit && (this.saidIn -= dt) <= 0) { this.saidIn = KIT_SAYS_SEC; this.said = flying || inPlane || w?.carrying || this.boardless ? null : this.kit.says(); }
+    this.ui.set({ on: true, way: inPlane ? 'plane' : w?.carrying ? 'partner' : flying ? 'fly' : r.ride === 'none' ? 'foot' : r.ride, air: me.state === 'air', board: !!this.ride && !this.boardless && !inPlane && (flying || r.boardOk), ready: this.ready, plane: inPlane ? p!.refused : p && !flying && p.near(me.pos) ? 'near' : null, wing: !w || inPlane || (me.grounded && !w.carrying) ? null : w.mode === 'away' || w.mode === 'leaving' ? 'call' : 'here', ...(this.kit ? { kit: this.said } : {}) });
   }
 
   dispose(): void { this.ready = false; this.ui.reset(); }

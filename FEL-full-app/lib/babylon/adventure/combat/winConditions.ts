@@ -29,13 +29,14 @@
  * assumption: every number in this file is a starting value nobody has felt.
  */
 
-import type { ActorId, AdventureActor, AdventureBus } from '../contracts';
+import { elementMultiplier, type ActorId, type AdventureActor, type AdventureBus, type DamageSource, type Element } from '../contracts';
+import { skillTreesOn } from '../skills/switches';
 import type { FightState } from './fightState';
 import { HIT } from './tuning';
-import { knockbackScale, postureBreakSec, postureDrainPerSec, postureMax } from './winSwitches';
+import { knockbackScale, postureBreakSec, postureDrainPerSec, postureMax, shieldOn, winBossesOnly } from './winSwitches';
 
 export {
-  WIN_POSTURE, WIN_SHIELD, WIN_KNOCKBACK, WIN_RING_OUT, WIN_POSTURE_FINISH, WIN_RESULT, WIN_AIR_FOLLOW, WIN_HUD,
+  WIN_BOSSES_ONLY, winBossesOnly, WIN_POSTURE, WIN_SHIELD, WIN_KNOCKBACK, WIN_RING_OUT, WIN_POSTURE_FINISH, WIN_RESULT, WIN_AIR_FOLLOW, WIN_HUD,
   POSTURE_MAX, POSTURE_DRAIN_PER_SEC, POSTURE_BREAK_SEC, KNOCKBACK_SCALE, RING_TEETER_SEC, SHIELD_PIP, SHIELD_PIPS_MAX,
   postureOn, shieldOn, knockbackOn, ringOutOn, postureFinishOn, winResultOn, airFollowOn, winHudOn,
   postureMax, postureDrainPerSec, postureBreakSec, knockbackScale, ringTeeterSec,
@@ -58,6 +59,12 @@ export const POSTURE = {
 /** Does this body have a posture meter? Every fighter who is not a foe; a foe only when the data names it (story set pieces stay as they are). */
 export function hasPosture(a: AdventureActor, fs: FightState): boolean {
   return (a.kind !== 'monster' && a.kind !== 'boss') || fs.winFoe;
+}
+
+/** Is this hit part of a fight posture belongs to? With `advWin.bossesOnly` (the default) one of the two must be a boss the data names, so a crowd never opens you. */
+export function postureFight(attacker: AdventureActor | null, afs: FightState | null, target: AdventureActor, tfs: FightState): boolean {
+  if (!winBossesOnly()) return true;
+  return (target.kind === 'boss' && tfs.winFoe) || (!!attacker && !!afs && attacker.kind === 'boss' && afs.winFoe);
 }
 
 /** 0..1 of the meter. */
@@ -107,6 +114,9 @@ export function shieldMultOf(mult: number | undefined): number {
   if (mult === undefined || !Number.isFinite(mult)) return 1;
   return Math.max(SHIELD.minMult, Math.min(SHIELD.maxMult, mult));
 }
+
+// Owner 2026-12-28: an element advantage counts ONCE against an aura. A cast's damage already reads the element relation
+// (damage.ts damageAmount) and an aura takes that damage, so nothing more is multiplied here (wave 8's second multiplier is gone).
 
 /** Take a hit's damage out of an aura. Returns true when this emptied it. Health is the caller's: while an aura stands it does not move. */
 export function hitShield(fs: FightState, amount: number, mult: number | undefined): boolean {

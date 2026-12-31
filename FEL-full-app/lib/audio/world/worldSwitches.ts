@@ -8,18 +8,18 @@
 import { feel } from '../../feel-panel/feel';
 
 /** `audio.districtAmbienceOn`: 1 = each district has its own ambience, crossfaded at the borders; 0 = the hub bed alone, as before. */
-export const DISTRICT_AMBIENCE_ON = 0;
+export const DISTRICT_AMBIENCE_ON = 1;
 /** `audio.districtAmbienceVolume`: × the ambience beds. 1 = their summed gain is capped at the loudest bed the game already has
  *  (the ocean bed, 0.07). assumption. */
 export const DISTRICT_AMBIENCE_VOLUME = 1;
 /** `audio.weatherSoundOn`: 1 = the world layer makes the rain (by the ground and indoors), the gusts and the thunder, and the
  *  weather beds of lib/envWeather stand down; 0 = the weather sounds as before. */
-export const WEATHER_SOUND_ON = 0;
+export const WEATHER_SOUND_ON = 1;
 /** `audio.weatherSoundVolume`: × the rain, the gusts and the thunder. 1 = the rain at the level lib/envWeather measured for it. */
 export const WEATHER_SOUND_VOLUME = 1;
 /** `audio.cityRadioOn`: 1 = in the city the soundtrack is heard at the radios (courts, stalls, rooms) and fades with distance;
  *  0 = the soundtrack at one level everywhere, as before. */
-export const CITY_RADIO_ON = 0;
+export const CITY_RADIO_ON = 1;
 /** `audio.cityRadioVolume`: × the soundtrack at a radio. 1 = standing at a radio the song is as loud as it is everywhere today. */
 export const CITY_RADIO_VOLUME = 1;
 

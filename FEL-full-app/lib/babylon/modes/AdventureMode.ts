@@ -69,6 +69,9 @@ import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } f
 import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
 import { mountCh2Grey } from '../adventure/world/ch2/grey';
 import { aimSeeThrough } from '../adventure/host/seeThrough';   // lane/monster-bar
+import { lockLine } from '../adventure/combat/lock';
+import { STORY_FOE_FACING, faceTarget } from '../adventure/host/foeFacing';   // lane/monster-bar
+import { mountMonsterOne, type MonsterOnes } from '../creatures/monsterOne';   // lane/monster-bar (art.monsterOne): the sculpted storm-born
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
@@ -113,6 +116,7 @@ import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PH
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
 import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxes';
+import { mountStoryChange, type StoryChange } from '@/lib/adventure/change/story/storyChangeOn';   // lane/world-change (world.changeStory, 0 = null)
 
 /** The yard keeps its own progress under this prefix, so a try-out never writes the player's real save. */
 export const YARD_SAVE_PREFIX = 'yard:';
@@ -227,7 +231,7 @@ function slice2HudKeys(h: AdventureHost): Record<string, string | number | boole
     const lock = me.lock?.hard ? h.world.actors.get(me.lock.actorId) : null;
     out.lockHp = lock ? Math.round(lock.stats.hp.cur) : null;
     out.lockHpMax = lock ? Math.round(lock.stats.hp.max) : null;
-    out.lockKind = lock ? lock.kind : null;
+    out.lockKind = lock ? lock.kind : null; out.lockAnchor = !!lock && h.combat.isAnchor(lock.id);
     out.lockPart = lock && me.lock?.part ? me.lock.part : null;
     if (combatEnergyOn()) {
       const drive = h.combat.driveOf(h.playerId);
@@ -264,7 +268,7 @@ function hudOf(S: St): Record<string, string | number | boolean | null> {
     hp: Math.round(st.hp.cur), hpMax: Math.round(st.hp.max),
     energy: Math.round(st.energy.cur), energyMax: Math.round(st.energy.max),
     special: Math.round(st.special * 100),
-    lock: lock ? `${lock.kind === 'boss' ? 'BOSS' : 'TARGET'}${p.lock?.part ? ` · ${p.lock.part.toUpperCase()}` : ''} ${Math.round(lock.stats.hp.cur)}` : null,
+    lock: lock ? lockLine(lock, p.lock?.part, h.combat.isAnchor(lock.id)) : null,
     fusion: Math.round(p.fusion.meter * 100), fused: p.fusion.active ? Math.ceil(p.fusion.remainingSec) : 0, tier: p.fusion.tier,
     slot: slot + 1, spell: spell ? spell.name : null, partner: h.partner?.command() ?? null, state: p.state, note: S.note,
     yard: S.sb.runtime.phase,
@@ -589,12 +593,14 @@ interface StoryState {
   art: StoneriseArt | null;
   /** lane/adv-phone (perf.storyPhoneScene): the phone's scene measures; null on a desktop or with the knob at 0. */
   spp: StoryPhonePerf | null;
+  /** lane/world-change (world.changeStory): what the party's magic leaves on the open ground; null = off. */
+  change: StoryChange | null;
   /** lane/env-restore (world.lifeOn): World 1's life level; null with the switch off and no `?world.life=` (nothing mounted). */
   life: WorldLife | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
   cam: { blocks: CamBox[]; all: CamBox[]; near: CamBox[]; sec: number; pulls: number } | null;
   /** lane/story-ch2 (story.ch2): World 2's view, its grey (story.ch2Grey) and the shadow's body (the player's look, drained); null = no World 2. */
-  ch2: { view: Ch2Mount; grey: ReturnType<typeof mountCh2Grey> | null; shadow: Body | null; loading: boolean; spawnShadow: () => Promise<Body> } | null;
+  ch2: { view: Ch2Mount; grey: ReturnType<typeof mountCh2Grey> | null; shadow: Body | null; loading: boolean; spawnShadow: () => Promise<Body>; monsters: MonsterOnes | null } | null;
 }
 
 /** The story's trees (the dressing's tall props) are solids for the camera; low grass, bushes and rocks are not. */
@@ -751,7 +757,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
     trainerView: session.trainer ? mountTrainerView(scene) : null,   // lane/open-fire
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), notes: notesFor(host), note: null, dress, art, spp,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), notes: notesFor(host), note: null, dress, art, spp, change: null,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
       id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
@@ -774,6 +780,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
         drainLook(scene, b.char!.root, { shadows: () => ctx.lights?.shadows ?? null });
         return b;
       }),
+      monsters: mountMonsterOne(scene, { phone: phoneTier, shadow: (m, on) => { const g = ctx.lights?.shadows; if (on) g?.addShadowCaster(m, false); else g?.removeShadowCaster(m, false); } }),   // lane/monster-bar: null with art.monsterOne at 0
     } : null,
     budgetIn: {
       tier: (scene.metadata as { felTier?: 'mobile' | 'desktop' } | undefined)?.felTier ?? 'desktop',
@@ -819,6 +826,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     }
   }
   mountStoryRoam(scene, host, session.map, () => session.runner.running);   // quality pass 18: null, nothing built, while both advRoam switches are 0
+  S.change = mountStoryChange(scene, host, session.map, { chapterRunning: () => session.runner.running, shake: (a, ms) => ctx.juice.shake(a, ms), say: (l) => S.notes.say(l) });   // lane/world-change: after the roaming, whose walks it bends round stone
   if (!S.chapterTitle && session.runner.chapterId) { const c = chapterById(session.runner.chapterId); S.chapterTitle = c?.title ?? null; S.placeholder = !!c?.placeholder; }
 
   // THE PROBE SEAM (the story's state for a Playwright check)
@@ -887,7 +895,9 @@ function storyCamYaw(ctx: ModeContext, T: StoryState): number {
 function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   const s = T.session, h = s.host, scene = ctx.scene;
   T.frame++;
+  if (T.ch2?.monsters && h.player.pos.z > (s.map.worlds.get('w2')?.area.minZ ?? Infinity)) T.ch2.monsters.want();   // lane/monster-bar: fetched once he is in the storm's world
   if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => { T.spp?.propsLanded(); try { T.art?.propsLanded(); } catch (e) { console.warn('[FEL-W1] art props', e); } console.info(`[FEL-PERF] story dress: ${n} props`); });
+  const facing = feel('story.foeFacing', STORY_FOE_FACING) >= 0.5;   // lane/monster-bar
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
     if (T.bodies.has(a.id)) continue;
@@ -901,9 +911,10 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       else if (!c2.loading) { c2.loading = true; void c2.spawnShadow().then((b) => { if (scene.isDisposed) { b.char?.dispose(); b.root.dispose(); } else c2.shadow = b; }).catch((e) => console.warn('[FEL-CH2] shadow body', e)); }
       continue;
     }
-    const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
-    c2?.view.tint(a.id, ph);
-    T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
+    const one = c2?.monsters?.take(a, (id) => h.combat.telegraphOf(id), () => h.player.pos) ?? null;   // lane/monster-bar: its sculpted body, when it has one and it is here
+    const ph = one ?? buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
+    if (!one) c2?.view.tint(a.id, ph);
+    if (!one) T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
     T.bodies.set(a.id, {
       kind: 'placeholder', root: ph.root, pose: ph.pose, ph,
       view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => h.world.actors.get(a.id), telemetry: () => h.movement.inspect(a.id), clock: () => h.tSec }),
@@ -911,8 +922,9 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   }
   for (const [id, b] of T.bodies) {
     const a = h.world.actors.get(id);
-    if (!a) { b.view.dispose(); b.ph?.dispose(); T.bodies.delete(id); T.budget.forget(id); continue; }
+    if (!a || (b.ph && T.ch2?.monsters?.late(id) && a.stats.hp.cur > 0 && !h.combat.telegraphOf(id))) { b.view.dispose(); b.ph?.dispose(); T.bodies.delete(id); T.budget.forget(id); continue; }   // lane/monster-bar: a sculpted body that arrived late is taken up between blows
     placeBody(b.root, a);
+    if (facing && a.kind === 'monster') faceTarget(b.root, a, (x) => h.world.actors.get(x), h.combat.telegraphOf(id)?.phase === 'strike', dt);
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && T.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
@@ -969,7 +981,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       // the trees land after the first second (the dressing): re-read them every 2 s; the blocks never move
       T.cam.sec += dt;
       if (T.cam.sec >= 2) { T.cam.sec = 0; T.cam.all = meshCamBoxes(scene, (n) => STORY_TALL_PROP.test(n), [...T.cam.blocks]); }
-      if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
+      if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.change?.field.list.length ? [...T.cam.all, ...T.change.camBoxes()] : T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
     }
     aimSeeThrough(ctx.camera.position, me.pos);   // lane/monster-bar (story.seeThrough): what stands between is drawn with holes
     T.fovBoost += (rig.fovBoostDeg - T.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
@@ -989,7 +1001,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       hp: Math.round(me.stats.hp.cur), hpMax: Math.round(me.stats.hp.max),
       energy: Math.round(me.stats.energy.cur), energyMax: Math.round(me.stats.energy.max),
       special: Math.round(me.stats.special * 100),
-      lock: lock ? `${lock.kind === 'boss' ? 'BOSS' : 'TARGET'}${me.lock?.part ? ` · ${me.lock.part.toUpperCase()}` : ''} ${Math.round(lock.stats.hp.cur)}` : null,
+      lock: lock ? lockLine(lock, me.lock?.part, h.combat.isAnchor(lock.id)) : null,
       fusion: Math.round(me.fusion.meter * 100), fused: me.fusion.active ? Math.ceil(me.fusion.remainingSec) : 0, tier: me.fusion.tier,
       slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state, note: T.note,
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
@@ -1033,7 +1045,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
 /** The HUD's objective line: the beat's, else (lane/story, story.shutGateLine) in free roam, standing in a gate that leads nowhere yet,
  *  the line that says so — before, a shut gate did nothing and said nothing. */
 function storyObjective(s: StorySession): string | null {
-  // quality wave 6 (advStory.sideStories, ships 0: s.side is null and this is the line as before): a waiting side story's hint
+  // quality wave 6 (advStory.sideStories, ships 1: s.side is null and this is the line as before): a waiting side story's hint
   return withSideHint(storyObjectiveLine(s), s);
 }
 function storyObjectiveLine(s: StorySession): string | null {
@@ -1051,11 +1063,12 @@ function closeStory(T: StoryState): void {
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
+  T.change?.dispose(); T.change = null;   // lane/world-change
   unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
   koBurstTracker.clear();
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.trainerView?.dispose(); T.sfx?.dispose(); T.notes.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
-  if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
+  if (T.ch2) { T.ch2.monsters?.dispose(); T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
 }

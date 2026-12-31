@@ -141,7 +141,7 @@ describe('Phase 7 UI/UX r2 guardrails (Q-1..Q-8, N-1, N-2)', () => {
 
     const tabBarSrc = fs.readFileSync(path.join(APP_ROOT, 'components/shell/tab-bar.tsx'), 'utf8');
     expect(tabBarSrc).toContain(
-      '<div className="fel-bar fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-fel-bg/90 backdrop-blur-xl md:hidden">',
+      '<div {...v2GlassPageProps(\'menu\', pathname)} className="fel-bar fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-fel-bg/90 backdrop-blur-xl md:hidden">',
     );
     expect(tabBarSrc).toContain("<nav aria-label={t('shell.nav.main')}>");
     expect(tabBarSrc).toContain("isP7PurpleGlassOn() ? 'p7-glass-shell ' : ''");
@@ -156,6 +156,7 @@ describe('Phase 7 UI/UX r2 guardrails (Q-1..Q-8, N-1, N-2)', () => {
       expect(src).not.toContain('className="p7-glass-shell ');
     }
 
+    setFeelUser(true); setFeelSession(null); setFeelOverride('ui.p7ReadableFloor', 0);   // it ships 1 since 2026-12-30
     expect(p7ReadableProps('onevone')).toEqual({});
     expect(p7GlassProps()).toEqual({});
     enableSwitch('ui.p7ReadableFloor');
@@ -166,6 +167,7 @@ describe('Phase 7 UI/UX r2 guardrails (Q-1..Q-8, N-1, N-2)', () => {
   });
 
   it('Q-5: Plain words switch rewrites arena forfeit, currency unit, shop-view, and story-map cleanly', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('ui.p7PlainWords', 0);   // it ships 1 since 2026-12-30
     expect(p7CurrencyUnit()).toBe('LC');
     expect(p7ArenaWonForfeit()).toBe('Won by forfeit');
     expect(p7ArenaExpiredForfeit()).toBe('Expired — forfeited');

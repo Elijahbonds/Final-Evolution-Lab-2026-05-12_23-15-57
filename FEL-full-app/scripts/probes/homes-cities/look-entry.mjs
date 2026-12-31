@@ -1,7 +1,7 @@
 // lane/homes-cities: the kit and the homes on their own in an empty scene (no city, no mode), for the eye. Built by look.mjs with esbuild.
 import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, ShadowGenerator, ImageProcessingConfiguration } from '@babylonjs/core';
 import { homeSkin, homeView, loadHomeKit } from '@/lib/homes/view';
-import { HOME_TEMPLATES } from '@/lib/homes/templates';
+import { anyTemplate } from '@/lib/homes/allTemplates';
 import { emptyBuild } from '@/lib/homes/doc';
 import { THING_KINDS, THINGS } from '@/lib/homes/catalog';
 import { trophiesOf } from '@/lib/homes/trophies';
@@ -12,12 +12,12 @@ import { trophiesOf } from '@/lib/homes/trophies';
   const hemi = new HemisphericLight('h', Vector3.Up(), scene); hemi.intensity = 0.85; hemi.groundColor = new Color3(0.5, 0.44, 0.4);
   const sun = new DirectionalLight('s', new Vector3(-0.6, -1, -0.5), scene); sun.intensity = 1.15; sun.diffuse = new Color3(1, 0.9, 0.75); sun.position = new Vector3(30, 50, 25);
   scene.imageProcessingConfiguration.toneMappingEnabled = false;
-  const kit = await loadHomeKit(phone), skin = homeSkin(scene, phone, inside), view = homeView(scene, kit, skin, phone, 'look');
+  const kit = await loadHomeKit(phone, true), skin = homeSkin(scene, phone, inside), view = homeView(scene, kit, skin, phone, 'look');
   let doc;
   if (what === 'things') {
     doc = emptyBuild('home.look'); let x = -14, z = -10, row = 0;
     for (const k of THING_KINDS) { const w = THINGS[k].w + 0.7; if (x + w > 15) { x = -14; z += 4.2; } doc.items.push({ id: `i.${k}`, k, at: [x + w / 2, 0, z], t: 0, col: THINGS[k].col }); x += w; }
-  } else doc = HOME_TEMPLATES.find((t) => t.id === what).make();
+  } else doc = anyTemplate(what).make();
   view.draw(doc, { mode: inside ? 'inside' : 'yard', trophies: trophiesOf({ flags: { 'chapter.ch01.done': true, 'sanctuary.ribbons': 2 }, mastery: [{ mode: 'a', name: 'Ones', tier: 3 }, { mode: 'b', name: 'Threes', tier: 1 }, { mode: 'c', name: 'Skate', tier: 4 }] }), night: Number(q.get('night') ?? 0) });
   if (!inside) { const g = MeshBuilder.CreateGround('g', { width: 60, height: 60 }, scene); const m = new StandardMaterial('g', scene); m.diffuseColor = new Color3(0.47, 0.68, 0.37); m.specularColor = Color3.Black(); g.material = m; g.receiveShadows = true;
     const sh = new ShadowGenerator(2048, sun); sh.usePercentageCloserFiltering = true; sh.bias = 0.002; for (const mm of scene.meshes) if (/solid/.test(mm.name)) sh.addShadowCaster(mm); }

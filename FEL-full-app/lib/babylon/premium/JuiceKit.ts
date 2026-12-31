@@ -8,7 +8,7 @@ import { vibrate } from './Haptics';
 import { captions } from '../core/captions';
 import { motionPolicy, type JuicePolicy } from '../../a11y/reducedMotion';
 import { readableMs } from '../../readable/rules';
-import { bannerCss, calloutCss, scorePopCss } from './juiceStyles';
+import { bannerCss, calloutCss, scorePopCss, type CalloutSpot } from './juiceStyles';
 
 /** How long the same callout stays "already said" for the caption bus. On screen it may repeat as often as it likes. */
 const CALLOUT_REPEAT_MS = 4000;
@@ -268,6 +268,8 @@ export class JuiceKit {
    *  Deliberately quieter than banner(): a refusal informs, it does not celebrate. One at a time. */
   private calloutEl: HTMLDivElement | null = null;
   private lastCalloutText = '';
+  /** A mode whose camera leaves the usual spot over the play says where the pill stands instead (null = the usual spot). */
+  calloutSpot: (() => CalloutSpot | null) | null = null;
   private lastCalloutAt = -1e9;
   callout(text: string, color = '#cbd5e1', ms = 700): void {
     // A callout is the answer to a press that could not act ("NO BALL", "WAIT FOR THE QUESTION"). A player who
@@ -287,7 +289,7 @@ export class JuiceKit {
     this.calloutEl?.remove();
     const el = document.createElement('div');
     el.textContent = text;
-    el.style.cssText = calloutCss(color) + 'opacity:0;transition:opacity .12s ease-out;';
+    el.style.cssText = calloutCss(color, this.calloutSpot?.() ?? undefined) + 'opacity:0;transition:opacity .12s ease-out;';
     this.overlay.appendChild(el);
     this.calloutEl = el;
     requestAnimationFrame(() => { el.style.opacity = '1'; });

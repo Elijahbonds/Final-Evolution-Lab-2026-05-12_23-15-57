@@ -7,7 +7,7 @@
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { ANKLE, STAND, STANCE, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { mirror, SUPINE, LIE_BACK } from './exerciseFloor';
-import { run, at, dense } from './exerciseBody';
+import { run, at, dense, outOfSplit } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
@@ -137,7 +137,7 @@ const kneeCircles: Builder = (scene, sk) => {
     kneePoles: bothDir(0.06 * Math.cos(a) * dir, 0, 1), rel: ON_HIPS, poles: HIPS_POLES,
     hipsY: -0.10 - 0.02 * Math.sin(a), hipsX: 0.05 * Math.cos(a) * dir, hipsZ: -0.03 * Math.sin(a),
   });
-  return run(scene, sk, 'ex_circle_knee', 8.0, [at(TALL, 0, true), ...circle((a) => p(a, 1), 0.8, 0.13), ...circle((a) => p(a, -1), 4.0, 0.13), at(TALL, 7.4, true)]);
+  return run(scene, sk, 'ex_circle_knee', 8.0, [at({ ...TALL, feet }, 0, true), ...circle((a) => p(a, 1), 0.8, 0.13), ...circle((a) => p(a, -1), 4.0, 0.13), at({ ...TALL, feet }, 7.4, true)]);
 };
 
 /** ex_circle_hip (standing hip circles) — on the right leg, the hands on the hips: the left knee comes up to hip height and draws
@@ -156,7 +156,7 @@ const hipCircles: Builder = (scene, sk) => {
   const keys = dense([
     at(both2, 0, true), ...circle((a) => knee(1, a), 0.6, 0.15), at(both2, 4.4, true), ...circle((a) => knee(-1, a), 5.0, 0.15),
   ], 9.0);
-  for (const [t, leg, x] of [[4.3, 'Left', -0.105], [8.8, 'Right', 0.105]] as const) {
+  for (const [t, leg, x] of [[0.3, 'Left', -0.105], [4.3, 'Left', -0.105], [4.7, 'Right', 0.105], [8.8, 'Right', 0.105]] as const) {
     const i = keys.findIndex((e) => Math.abs(e.t - t) < 1e-6);
     keys[i] = { ...keys[i], feet: { ...keys[i].feet, [leg]: [x, 0.25, 0.07] } };
   }
@@ -243,8 +243,8 @@ function ballistic(name: string, finish: 'rack' | 'overhead', arms: Arms): Build
   const end = finish === 'rack' ? RACK_R : OVER_R;
   const endPoles = finish === 'rack' ? RACK_POLES(arms) : OVER_POLES(arms);
   const hike = kb(HIKE, armsOf(arms, [-0.10, -0.52, -0.22]), bothDir(0.2, 0, -1), -0.14, 24);
-  const drive = kb(UP, armsOf(arms, [-0.08, -0.36, 0.20]), bothDir(0.5, -0.6, 0), 0, 2);
-  const pull = kb(UP, armsOf(arms, finish === 'rack' ? [-0.08, -0.16, 0.24] : [-0.06, 0.06, 0.24]), bothDir(1, 0.2, -0.2), 0.0, 2);
+  const drive = kb(UP, armsOf(arms, [-0.08, -0.36, 0.29]), bothDir(0.5, -0.6, 0), 0, 2);
+  const pull = kb(UP, armsOf(arms, finish === 'rack' ? [-0.08, -0.16, 0.31] : [-0.06, 0.06, 0.31]), bothDir(1, 0.2, -0.2), 0.0, 2);
   const caught = kb({ ...UP, Spine: [finish === 'overhead' ? -2 : 0, 0, 0] }, armsOf(arms, end), endPoles, -0.03, 8);
   const top = kb(UP, armsOf(arms, end), endPoles, 0, 2);
   return (scene, sk) => run(scene, sk, name, 2.8, [
@@ -258,7 +258,7 @@ function ballistic(name: string, finish: 'rack' | 'overhead', arms: Arms): Build
 function overhead(name: string, kind: 'push' | 'jerk', arms: Arms): Builder {
   const rack = kb(UP, armsOf(arms, RACK_R), RACK_POLES(arms), 0, 2);
   const dip = kb(DIPPED, armsOf(arms, RACK_R), RACK_POLES(arms), -0.09, 24);
-  const drive = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf(arms, [-0.06, 0.20, 0.08]), bothDir(0.8, -0.3, 0.2), 0.02, 0);
+  const drive = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf(arms, [-0.04, 0.20, 0.15]), bothDir(0.8, -0.3, 0.2), 0.02, 0);
   const lock = kb(UP, armsOf(arms, OVER_R), OVER_POLES(arms), 0, 2);
   const under = kb({ ...DIPPED, Hips: [14, 0, 0] }, armsOf(arms, OVER_R), OVER_POLES(arms), -0.20, 44);
   const keys = kind === 'push'
@@ -271,12 +271,12 @@ function overhead(name: string, kind: 'push' | 'jerk', arms: Arms): Builder {
  *  locked arm and stand; lower to the rack and back down into the hike. */
 const cleanJerkOne: Builder = (scene, sk) => {
   const hike = kb(HIKE, armsOf('one', [-0.10, -0.52, -0.22]), bothDir(0.2, 0, -1), -0.14, 24);
-  const drive = kb(UP, armsOf('one', [-0.08, -0.36, 0.20]), bothDir(0.5, -0.6, 0), 0, 2);
-  const pull = kb(UP, armsOf('one', [-0.08, -0.16, 0.24]), bothDir(1, 0.2, -0.2), 0.0, 2);
+  const drive = kb(UP, armsOf('one', [-0.08, -0.36, 0.29]), bothDir(0.5, -0.6, 0), 0, 2);
+  const pull = kb(UP, armsOf('one', [-0.08, -0.16, 0.31]), bothDir(1, 0.2, -0.2), 0.0, 2);
   const rack = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), 0, 2);
   const caught = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), -0.03, 8);
   const dip = kb(DIPPED, armsOf('one', RACK_R), RACK_POLES('one'), -0.09, 24);
-  const push = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf('one', [-0.06, 0.20, 0.08]), { Right: [0.8, -0.3, 0.2], Left: HANG_POLES.Left }, 0.02, 0);
+  const push = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf('one', [-0.04, 0.20, 0.15]), { Right: [0.8, -0.3, 0.2], Left: HANG_POLES.Left }, 0.02, 0);
   const under = kb({ ...DIPPED, Hips: [14, 0, 0] }, armsOf('one', OVER_R), OVER_POLES('one'), -0.20, 44);
   const lock = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_clean_jerk_one', 5.6, [
@@ -299,23 +299,21 @@ const splitStep = (a: Pose, b: Pose, t0: number, t1: number): ExKey[] => [1, 2, 
 const splitJerkOne: Builder = (scene, sk) => {
   const rack = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), 0, 2);
   const dip = kb(DIPPED, armsOf('one', RACK_R), RACK_POLES('one'), -0.09, 24);
-  const push = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf('one', [-0.06, 0.20, 0.08]), { Right: [0.8, -0.3, 0.2], Left: HANG_POLES.Left }, 0.02, 0);
+  const push = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf('one', [-0.04, 0.20, 0.15]), { Right: [0.8, -0.3, 0.2], Left: HANG_POLES.Left }, 0.02, 0);
   const split = splitUnder(armsOf('one', OVER_R), OVER_POLES('one'));
-  const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const lock = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
-  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), ...splitStep(push, split, 0.62, 1.08), at(split, 1.08, true), at(split, 1.3, true), at(half, 1.75, true), at(lock, 2.2, true), at(lock, 2.6, true), at(rack, 3.4, true)], true);
+  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), ...splitStep(push, split, 0.62, 1.08), at(split, 1.08, true), at(split, 1.3, true), ...outOfSplit(split, lock, 1.3, 1.0), at(lock, 2.6, true), at(rack, 3.4, true)], true);
 };
 /** ex_kb_split_snatch_one — hike the bell back, drive the hips through and pull it up overhead, dropping into a split to catch
  *  it on a locked arm; stand up out of the split, and bring it back down into the hike. */
 const splitSnatchOne: Builder = (scene, sk) => {
   const hike = kb(HIKE, armsOf('one', [-0.10, -0.52, -0.22]), bothDir(0.2, 0, -1), -0.14, 24);
-  const drive = kb(UP, armsOf('one', [-0.08, -0.36, 0.20]), bothDir(0.5, -0.6, 0), 0, 2);
-  const pull = kb(UP, armsOf('one', [-0.06, 0.06, 0.24]), bothDir(1, 0.2, -0.2), 0.02, 2);
+  const drive = kb(UP, armsOf('one', [-0.08, -0.36, 0.29]), bothDir(0.5, -0.6, 0), 0, 2);
+  const pull = kb(UP, armsOf('one', [-0.06, 0.06, 0.31]), bothDir(1, 0.2, -0.2), 0.02, 2);
   const split = splitUnder(armsOf('one', OVER_R), OVER_POLES('one'));
-  const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const top = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_split_snatch_one', 4.4, [
-    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 1.14), at(split, 1.14, true), at(split, 1.38, true), at(half, 1.85, true), at(top, 2.2, true), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
+    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 1.14), at(split, 1.14, true), at(split, 1.38, true), ...outOfSplit(split, top, 1.38, 1.0), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
   ], true);
 };
 /** ex_kb_dead_clean — the bell on the floor between the feet: hips back and down to take it, then up through the legs and
@@ -323,8 +321,8 @@ const splitSnatchOne: Builder = (scene, sk) => {
  *  floor (no swing between reps). */
 const deadClean: Builder = (scene, sk) => {
   const floor = kb({ Hips: [46, 0, 0], Spine: [6, 0, 0], Neck: [-26, 0, 0], LeftFoot: [-16, 0, 0], RightFoot: [-16, 0, 0] }, armsOf('one', [-0.12, -0.50, 0.06], [0.04, -0.42, 0.12]), bothDir(0.3, 0, -1), -0.30, 0);
-  const drive = kb(UP, armsOf('one', [-0.08, -0.34, 0.16]), bothDir(0.5, -0.6, 0), 0, 2);
-  const pull = kb(UP, armsOf('one', [-0.08, -0.16, 0.22]), bothDir(1, 0.2, -0.2), 0.0, 2);
+  const drive = kb(UP, armsOf('one', [-0.08, -0.34, 0.27]), bothDir(0.5, -0.6, 0), 0, 2);
+  const pull = kb(UP, armsOf('one', [-0.08, -0.16, 0.30]), bothDir(1, 0.2, -0.2), 0.0, 2);
   const caught = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), -0.03, 8);
   const rack = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_dead_clean', 3.6, [at(floor, 0, true), at(floor, 0.3, true), at(drive, 0.75), at(pull, 0.95), ...turnover(pull, caught, 0.95, 1.15), at(caught, 1.15, true), at(rack, 1.5, true), at(rack, 1.9, true), at(pull, 2.3), at(drive, 2.6), at(floor, 3.1, true)], true);
@@ -333,7 +331,7 @@ const deadClean: Builder = (scene, sk) => {
  *  the hips sit back and the hanging one drives up to the rack, in one fluid move; then back the other way. */
 const cleanAlt: Builder = (scene, sk) => {
   const L = (r: [number, number, number]): [number, number, number] => [-r[0], r[1], r[2]];
-  const hang: [number, number, number] = [-0.06, -0.48, 0.06];
+  const hang: [number, number, number] = [0.03, -0.48, 0.10];
   const pose = (rackSide: 'Left' | 'Right'): Pose => kb(UP, rackSide === 'Right' ? { Right: RACK_R, Left: L(hang) } : { Left: L(RACK_R), Right: hang }, rackSide === 'Right' ? { Right: [0.2, -1, 0.2], Left: HANG_POLES.Left } : { Left: [-0.2, -1, 0.2], Right: HANG_POLES.Right }, 0, 2);
   const swap = kb({ Hips: [30, 0, 0], Spine: [4, 0, 0], Neck: [-16, 0, 0] }, { Left: L([-0.08, -0.34, 0.10]), Right: [-0.08, -0.34, 0.10] }, bothDir(0.6, -0.4, -0.4), -0.08, 14);
   return run(scene, sk, 'ex_kb_clean_alt', 3.2, [at(pose('Right'), 0, true), at(pose('Right'), 0.4, true), at(swap, 0.8), at(pose('Left'), 1.2, true), at(pose('Left'), 2.0, true), at(swap, 2.4)], true);
@@ -344,7 +342,7 @@ const cleanAlt: Builder = (scene, sk) => {
 const thruster: Builder = (scene, sk) => {
   const rack = kb(UP, armsOf('two', RACK_R), RACK_POLES('two'), 0, 2);
   const low: Pose = { bones: { Hips: [34, 0, 0], Spine: [6, 0, 0], Neck: [-24, 0, 0], LeftFoot: [-30, 0, 0], RightFoot: [-30, 0, 0] }, feet: KB_FEET, kneePoles: bothDir(0.35, 0, 1), rel: armsOf('two', RACK_R), poles: RACK_POLES('two'), hipsY: -0.44 };
-  const mid = { ...kb(UP, armsOf('two', [-0.06, 0.24, 0.06]), bothDir(0.8, -0.3, 0.2), -0.06, 20) };
+  const mid = { ...kb(UP, armsOf('two', [0.0, 0.24, 0.17]), bothDir(0.8, -0.3, 0.2), -0.06, 20) };
   const lock = kb(UP, armsOf('two', OVER_R), OVER_POLES('two'), 0, 2);
   return run(scene, sk, 'ex_kb_thruster', 3.4, [at(rack, 0, true), at(low, 1.0, true), at(low, 1.2, true), at(mid, 1.6), at(lock, 1.85, true), at(lock, 2.2, true), at(rack, 2.9, true)], true);
 };
@@ -354,8 +352,10 @@ const thruster: Builder = (scene, sk) => {
 const highPull: Builder = (scene, sk) => {
   const feet = both(0.30, ANKLE, 0.10);
   const low: Pose = { bones: { Hips: [44, 0, 0], Spine: [6, 0, 0], Neck: [-26, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, feet, kneePoles: bothDir(0.5, 0, 1), rel: { Left: [0.15, -0.54, 0.02], Right: [-0.15, -0.54, 0.02] }, poles: bothDir(0.6, 0, -0.6), hipsY: -0.24 };
-  const top: Pose = { bones: { ...UP, LeftUpLeg: [0, 0, 6], RightUpLeg: [0, 0, -6] }, feet, kneePoles: bothDir(0.5, 0, 1), rel: { Left: [0.15, -0.02, 0.12], Right: [-0.15, -0.02, 0.12] }, poles: bothDir(1, 0.6, -0.2), hipsY: -0.03 };
-  return run(scene, sk, 'ex_kb_high_pull', 2.6, [at(low, 0, true), at(top, 0.6, true), at(top, 0.9, true), at(low, 1.9, true)], true);
+  const top: Pose = { bones: { ...UP, LeftUpLeg: [0, 0, 6], RightUpLeg: [0, 0, -6] }, feet, kneePoles: bothDir(0.5, 0, 1), rel: { Left: [0.15, -0.02, 0.24], Right: [-0.15, -0.02, 0.24] }, poles: bothDir(1, 0.6, -0.2), hipsY: -0.03 };
+  // (half-way the bell clears the hips and the belly)
+  const mid: Pose = { ...mix(low, top, 0.55), rel: { Left: [0.15, -0.34, 0.36], Right: [-0.15, -0.34, 0.36] } };
+  return run(scene, sk, 'ex_kb_high_pull', 2.6, [at(low, 0, true), at(mid, 0.36), at(top, 0.66, true), at(top, 0.9, true), at(mid, 1.4), at(low, 1.9, true)], true);
 };
 
 // ── hanging and bar-supported leg raises ──────────────────────────────────────────────────────────────────────────────
@@ -400,7 +400,7 @@ const crunchOverhead: Builder = (scene, sk) => {
 const crunchTuck: Builder = (scene, sk) => {
   const p = (u: number): Pose => ({
     ...LIE_BACK, bones: { ...LIE_BACK.bones, Spine: [20 * u, 0, 0], Spine1: [14 * u, 0, 0], Neck: [10 + 6 * u, 0, 0], LeftUpLeg: [-88, 0, 2], RightUpLeg: [-88, 0, -2], LeftLeg: [24, 0, 0], RightLeg: [24, 0, 0] },
-    rel: { Left: [0.30, -0.12, 0.10], Right: [-0.30, -0.10, 0.12] }, hands: undefined, poles: bothDir(0.8, -0.2, 0.4),
+    rel: { Left: [0.30, 0.15, 0.10], Right: [-0.30, 0.17, 0.12] }, hands: undefined, poles: bothDir(0.9, 0.4, 0.4),
   });
   return run(scene, sk, 'ex_crunch_tuck', 2.1, [at(p(0), 0, true), at(p(1), 0.7, true), at(p(1), 1.0, true), at(p(0), 1.8, true)], true);
 };

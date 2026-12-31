@@ -1,24 +1,32 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   Bone,
   Color3,
   DirectionalLight,
+  FreeCamera,
   Matrix,
   Mesh,
   NullEngine,
   PBRMaterial,
   Quaternion,
   Scene,
+  SceneLoader,
   Skeleton,
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import '@babylonjs/loaders/glTF';
+import { boneNode } from '@/lib/babylon/anim/boneLookup';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { CLEAN_RIGGING, cleanRiggingOn } from '@/lib/babylon/core/cleanRiggingSwitch';
+import { cleanRiggingOn } from '@/lib/babylon/core/cleanRiggingSwitch';
 import {
   BALL_RADIUS_M,
-  clampJointTwist,
+  HIPS_LIFT_M,
+  kneeShareM,
+  clampJointTwist, twistOf,
   computeFloorDipLift,
   decomposeSwingTwist,
   handBallPenetrationM,
@@ -27,9 +35,6 @@ import {
 } from '@/lib/babylon/core/cleanRigging';
 import { palmOffsetOf } from '@/lib/babylon/anim/ballRig';
 import { mountStylizedShading } from '@/lib/babylon/core/stylizedShading';
-import { STYLIZED_SHADING } from '@/lib/babylon/core/stylizedShadingSwitch';
-import { CLOTHING_FABRIC } from '@/lib/babylon/core/clothingFabricSwitch';
-import { HEIGHT_SILHOUETTE } from '@/lib/babylon/core/heightSilhouetteSwitch';
 
 function makeRigFixture(scene: Scene) {
   const root = new TransformNode('rig_root', scene);
@@ -78,25 +83,19 @@ function makeRigFixture(scene: Scene) {
 
 describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp & Cyber L-1', () => {
   beforeEach(() => {
-    resetFeelForTests();
-    setFeelUser(true);
-    setFeelSession(null);
+    onlyPhase2();
   });
 
   afterEach(() => {
     resetFeelForTests();
   });
 
-  it('keeps ui.cleanRigging and all prior Phase 2 switches OFF by default with plain player copy', () => {
-    expect(CLEAN_RIGGING).toBe(0);
+  it('ships ui.cleanRigging and the switches before it as the owner turned them on (2026-12-26), with plain player copy', () => {
+    expectShipped('ui.cleanRigging', 'ui.stylizedShading', 'ui.clothingFabric', 'ui.heightSilhouette');
     expect(cleanRiggingOn()).toBe(false);
-    expect(STYLIZED_SHADING).toBe(0);
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(HEIGHT_SILHOUETTE).toBe(0);
 
     const knob = FEEL_KNOB_BY_ID.get('ui.cleanRigging');
     expect(knob).toBeDefined();
-    expect(knob?.def).toBe(0);
     expect(knob?.min).toBe(0);
     expect(knob?.max).toBe(1);
     const copy = `${knob?.label ?? ''} ${knob?.hint ?? ''}`;
@@ -213,6 +212,94 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
     scene.dispose();
     engine.dispose();
   });
+
+  // lane/art-on: lifting a landing out of the floor took the crouch away (12 cm of dip drew as 0.6): past 6 cm the knees take it
+  it('reads a twist without garbage exactly as the clamp does', () => {
+    for (let i = 0; i < 400; i++) {
+      const r = (k: number) => Math.sin(i * 12.9898 + k * 78.233) * 3, unrest = Quaternion.RotationYawPitchRoll(r(1), r(2), r(3)), q = Quaternion.RotationYawPitchRoll(r(4), r(5), r(6)), axis = new Vector3(r(7), r(8), r(9)).normalize();
+      expect(twistOf(unrest, q, axis)).toBeCloseTo(clampJointTwist(unrest.multiply(q), axis, 1).rawTwistRad, 6);
+    }
+  });
+
+  it('a body that goes down through the floor bends its knees: the hips rise 6 cm at most, the feet stand on the floor and the hands go up with the hips', async () => {
+    expect([0.03, HIPS_LIFT_M, 0.12, 0.25].map((l) => +kneeShareM(l, 0.95).toFixed(3))).toEqual([0, 0, 0.06, 0.19]);
+    expect([0.6, 0.525, 0.45, 0.2].map((h) => +kneeShareM(0.16, h).toFixed(3))).toEqual([0.1, 0.05, 0, 0]);   // a fall is lifted whole
+    const engine = new NullEngine(), scene = new Scene(engine);
+    const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync('public/models/candidates/fel-kit-male.mobile.glb').toString('base64'), scene, undefined, '.glb');
+    c.addAllToScene(); c.animationGroups.forEach((g) => g.stop()); const skeleton = c.skeletons[0], root = c.rootNodes[0] as TransformNode;
+    setFeelOverride('ui.cleanRigging', 1);
+    const at = (n: string) => { for (const b of skeleton.bones) b.getTransformNode()?.computeWorldMatrix(true); return boneNode(skeleton, n)!.getAbsolutePosition().clone(); };
+    const h = mountCleanRigging(scene, root, c.meshes.filter((m) => /^(Body|Kit_shoes)/.test(m.name)), skeleton, 0)!, hips = boneNode(skeleton, 'Hips')!, put = (y: number) => { const p = hips.getAbsolutePosition(); hips.setAbsolutePosition(new Vector3(p.x, y, p.z)); };
+    h.step(); const stand = at('Hips').y, hand = at('LeftHand').y, thigh = boneNode(skeleton, 'LeftUpLeg')!.rotationQuaternion!.clone();
+    for (const _ of [1, 2, 3]) {   // the same clip frame three times: nothing adds up (no clip here writes the legs)
+      put(stand - 0.12); const low = at('LeftFoot').y; h.step();
+      expect(h.lastLiftM).toBeGreaterThan(0.1);
+      expect(stand - at('Hips').y).toBeCloseTo(0.12 - HIPS_LIFT_M, 2);
+      expect(Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((n) => at(n).y)) - h.soleOffsetM).toBeCloseTo(0, 2); expect(at('LeftFoot').y).toBeGreaterThan(low);
+      expect(at('LeftHand').y).toBeCloseTo(hand - 0.12 + HIPS_LIFT_M, 2);   // the hips' 6 cm over the clip, not the whole 12
+    }
+    put(stand); h.step();
+    expect(Math.abs(Quaternion.Dot(boneNode(skeleton, 'LeftUpLeg')!.rotationQuaternion!, thigh))).toBeGreaterThan(0.99999);   // standing again: straight legs, as the pose has them
+    h.dispose(); scene.dispose(); engine.dispose();
+  }, 60_000);
+
+  it('a layer after it that levels the feet does not leave them hanging over the floor', async () => {
+    const engine = new NullEngine(), scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene); engine.getDeltaTime = () => 16;
+    const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync('public/models/candidates/fel-kit-male.mobile.glb').toString('base64'), scene, undefined, '.glb');
+    c.addAllToScene(); c.animationGroups.forEach((g) => g.stop()); const skeleton = c.skeletons[0], root = c.rootNodes[0] as TransformNode, node = (n: string) => boneNode(skeleton, n)!;
+    setFeelOverride('ui.cleanRigging', 1);
+    const hips = node('Hips'), bind = skeleton.bones.map((b) => b.getTransformNode()!).map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion!.clone() }));
+    const all = () => { for (const { n } of bind) n.computeWorldMatrix(true); }, low = () => { all(); return Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((n) => node(n).getAbsolutePosition().y)); };
+    let up = 0;   // the clip: the body 12 cm down
+    scene.onAfterAnimationsObservable.add(() => { for (const { n, p, q } of bind) { n.position.copyFrom(p); n.rotationQuaternion!.copyFrom(q); } all(); hips.setAbsolutePosition(hips.getAbsolutePosition().add(new Vector3(0, -0.12, 0))); all(); });
+    const h = mountCleanRigging(scene, root, c.meshes.filter((m) => /^(Body|Kit_shoes)/.test(m.name)), skeleton, 0)!;
+    scene.onAfterAnimationsObservable.add(() => { if (!up) return; all(); for (const n of ['LeftFoot', 'RightFoot']) { const p = node(n).getAbsolutePosition(); node(n).setAbsolutePosition(new Vector3(p.x, p.y + up, p.z)); } });   // both feet 3 cm up, toes and all
+    for (let i = 0; i < 5; i++) scene.render();
+    expect(low()).toBeCloseTo(h.soleOffsetM, 3); expect(h.laterM).toBeCloseTo(0, 4);
+    up = 0.03; scene.render(); expect(low()).toBeGreaterThan(h.soleOffsetM + 0.02);   // the first frame still hangs
+    for (let i = 0; i < 90; i++) scene.render();
+    expect(low()).toBeCloseTo(h.soleOffsetM, 3); expect(h.laterM).toBeCloseTo(0.03, 3);
+    root.position.y += 0.5; for (let i = 0; i < 5; i++) scene.render(); expect(h.lastLiftM).toBe(0); expect(h.laterM).toBeCloseTo(0.03, 3);   // in the air: nothing is lifted, nothing is learnt
+    h.dispose(); expect(scene.onBeforeRenderObservable.hasObservers()).toBe(false); scene.dispose(); engine.dispose();
+  }, 60_000);
+
+  // lane/art-on (2026-12-26): the limit was counted from zero, and these bodies rest their thighs 168 to 177 degrees round their own length:
+  // every thigh was unwound on every frame and the legs folded the wrong way, on everybody on court.
+  it.each(['/models/candidates/fel-kit-male.mobile.glb', '/models/rivals/echo.glb', '/models/coach/fel-elijah-coach.prep2.mobile.glb'])('%s: a resting body stays as it rests, and only a twist past the limit FROM REST is taken back', async (url) => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync('public' + url).toString('base64'), scene, undefined, '.glb');
+    const spawned = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), skeleton = spawned.skeletons[0], root = spawned.rootNodes[0] as TransformNode;
+    spawned.animationGroups.forEach((g) => g.stop());
+    setFeelOverride('ui.cleanRigging', 1);
+    const thigh = boneNode(skeleton, 'LeftUpLeg')!, rest = thigh.rotationQuaternion!.clone(), axis = boneNode(skeleton, 'LeftLeg')!.position.clone().normalize();
+    thigh.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(axis, 0.3));   // a clip is already turning the thigh when the guard is mounted
+    const handle = mountCleanRigging(scene, root, [], skeleton, -10)!;
+    thigh.rotationQuaternion = rest.clone(); handle.step();
+    expect(handle.lastClampedJoints).toBe(0);
+    expect(Math.abs(Quaternion.Dot(thigh.rotationQuaternion!, rest))).toBeGreaterThan(0.999999);
+    thigh.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(axis, (70 * Math.PI) / 180)); handle.step();
+    expect(handle.lastClampedJoints).toBe(1);
+    expect(Math.abs(Quaternion.Dot(thigh.rotationQuaternion!, rest.multiply(Quaternion.RotationAxis(axis, JOINT_TWIST_LIMITS_RAD.LeftUpLeg))))).toBeGreaterThan(0.99999);
+    // standing half a metre lower than it was spawned, its feet are on that floor: nothing lifts the hips
+    const low = mountCleanRigging(scene, root, [], skeleton, 0)!, y = root.position.y; low.step(); const there = low.lastLiftM, hipsY = boneNode(skeleton, 'Hips')!.position.y; low.step();
+    expect([low.lastLiftM, boneNode(skeleton, 'Hips')!.position.y].map((v) => v.toFixed(5))).toEqual([there, hipsY].map((v) => v.toFixed(5)));   // the same pose again: the same lift, not a second one
+    root.position.y -= 0.5; root.computeWorldMatrix(true); low.step();
+    expect(low.lastLiftM).toBeCloseTo(there, 4); low.dispose(); root.position.y = y;
+    // the forearm's surplus goes to the wrist, and the upper arm is left alone: neither hand moves or turns
+    thigh.rotationQuaternion = rest.clone();   // (the thigh of the step before would be held again)
+    const place = (n: string) => { const t = boneNode(skeleton, n)!; for (const b of skeleton.bones) b.getTransformNode()?.computeWorldMatrix(true); return t.getWorldMatrix().asArray().slice(); };
+    const arm = boneNode(skeleton, 'LeftArm')!, fore = boneNode(skeleton, 'LeftForeArm')!, along = boneNode(skeleton, 'LeftHand')!.position.clone().normalize();
+    arm.rotationQuaternion = arm.rotationQuaternion!.multiply(Quaternion.RotationAxis(fore.position.clone().normalize(), 2)); fore.rotationQuaternion = fore.rotationQuaternion!.multiply(Quaternion.RotationAxis(along, 2));
+    const hand = place('LeftHand'), upper = arm.rotationQuaternion.clone(); handle.step();
+    expect(handle.lastClampedJoints).toBe(1); expect(arm.rotationQuaternion.equalsWithEpsilon(upper, 1e-9)).toBe(true);
+    place('LeftHand').forEach((v, i) => expect(v).toBeCloseTo(hand[i], 4));
+    // a clip that writes the forearm on every frame and never the wrist (the jab): the hand does not turn on from frame to frame
+    const turned = fore.rotationQuaternion.multiply(Quaternion.RotationAxis(along, 1));
+    fore.rotationQuaternion.copyFrom(turned); handle.step(); const second = place('LeftHand');
+    for (let i = 0; i < 20; i++) { fore.rotationQuaternion.copyFrom(turned); handle.step(); }
+    expect(handle.lastClampedJoints).toBe(1); place('LeftHand').forEach((v, i) => expect(v).toBeCloseTo(second[i], 4));
+    handle.dispose(); scene.dispose(); engine.dispose();
+  }, 60_000);
 
   it('Cyber L-1: ref-counts shared PBR materials in stylizedShading so disposing one body never restores values under another live body', () => {
     const engine = new NullEngine();

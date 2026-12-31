@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { PublicTopBar } from '@/components/public-chrome';
 import { EXAMPLE_RATE_NOTE } from '@/lib/creator/creatorCatalog';
 import { Title } from '@/components/ui/fel/title';
+import { OneFaceSwitch } from '@/components/people/one-face-switch';
+import { PersonFace } from '@/components/people/person-face';
 
 /**
  * Shared chrome for /team, /media-kit and /work-with-us. Same look as the Press frame.
@@ -65,7 +67,7 @@ export function ExampleBadge({ label = 'EXAMPLE' }: { label?: string }) {
   );
 }
 
-export function ProfilePhoto({ name, photoUrl, size = 'md' }: { name: string; photoUrl: string | null; size?: 'md' | 'lg' }) {
+function OldProfilePhoto({ name, photoUrl, size = 'md' }: { name: string; photoUrl: string | null; size?: 'md' | 'lg' }) {
   const box = size === 'lg' ? 'h-40 w-40 text-[30px]' : 'h-20 w-20 text-[20px]';
   if (photoUrl) {
     // eslint-disable-next-line @next/next/no-img-element
@@ -76,6 +78,16 @@ export function ProfilePhoto({ name, photoUrl, size = 'md' }: { name: string; ph
     <div aria-label={`${name} (photo not uploaded)`} className={`${box} fel-heading flex items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#1b1b1b] to-[#0c0c0c] text-[#F5C518]`}>
       {initials}
     </div>
+  );
+}
+
+/** lane/one-face: the shared face (its own colour; a picture that fails to load falls back to initials) while ui.oneFace is 1. */
+export function ProfilePhoto({ name, photoUrl, size = 'md' }: { name: string; photoUrl: string | null; size?: 'md' | 'lg' }) {
+  return (
+    <OneFaceSwitch
+      on={<PersonFace name={name} picture={photoUrl} size={size === 'lg' ? 'xl' : 'lg'} label={photoUrl ? name : `${name} (photo not uploaded)`} />}
+      off={<OldProfilePhoto name={name} photoUrl={photoUrl} size={size} />}
+    />
   );
 }
 

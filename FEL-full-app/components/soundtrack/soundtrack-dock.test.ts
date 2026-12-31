@@ -39,7 +39,8 @@ describe('the strip', () => {
     // nav's name comes from t('shell.nav.main') ("Main", messages/en/shell.json); the structure pinned here is unchanged.
     // READABLE (lane/readable-2, 2026-11-10): the bar carries the `fel-bar` hook (solid under prefers-reduced-transparency,
     // app/theme.css); the fixed glass, the strip slot and the nav are as they were.
-    expect(bar).toMatch(/<div className="fel-bar fixed inset-x-0 bottom-0 z-50 border-t border-white\/10 bg-fel-bg\/90 backdrop-blur-xl md:hidden">\s*<div data-tabbar-strip \/>\s*<nav aria-label=\{t\('shell\.nav\.main'\)\}>/);
+    // SWITCH-ON (lane/switch-on-2, 2026-12-30): the bar also takes the smoked glass's page attribute (ui.v2MenuGlass).
+    expect(bar).toMatch(/<div \{\.\.\.v2GlassPageProps\('menu', pathname\)\} className="fel-bar fixed inset-x-0 bottom-0 z-50 border-t border-white\/10 bg-fel-bg\/90 backdrop-blur-xl md:hidden">\s*<div data-tabbar-strip \/>\s*<nav aria-label=\{t\('shell\.nav\.main'\)\}>/);
   });
 
   it('fills that slot through a portal, right-aligned, with the panel opening upward', () => {

@@ -44,7 +44,9 @@ describe('panel lines — a curated list per long mode', () => {
       expect(controlLines(mode, { body: true }), mode).toEqual(controlLines(mode));   // no body words: the same list
       expect(panelLinesFor(mode), mode).toBeNull();
     }
-    expect(controlLines('threevthree').join(' ')).toMatch(/FAKE/);
+    // test changed (lane/touch-words): the list promised "hold to FAKE"; a held pass is the lob (hoops.passVariantsOn)
+    expect(controlLines('threevthree').join(' ')).toMatch(/hold = LOB, double tap = BOUNCE/);
+    expect(controlLines('threevthree').join(' ')).not.toMatch(/FAKE/);
     expect(controlLines('threevthree').join(' ')).toMatch(/SCREEN/);
     expect(controlLines('onevone').join(' ')).toMatch(/SNATCHBACK/);   // the depth the short list left out is back
     // the hoops modes write no static map (one live line per state, owner picks 1v1 #1 / 3v3 #7)

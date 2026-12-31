@@ -95,7 +95,7 @@ export const REWARDS_SCAN_ONLY_RAISES = 0;
 export const REWARDS_TRAINING_KIT = 1;
 /** R13: a badge per mode for each mastery tier reached, on the profile (display only, no currency). Built at 0: a new profile
  *  line with [PLACEHOLDER] badge names that the owner has not seen on a screen. */
-export const REWARDS_MASTERY_BADGES = 0;
+export const REWARDS_MASTERY_BADGES = 1;
 /** R28: the Creator Card frame steps up with real progress (training weeks, measured gains, mastery). Built at 0: the plan holds
  *  it for the owner's answer on world spec #12 ("cards that evolve"). */
 export const REWARDS_CARD_FRAME = 0;

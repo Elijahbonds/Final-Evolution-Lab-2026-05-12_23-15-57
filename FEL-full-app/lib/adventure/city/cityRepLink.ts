@@ -12,6 +12,7 @@
  *   lines      pass 13's line bank hook: for a while after an event is finished the people near say thanks; at a venue with a
  *              big game coming, some greetings mention it (lib/hype).
  *   posters    `cityHypeNotice(district)`: the poster or banner line for the district you stand in (the city page draws it).
+ *   dressing   wave 8: `mountHypeDress(() => hypeFlags())`: the same flags drawn at the venue as kit props (cityHypeDress.ts).
  *
  * With every switch at its shipped 0 `connectCityLivingWorld()` sets nothing and reads nothing.
  */
@@ -23,9 +24,10 @@ import { hypeFlags, hypeOn, hypePeopleLine, type HypeFlag } from '@/lib/hype';
 import { cityPeopleReactOn, setCityReputation, type CityReputationRead } from './cityReact';
 import { setCityLineHook, type CityLineAsk } from './cityReactLines';
 import { cityWorldEventsOn, eventThanksLine } from './cityEvents';
+import { mountHypeDress } from './cityHypeDress';   // wave 8: the posters and banners as kit props (rides the dressing kit)
 
 /** city.peopleReputation: 1 = the city's people read how well their place knows you; 0 = everyone reads you as new. */
-export const CITY_PEOPLE_REPUTATION = 0;
+export const CITY_PEOPLE_REPUTATION = 1;
 export const cityPeopleReputationOn = (): boolean => reputationOn() && cityPeopleReactOn() && feel('city.peopleReputation', CITY_PEOPLE_REPUTATION) >= 0.5;
 
 /** assumption: at a venue with a big game coming, this share of greetings mention it (the rest are the bank's own). */
@@ -56,6 +58,9 @@ export function connectCityLivingWorld(o?: DeviceOpts): () => void {
   const undo: Array<() => void> = [];
   if (cityPeopleReputationOn()) { setCityReputation(cityReputationRead(o)); undo.push(() => setCityReputation(null)); }
   if (cityWorldEventsOn() || hypeOn()) { setCityLineHook((ask) => livingWorldLine(ask, o)); undo.push(() => setCityLineHook(null)); }
+  // wave 8: `hypeFlags()` drawn. Only with rep.hype and rep.reputation on (hypeOn), and only while a dressing switch has the kit
+  // mounted (cityHypeDress rides it): with either off nothing is built and no flag is read for it.
+  if (hypeOn()) undo.push(mountHypeDress(() => hypeFlags(o)));
   return () => { for (const f of undo.splice(0)) f(); };
 }
 

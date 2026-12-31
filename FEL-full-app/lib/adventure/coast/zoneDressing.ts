@@ -21,6 +21,7 @@
  * still measures the shipped zone; this file's own cost is measured in zoneDressing.test.ts.
  */
 
+import { onCoastPlot } from './coastPlotOn';   // lane/homes-cities
 import {
   BRIDGE_Z, DECKS, DOCK_Z, GULL_KEY, ISLANDS, SANDBANK, SANDBAR, ZONE_MAX_X, ZONE_MAX_Z, ZONE_MIN_Z, deckAt, hash01, inZoneAt, islandShoreR,
   mainlandShoreX, pieceAt, pieceKey, terrainY, zoneGrown, zoneIslands, zoneProps, type Island, type PropPlace,
@@ -29,7 +30,7 @@ import { ALL_SPOTS, HOUSES, MARKET, STREET } from './zoneTown';
 import { ZONE_CREATURES } from './zoneCreatures';
 
 /** coast.richGround: 1 = the richer ground colour and the extra dressing (new, unseen); 0 = the zone as shipped. */
-export const COAST_RICH_GROUND = 0;
+export const COAST_RICH_GROUND = 1;
 
 // ── where dressing may stand ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -38,7 +39,7 @@ export const CLEAR = { house: 2.5, spot: 2.5, home: 3, street: 1.5, deck: 5 } as
 
 /** May a prop stand at (x, z)? Not on or beside a deck, in town, on the street, in a spot's ring or on a creature's home. */
 export function dressingClear(x: number, z: number): boolean {
-  if (!inZoneAt(x, z)) return false;
+  if (!inZoneAt(x, z) || onCoastPlot(x, z, 1)) return false;
   if (deckAt(x, z) || Math.abs(z - DOCK_Z) < CLEAR.deck || Math.abs(z - BRIDGE_Z) < CLEAR.deck - 1) return false;
   for (const h of HOUSES) if (x > h.minX - CLEAR.house && x < h.maxX + CLEAR.house && z > h.minZ - CLEAR.house && z < h.maxZ + CLEAR.house) return false;
   if (Math.abs(x - MARKET.x) < MARKET.halfWidth + CLEAR.house && z > MARKET.z - 4 && z < MARKET.z + 8) return false;   // the wall, the awnings, the stalls

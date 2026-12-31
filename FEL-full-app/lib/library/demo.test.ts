@@ -1,6 +1,8 @@
 // EXERCISE-LIBRARY (2026-10-25): the demo data the follow-up lanes render — clip keys by pattern, the rig's coverage,
 // the anatomy keys, and the camera review chosen from tags (never from an English name).
 import { describe, expect, it } from 'vitest';
+import { authoredBuilders } from '@/lib/babylon/anim/authored';
+import { EXERCISE_CLIPS } from '@/lib/babylon/anim/authored/exercise';
 import { CLIP_KEYS, CLIP_COVERAGE, DEMO_CLIPS, DEMO_RULES, ISO_HOLD_SEC, SHAPE_MODIFIERS, avatarClip, clipCoverage, demoClipFor, demoFor, muscleMap, reviewMovementOf } from './demo';
 import { LIBRARY_HOOPS_BORROW, scopeAllows, scopeForMode } from '@/lib/babylon/anim/clipScope';
 import { REAL_CLIPS } from '@/lib/babylon/anim/clipRegistry';
@@ -55,7 +57,19 @@ describe('the loop an entry plays (demoFor)', () => {
     expect(clip('deadlift', 'rack-pull', 'barbell')).toBe('ex_hinge');              // starts at the knee
     expect(clip('deadlift', 'trap-bar-deadlift', 'trap-bar')).toBe('ex_deadlift_trap');
     expect(clip('squat', 'front-squat', 'barbell')).toBe('ex_squat_front');
-    expect(clip('squat', 'front-squat-clean-grip', 'barbell')).toBeNull();
+    expect(clip('squat', 'front-squat-clean-grip', 'barbell')).toBe('ex_squat_clean_grip');   // (the cue card until 2026-12-29: the clean's rack was no pose yet)
+    // the owner's two (2026-12-29): the neck press is a still press into the hand, standing; the leg lift is lying, straight legs
+    const file = loadLibraryFiles(), entry = (id: string) => file.find((e) => e.id === id)!;
+    expect(demoFor(entry('neck-press'))).toEqual({ clip: 'ex_neck_hold_side', hold: null }); expect(entry('neck-press').equipment).toEqual([]);
+    expect(demoFor(entry('leg-lift'))).toEqual({ clip: 'ex_leg_raise_floor', hold: null }); expect(entry('leg-lift').setup).toContain('lower back flat on the floor');
+    // the ball, the bikes and the rower, and a machine's lift is the machine's
+    expect(clip('flexion', 'ball-crunch', 'stability-ball')).toBe('ex_ball_crunch');
+    expect(clip('push-up', 'push-ups-feet-ball', 'stability-ball')).toBe('ex_pushup_ball');
+    expect(clip('cardio', 'bicycl-stationary', 'machine')).toBe('ex_bike');
+    expect(clip('cardio', 'row-stationary', 'machine')).toBe('ex_row_machine');
+    expect(clip('rear-delt-face-pull', 'revers-fly', 'machine')).toBe('ex_rear_pec_deck');
+    expect(clip('dip', 'dip', 'machine')).toBe('ex_dip_machine');
+    expect(clip('dip', 'dip', 'dip-bars')).toBeNull();
     expect(clip('squat', 'squat', 'barbell')).toBe('ex_squat_bar');
     expect(clip('squat', 'bodyweight-squat')).toBe('ex_squat');
     expect(clip('curl', 'hammer-curl', 'dumbbell')).toBe('ex_curl_hammer');
@@ -71,6 +85,13 @@ describe('the loop an entry plays (demoFor)', () => {
     expect(demoFor({ family: 'squat', variation: 'goblet-squat+iso-hold', equipment: [] })).toEqual({ clip: 'ex_squat_goblet', hold: ISO_HOLD_SEC.ex_squat_goblet });
     expect(demoFor({ family: 'finish-series', variation: 'overhand-wing+iso-hold', equipment: [] })).toBeNull();   // no hold point for a layup
   });
+  it('the stage can build every exercise loop a rule names (lane/workout-moves, 2026-12-29)', () => {
+    // a loop that is written, listed and allowed but is not a row of authoredBuilders passes every other test and stands still on the real screen
+    const rows = new Set(authoredBuilders(null as never, null as never).map(([n]) => n));
+    expect(DEMO_CLIPS.filter((c) => c.startsWith('ex_') && !rows.has(c))).toEqual([]);
+    expect(EXERCISE_CLIPS.filter((c) => !rows.has(c))).toEqual([]);
+  });
+
   it('LIBRARY-ANATOMY-2: every loop any entry plays is listed in DEMO_CLIPS, a real clip, inside the stage scope', () => {
     const scope = scopeForMode('library');
     const bad = new Set<string>();

@@ -140,6 +140,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
         const r = (spell.shape === 'nova' ? spell.radiusM ?? 4 : spell.rangeM) * sk.range;
         for (const o of ctx.world.near(a.pos, r + 2)) {
           if (!isHostile(a, o)) continue;
+          if (ctx.world.walled?.(a.pos, o.pos)) continue;   // lane/world-change: raised stone stops a cone and a ring too
           const inside = spell.shape === 'nova'
             ? Math.hypot(o.pos.x - a.pos.x, o.pos.z - a.pos.z) - o.radius <= r
             : inArcXZ(a.pos, aim.yaw, o.pos, r + o.radius, CONE_HALF_DEG * 2);

@@ -1,6 +1,7 @@
 /**
  * lane/lock-swarm: the switches and numbers for the lock-on and for how a crowd of enemies behaves. Pure data and knob reads.
- * On since 2026-12-29 (the owner, after the films: docs/OWNER-DECISIONS.md); 0 = exactly as before. LOCK_FEET_ON waits at 0 for its clips.
+ * The lock, its view and the arrow are on since 2026-12-29 (the owner: docs/OWNER-DECISIONS.md); the crowd's turns and roles are built, off by default
+ * (the owner, later the same day). 0 = exactly as before. LOCK_FEET_ON waits at 0 for its clips.
  */
 import { feel } from '@/lib/feel-panel/feel';
 
@@ -13,9 +14,9 @@ export const LOCK_CAM_ON = 1;
 /** Footwork while locked: side steps, a step back, and the body turned to the enemy in the air and in flight as well. */
 export const LOCK_FEET_ON = 0;
 /** Enemies take turns, hold rings, close the gaps round you, and rush together only after a call. */
-export const SWARM_ON = 1;
+export const SWARM_ON = 0;
 /** Roles in a crowd: runners, throwers, a guard in front of them, and a leader whose fall shakes the rest. Needs SWARM_ON. */
-export const SWARM_ROLES_ON = 1;
+export const SWARM_ROLES_ON = 0;
 /** A small arrow at the edge of the screen (and a sound from that side) for an enemy about to strike from outside the picture. */
 export const EDGE_WARN_ON = 1;
 

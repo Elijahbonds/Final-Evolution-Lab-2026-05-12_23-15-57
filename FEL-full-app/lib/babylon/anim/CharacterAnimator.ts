@@ -21,6 +21,7 @@ import { MoveVersions, isVersion, moveOf } from './moveVersions';   // lane/moti
 import { ledgerFor, requestAllowed, scopeFallback, suiteOfClip, type ClipScope } from './clipScope';
 import { inertialAllBonesOn, inertialDt, inertialEndedHoldOn, inertialHipsPosOn, inertialTwinLinearOn, inertialHalfLife, inertialMatchVelOn, inertialStep, quatFromAxisAngle, quatMul, quatMulConj, quatToAxisAngle, type Quat } from './inertialize';
 import { feel } from '../../feel-panel/feel';
+import { RiseFirst, riseFirstOn } from './riseFirst';   // lane/motion-3v3-3
 
 /**
  * GAMEPLAY-CLEAN P5 (2026-11-10): A ONE-SHOT THAT RUNS OUT INSIDE ITS OWN FADE-OUT IS HELD, feel knob `anim.fadeHoldEnded` (1 on).
@@ -399,9 +400,12 @@ export class CharacterAnimator {
   private riseFor(prev: AnimationGroup | null, next: AnimationGroup, fadeSec: number): (k: number) => void {
     const none = (): void => undefined;
     if (this.blend === 'inertial' || !prev || prev === next || !inertialHipsPosOn()) { if (this.blend === 'inertial') this.rising = false; return none; }
-    if (this.inertialTargetsOf(next).some((x) => x.pos)) { this.rising = false; return none; }
+    const first = riseFirstOn(this.scene) ? (this.riseFirst ??= new RiseFirst(this.scene, () => this.inertialRestP)) : null;   // lane/motion-3v3-3: written before the leg layers read it
+    if (this.inertialTargetsOf(next).some((x) => x.pos)) { this.rising = false; first?.drop(); return none; }
     if (!this.rising && !this.inertialTargetsOf(prev).some((x) => x.pos)) return none;
     this.rising = fadeSec > 0;   // (still on the way up when the next clip cuts in: that one carries it on)
+    if (first && fadeSec > 0) { first.begin(); return (k) => { first.to(k); if (k >= 1) this.rising = false; }; }
+    first?.drop();
     const from = [...this.inertialRestP].filter(([n]) => n.position).map(([n, rest]) => ({ n, rest, x: n.position!.x, y: n.position!.y, z: n.position!.z }));
     return (k) => {
       for (const { n, rest, x, y, z } of from) {
@@ -412,6 +416,7 @@ export class CharacterAnimator {
     };
   }
   private rising = false;
+  private riseFirst: RiseFirst | null = null;
 
   private dropTrail(): void { const old = this.trail; this.trail = []; for (const t of old) if (t.g !== this.current) this.retire(t.g); }
 
@@ -597,7 +602,7 @@ export class CharacterAnimator {
     this.fadeObs?.remove();
     this.fadeObs = null;
     if (this.blend === 'inertial') this.inertialCut();   // AF-1: a parked body carries no offset into its next owner
-    this.fadingOut = null; this.trail = [];
+    this.fadingOut = null; this.trail = []; this.riseFirst?.drop();
     this.current = null;
     this.currentName = '';
     this.groups.forEach((g) => g.stop());
@@ -607,6 +612,7 @@ export class CharacterAnimator {
     this.dropPendingFreezes();
     this.fadeObs?.remove();
     this.inertialObs?.remove(); this.inertialObs = null;   // AF-1
+    this.riseFirst?.dispose(); this.riseFirst = null;
     this.animBeginObs?.remove(); this.animBeginObs = null;   // P6
     this.endObs.forEach((o, g) => g.onAnimationGroupEndObservable.remove(o as never));
     this.groups.forEach((g) => g.stop());

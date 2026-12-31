@@ -17,8 +17,8 @@ const inRun = (x: number, z: number, kind: 'land' | 'shallows'): boolean => {
 };
 
 describe('coast.wayfinding', () => {
-  it('ships OFF: nobody has seen where the map sits on a phone yet', () => {
-    expect(COAST_WAYFINDING).toBe(0);
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => {
+    expect(COAST_WAYFINDING).toBe(1);
   });
 });
 

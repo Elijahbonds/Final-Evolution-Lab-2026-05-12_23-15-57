@@ -79,6 +79,10 @@ export function cleanPlace(msg: Record<string, unknown>, lookAllowed: boolean): 
   return place;
 }
 
+/** lane/homes-cities (p_home): a home as one short line (the app's lib/homes/homeCode.ts): letters, digits, `-`, `_` and dots only, so no words travel. */
+export const HOME_LINE_MAX = 8000;
+export const cleanHomeLine = (v: unknown): string | null => (typeof v === 'string' && v.length <= HOME_LINE_MAX && /^h\d(\.[A-Za-z0-9_-]*){4}$/.test(v) ? v : null);
+
 /** A made game's StudioModeDef id (lib/nexus-studio/modeDef.ts ID) and version (a positive whole number), or null. */
 export function cleanMadeRef(msg: Record<string, unknown>): { def: string; ver: number } | null {
   const def = typeof msg.def === 'string' && /^[A-Za-z0-9_:-]{1,64}$/.test(msg.def) ? msg.def : null;

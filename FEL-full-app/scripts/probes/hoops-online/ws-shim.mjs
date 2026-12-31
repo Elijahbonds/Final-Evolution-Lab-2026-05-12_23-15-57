@@ -13,12 +13,22 @@ export class WebSocket extends EventEmitter {
   static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
   constructor(socket) {
     super();
+    if (typeof socket === 'string') { this._dial(socket); return; }
     this.readyState = 1;
     this._s = socket; this._buf = Buffer.alloc(0); this._frag = [];
     socket.setNoDelay(true);
     socket.on('data', (d) => { this._buf = Buffer.concat([this._buf, d]); this._read(); });
     socket.on('close', () => this._closed());
     socket.on('error', (e) => { this.emit('error', e); this._closed(); });
+  }
+  /** A client, as netd's own socket tests open one: `new WebSocket(url)` over Node's built-in WebSocket (lane/world-change). */
+  _dial(url) {
+    const w = new globalThis.WebSocket(url); this.readyState = 0;
+    w.onopen = () => { this.readyState = 1; this.emit('open'); };
+    w.onmessage = (e) => this.emit('message', Buffer.from(String(e.data)), false);
+    w.onerror = () => this.emit('error', new Error('socket error'));
+    w.onclose = (e) => { this.readyState = 3; this.emit('close', e.code, Buffer.from(e.reason ?? '')); };
+    this.send = (d) => w.send(String(d)); this.close = (c, r) => w.close(c, r); this.terminate = () => w.close();
   }
   _closed() { if (this.readyState === 3) return; this.readyState = 3; this.emit('close', 1006, Buffer.alloc(0)); }
   _frame(op, payload) {
@@ -65,12 +75,15 @@ export class WebSocket extends EventEmitter {
 export class WebSocketServer extends EventEmitter {
   constructor({ server }) {
     super();
+    /** The open sockets, as `ws` keeps them (netd's /healthz and its connection limit read the size; lane/world-change). */
+    this.clients = new Set();
     server.on('upgrade', (req, socket) => {
       const key = req.headers['sec-websocket-key'];
       if (!key) { socket.destroy(); return; }
       const accept = createHash('sha1').update(key + GUID).digest('base64');
       socket.write(['HTTP/1.1 101 Switching Protocols', 'Upgrade: websocket', 'Connection: Upgrade', `Sec-WebSocket-Accept: ${accept}`, '', ''].join('\r\n'));
-      this.emit('connection', new WebSocket(socket), req);
+      const ws = new WebSocket(socket); this.clients.add(ws); ws.on('close', () => this.clients.delete(ws));
+      this.emit('connection', ws, req);
     });
   }
 }

@@ -6,7 +6,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { clamp01, createNoiseBuffer, dbToGain, nextVariation, resolvePanDest, schedulePhoneBody } from './synthUtil';
 
-export const P6_PLANT_WEIGHT = 0;
+export const P6_PLANT_WEIGHT = 1;
 export const PLANT_COOLDOWN_SEC = 0.09;
 export const PLANT_MAX_VOICES = 2;
 

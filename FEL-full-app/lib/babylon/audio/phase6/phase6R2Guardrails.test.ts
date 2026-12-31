@@ -125,6 +125,7 @@ describe('Phase 6 Audio r2 guardrails and wiring (Q-1 through Q-9)', () => {
   });
 
   it('Q-4: creates zero uiBus node in SoundKit.ensure() when all Phase 6 switches are OFF, and lazily creates uiBus only when p6MixPhoneOrder is ON', () => {
+    setFeelOverride('audio.p6MixPhoneOrder', 0);   // it ships 1 since 2026-12-30
     const gOff = SoundKit.graph();
     expect(gOff).not.toBeNull();
     expect(gOff!.ui).toBeUndefined();

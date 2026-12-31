@@ -31,6 +31,11 @@ export type HintFor = 'pad' | 'keys' | 'touch';
 /** Pure: the hint line. The deck names its own buttons, so a phone's line only says what JUMP does. */
 export function travelHint(s: TravelState, on: HintFor): string {
   if (!s.on) return '';
+  const jump = on === 'touch' ? 'JUMP' : on === 'pad' ? 'A' : 'Space', dash = on === 'touch' ? 'DASH' : on === 'pad' ? 'B' : 'Shift', hook = on === 'pad' ? 'R1' : 'E';
+  if (s.kit?.wall) return `${jump} off the wall`;
+  if (s.kit?.charge) return `${jump} now for a high jump`;
+  if (s.kit?.hook && on !== 'touch' && s.plane !== 'near') return `${hook} hooks you up to the roof ahead · ${jump} twice to fly`;   // a phone has the button
+  if (s.kit?.superJump && s.way === 'foot' && !s.air && !s.plane && !s.wing) return `${jump} twice to fly · hold ${dash} first to jump high`;
   if (s.way === 'plane' && s.plane) return s.plane === 'edge' ? 'No landing here' : 'Too short to land here';
   if (on === 'touch' && s.way === 'plane') return 'Stick to roll and turn, hold JUMP to climb';
   if (on === 'touch' && s.plane === 'near') return 'PLANE to get in';
@@ -57,8 +62,11 @@ export function useTravelDeck(strikes = false): Deck | undefined {
 }
 
 /** `below`: under the page's own top row; the Coast's magic row holds the top of a sideways phone, so the line sits under it there. */
-export function TravelHint({ on, below = false }: { on: HintFor; below?: boolean }) {
+export function TravelHint({ on, below = false, press }: { on: HintFor; below?: boolean; /** sends a button press to the game: with it, a phone gets the hook's own button while a roof is in reach */ press?: (down: boolean) => void }) {
   const s = useTravel();
   if (!s.on) return null;
-  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? (below ? 'top-[7.25rem] landscape:top-[10rem]' : 'top-[4.25rem]') : below ? 'bottom-24' : 'bottom-4'}`}>{travelHint(s, on)}</p>;
+  return <>{on === 'touch' && press && s.kit?.hook && s.plane !== 'near' && (
+    <button type="button" data-testid="travel-hook" onPointerDown={(e) => { e.preventDefault(); press(true); }} onPointerUp={() => press(false)} onPointerCancel={() => press(false)} onPointerLeave={() => press(false)}
+      className="pointer-events-auto absolute bottom-[21rem] right-6 z-30 h-16 w-16 rounded-full border-2 border-fel-cyan bg-fel-backdrop-60 text-xs font-bold landscape:bottom-[13.5rem]">HOOK</button>)}
+  <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? (below ? 'top-[7.25rem] landscape:top-[10rem]' : 'top-[4.25rem]') : below ? 'bottom-24' : 'bottom-4'}`}>{travelHint(s, on)}</p></>;
 }

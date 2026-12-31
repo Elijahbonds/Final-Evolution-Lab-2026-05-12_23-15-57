@@ -59,7 +59,7 @@ describe('a baked rival: the skin hidden before the first frame, exactly as the 
   }, 120_000);
   afterEach(() => resetFeelForTests());
   let n = 0;
-  const knob = (v: number) => { setFeelUser(true); setFeelSession(null); setFeelOverride('kit.bakedHide', v); };
+  const knob = (v: number) => { setFeelUser(true); setFeelSession(null); setFeelOverride('kit.bakedHide', v); setFeelOverride('art.kitShoe', 0); };   // (the bake measured the file's own shoe; under the mended one a baked body falls back to the runtime mask, and has to be baked anew before kit.bakedHide goes on)
   /** A spawn as CharacterLibrary makes one: the kit, then the idle loop, one frame, the fitting. */
   const spawn = (on: number, before?: (meshes: AbstractMesh[]) => void) => {
     knob(on);

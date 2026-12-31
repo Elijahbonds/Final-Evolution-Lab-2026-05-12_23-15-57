@@ -7,6 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import { Palette } from 'lucide-react';
 import { BROWS, EYE_COLORS, EYE_SHAPES, FACE_SHAPES, MOUTHS, NOSES, SKIN_TONES, type FaceConfig } from '@/lib/closet/wearable-catalog';
+import { skinShown } from '@/lib/closet/skinColour';
 import { faceFieldRenders, faceOptionRenders, type FaceField } from '@/lib/babylon/core/faceMorphs';
 import {
   EYE_DEFAULTS, EYE_RANGES, PUPIL_SHAPES, VOICE_CHOICES,
@@ -129,7 +130,7 @@ export function BuilderPanel(p: BuilderPanelProps) {
       {p.tab === 'body' && (
         <>
           <Group title="Body">{p.body}</Group>
-          <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={p.face.skinTone} group="colour:skin" onPick={p.onSkin} /></Group>
+          <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} shown={skinShown} value={p.face.skinTone} group="colour:skin" onPick={p.onSkin} /></Group>
           {p.shape}
         </>
       )}
@@ -158,7 +159,7 @@ export function BuilderPanel(p: BuilderPanelProps) {
                 }} className="w-full accent-cyan-400" />
               <span className="w-10 text-right tabular-nums text-fel-dim">{Math.round(shownPct * 100)}%</span>
             </label>
-            <p className="mt-1.5 text-[12px] text-fel-dim">How much of the highlight colour shows in the hair.</p>
+            <p className="mt-1.5 text-[12px] text-fel-dim">How much of the highlight color shows in the hair.</p>
           </Group>
         </>
       )}
@@ -170,8 +171,8 @@ export function BuilderPanel(p: BuilderPanelProps) {
       )}
       {p.tab === 'ear' && (
         <>
-          <Group title="Ear colour">
-            <ColourRow label="Ear colour" swatches={EAR_SWATCHES} value={p.doc?.ears?.colour ?? p.face.skinTone} group="ears:colour" onPick={(h, g) => p.onEars(h, g)} />
+          <Group title="Ear color">
+            <ColourRow label="Ear color" swatches={EAR_SWATCHES} value={p.doc?.ears?.colour ?? p.face.skinTone} group="ears:colour" onPick={(h, g) => p.onEars(h, g)} />
             {p.doc?.ears?.colour && <button type="button" onClick={() => p.onEars(null)} className="mt-1.5 text-[12px] text-cyan-300/80 hover:text-cyan-200">Same as skin</button>}
           </Group>
           <Group title="Ears">
@@ -184,7 +185,7 @@ export function BuilderPanel(p: BuilderPanelProps) {
       {p.tab === 'eyes' && (
         <>
           <Group title="Eye Shape"><Presets field="eyeShape" options={EYE_SHAPES} value={p.face.eyeShape} onPick={(v) => p.onFace('eyeShape', v)} /></Group>
-          <Group title="Eye Color"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={p.face.eyeColor} group="colour:eye" onPick={p.onEyeColour} /></Group>
+          <Group title="Eye Color"><ColourRow label="Eye color" swatches={EYE_COLORS} value={p.face.eyeColor} group="colour:eye" onPick={p.onEyeColour} /></Group>
           <Group title="Eyes"><EyeControls eyes={p.doc?.eyes} onChange={p.onEyes} /></Group>
           {morphs}
         </>

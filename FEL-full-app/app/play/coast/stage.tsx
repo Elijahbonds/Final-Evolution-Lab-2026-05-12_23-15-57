@@ -30,6 +30,7 @@ import { questById } from '@/lib/adventure/coast/zoneQuests';
 import { CoastMiniMap } from './wayfinding';
 import { CoastMagicBar } from './magic';   // lane/world-change
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
+import { CoastHomeLayer, useCoastHome } from './home';   // lane/homes-cities (homes.coast, ships 0)
 import { CoastEventPrompt } from './eventPrompt';   // quality pass 25 (coast.events, ships 0: draws nothing)
 import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
@@ -133,7 +134,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
     return () => { disposed = true; stop?.(); };
   }, [signedIn]);
 
-  const spot = ui.spot;
+  const spot = ui.spot, home = useCoastHome(signedIn);   // lane/homes-cities: `home` is all false with homes.coast 0
   const count = logCount(ui.log);
   const sport = spot?.kind === 'sport' ? (spot as SportSpot) : null;
   const person = spot?.kind === 'person' ? (spot as Townsperson) : null;
@@ -161,7 +162,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
     const stop = id.slice(5);
     if (worldStage().ferry('city')) cityUi.travel(stop); else router.push(stopAddress(stop));
   };
-  const panelOpen = logOpen || questsOpen || mapOpen;
+  const panelOpen = logOpen || questsOpen || mapOpen || home.building || home.card;
   // riding (coast.rideRule): the pad's D-pad down / the keyboard's 2 is the Adventure's mount button; this is the same press
   const pressRide = () => {
     const bus = busRef.current;
@@ -177,27 +178,28 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {/* LANG-PASS L1: a friendly line and a tap to try again; the raw error goes to the console only */}
       {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[7.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-left text-base">{friendlyLoadError('The coast')}</button>}
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Sailing to the coast…</p>}
-      {phase === 'playing' && ui.log.length > 0 && (
+      {phase === 'playing' && !logOpen && !questsOpen && <CoastHomeLayer home={home} signedIn={signedIn} touch={touch} open={(href, game) => router.push(game && !signedIn ? `/login?next=${encodeURIComponent(href)}` : href)} />}{/* lane/homes-cities */}
+      {phase === 'playing' && !home.building && ui.log.length > 0 && (
         <button type="button" data-testid="coast-log-open" onClick={() => { setQuestsOpen(false); setLogOpen(true); }} aria-label={`Creature log, ${count.seen} of ${count.total} found`}
           className="absolute right-3 top-3 z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
           <BookOpen aria-hidden className="h-5 w-5" /> Log {count.seen}/{count.total}
         </button>
       )}
-      {phase === 'playing' && ui.quests.length > 0 && (
+      {phase === 'playing' && !home.building && !home.card && ui.quests.length > 0 && (
         <button type="button" data-testid="coast-quests-open" onClick={() => { setLogOpen(false); setQuestsOpen(true); }} aria-label={`Quests, ${questsDone} of ${questsTaken} taken done`}
           className="absolute right-3 top-[3.75rem] z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
           <ScrollText aria-hidden className="h-5 w-5" /> Quests {questsDone}/{questsTaken}
         </button>
       )}
-      {phase === 'playing' && !panelOpen && <CoastMiniMap quests={ui.quests} />}
+      {phase === 'playing' && !panelOpen && !spot && !person && <CoastMiniMap quests={ui.quests} />}
       {phase === 'playing' && ui.finds && !panelOpen && (
         <p data-testid="coast-glass" aria-label={`Sea glass, ${ui.finds.found} of ${ui.finds.total} found`}
-          className="absolute left-3 top-[7.25rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
+          className="absolute left-3 top-[7.25rem] max-[479px]:top-[3.75rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
           <Gem aria-hidden className="h-5 w-5 text-[#5eead4]" /> {ui.finds.found}/{ui.finds.total}
         </p>
       )}
       {glassNote !== null && ui.finds && !spot && !panelOpen && phase === 'playing' && (
-        <p role="status" data-testid="coast-glass-note" className="absolute inset-x-4 top-[13.5rem] mx-auto max-w-sm rounded-2xl bg-fel-backdrop-75 p-3 text-center text-base text-white">
+        <p role="status" data-testid="coast-glass-note" className="absolute inset-x-4 top-[13.5rem] max-[479px]:top-[15.25rem] mx-auto max-w-sm rounded-2xl bg-fel-backdrop-75 p-3 text-center text-base text-white">
           {glassNote >= ui.finds.total ? <>You found <b>all {ui.finds.total}</b> pieces of sea glass!</> : <>Sea glass: <b>{glassNote} of {ui.finds.total}</b></>}
         </p>
       )}
@@ -310,8 +312,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {/* lane/world-change (world.change): the spells the Coast lends you (nothing with the switch off) */}
       {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
-      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && !home.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint press={(d) => busRef.current?.emit({ t: 'button', btn: 'R1', pressed: d })} below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );
 }
