@@ -1,4 +1,5 @@
-// THE 3V3 DECK FOLLOWS THE PLAY, AND THE PASS FAKE (lane/touch-3v3, 2026-12-30). One switch, hoops.threesDeck, 0 until the owner has seen it.
+// THE 3V3 DECK FOLLOWS THE PLAY, AND THE PASS FAKE (lane/touch-3v3, 2026-12-30). One switch, hoops.threesDeck,
+// 1 since the owner saw the pictures ("Turn them on", 2026-12-31).
 //
 // The phone. 1v1's buttons change with the play (touch2k.oneVOneDeckSlots); 3v3's did not, so a phone had no way to post up, plant and
 // pivot, drift, sit down, box out or call the glass. Here the same four buttons change, with 1v1's words. The places are 1v1's too,
@@ -13,7 +14,7 @@ import type { FelInput } from '../core/InputBus';
 import { deckContextOn, type DeckSlot } from './touch2k';
 
 /** hoops.threesDeck: 1 = the changing 3v3 buttons on a phone, the pass fake on every device, a drift that keeps its speed. 0 = as before. */
-export const HOOPS_THREES_DECK = 0;
+export const HOOPS_THREES_DECK = 1;
 export const threesDeckOn = (): boolean => feel('hoops.threesDeck', HOOPS_THREES_DECK) >= 0.5;
 /** The phone half also wants touch.deckContext, the switch every changing deck shares. */
 export const threesTouchDeckOn = (): boolean => threesDeckOn() && deckContextOn();

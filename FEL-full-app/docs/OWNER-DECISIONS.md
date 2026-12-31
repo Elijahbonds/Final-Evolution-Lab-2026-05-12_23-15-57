@@ -4144,3 +4144,14 @@ test choose, ideally we are able to have the same high intelligence being stream
    once under one director, not a crowd of weak models. The plan's phase 9 is built to this: one director model splits a task,
    runs many workers on the same model in parallel, checks and merges their work. Local models stay the fallback and do the
    looking and the small jobs where the test set shows they are good enough.
+
+## 3v3 phone buttons, the new opponents' skin, and what stays off (owner 2026-12-31, by multiple choice)
+
+As the coordinator passed the clicks on.
+
+1. **3v3 phone buttons: "Turn them on (Recommended)".** `hoops.threesDeck` 0 to 1. The buttons change with the play, GLASS takes SCREEN's place within
+   4.5 m of the rim, and the pass fake is on every device (Triangle / Y, I on the keys, a sideways swipe of PASS on a phone). A held pass stays a lob.
+2. **The new opponents' skin tone: "Halfway (Recommended)"**, for all 24: halfway between today's tone and the new bodies' lighter one.
+3. **"Keep those off (Recommended)"**: strikes, dodges and enemy turn-taking, solo tournaments, and every switch held for teen safety or privacy. Other
+   finished work goes on as it passes its tests.
+   So `touch.footballSling` 0 to 1: played once with real touches, the full meter's SLING button fires and empties it; at 0 no button did.

@@ -141,6 +141,7 @@ import {
   SHOT_QUALITY_PCT, type ShotQuality, type ShotContext, type PostShot, type ShotStyle, BODY_STANDOFF } from '../core/BasketballCore';
 import { lockTarget, choosePassType, PassFlight, type PassType, type PassTarget, leadPoint, PASS_SPEED } from '../core/BallHandling';
 import { PassGesture, passVariantsOn, variantPicker, variantCall, lobPassSpeedMps, lobPassApexM, bouncePassSpeedMps, type PassPress, type PassVariant, type PassFoe } from '../hoops/passVariants';   // hoops-calls (owner 2026-12-01): hold = lob, double tap = bounce
+import { uprightCalloutSpot } from '../ui/uprightCallout';
 import { threesDeckOn, threesTouchDeckOn, threesDeckFor, DriftPress, THREES_GLASS_M } from '../ui/threesDeck';   // lane/touch-3v3: the changing 3v3 buttons, the pass fake's button
 import { passSwipeOn, passMarkBoostOn } from '../ui/touch2k';   // lane/touch-2k: the touch PASS's swipe, and the pass target said clearly
 import { HARD_CONTACT_SPEED, FOUL_CLOSING_SPEED } from '../core/ContactSystem';
@@ -1559,7 +1560,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       threeVenue?.hidePlaceholders();  // M74: drop stand-ins now that real chars are in
       {   // lane/switch-on-2: seen from behind the play on a wide screen, the message pill stands beside the backboard, and a phone leaves the far beach props out
         const eng = ctx.scene.getEngine(), behind = (): boolean => cam2kHighOn() && ctx.camDirector.highActive && eng.getRenderWidth() > eng.getRenderHeight();
-        ctx.juice.calloutSpot = () => (behind() ? CALLOUT_SPOT_BEHIND : null);
+        ctx.juice.calloutSpot = () => (behind() ? CALLOUT_SPOT_BEHIND : uprightCalloutSpot(eng.getRenderingCanvas()));   // lane/touch-fix-1: on an upright phone it lay over the top button
         farBeach?.dispose(); farBeach = phoneTierOf(ctx.scene) ? mountFarBeachTrim(ctx.scene, behind) : null;
       }
       assertSpawned(ctx.scene, { hero: me.char.root, minWorldMeshes: 6, modeId: 'threevthree' });

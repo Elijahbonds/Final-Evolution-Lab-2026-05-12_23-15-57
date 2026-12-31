@@ -129,7 +129,9 @@ export function touchHint(line: string, mode: string): string {
     s = s.replace(/\bR2(?: \(SHIFT\))? SPRINT\b/g, ring ? 'PUSH THE STICK FAR = SPRINT' : 'TURBO = SPRINT').replace(/\bR2(?: \(SHIFT\))?(?= \+)/g, ring ? 'SPRINT' : 'TURBO').replace(/\s\(SHIFT \+ [A-Z]\)/g, '');
   }
   // lane/touch-2k (touch.deckContext): the 1v1 deck has BOX OUT and POST UP buttons now — their lines keep the verb in the deck's words
-  if (mode === 'onevone' && deckContextOn()) s = s.replace(/\bL1 BOX(?:ES)? OUT\b/g, 'BOX OUT').replace(/\bL2 \(F\) POST UP\b/g, 'POST UP');
+  if (mode === 'onevone' && deckContextOn()) s = s.replace(/\bL1 BOX(?:ES)? OUT\b/g, 'BOX OUT').replace(/\bL2 \(F\) POST UP\b/g, 'POST UP')
+    // lane/touch-fix-1: on defense the X slot reads STEAL there, not SHOOT ("SHOOT = STEAL ON THE CROSSOVER")
+    .replace(/\bSQUARE \(L\) STEAL\b/g, 'STEAL');
   // lane/touch-3v3 (hoops.threesDeck): the 3v3 deck changes too, so its defense and rebound lines name the buttons it shows then
   if (mode === 'threevthree' && threesTouchDeckOn()) {
     s = s.replace(/\bHOLD L1 \(Q\) TO BOX OUT\b/g, 'HOLD BOX OUT').replace(/\bL1 \(Q\) BOXES OUT\b/g, 'HOLD BOX OUT')
@@ -138,7 +140,7 @@ export function touchHint(line: string, mode: string): string {
   for (const [re, slot] of SLOT_WORDS) {
     const w = deckWord(mode, slot); if (!w) continue;
     // the deck's word, then: "<W> TO <W>" stays for the tidy below; "<W> TO …" is "TAP <W> TO …"; "<W> <VERB>" is "<W> = <VERB>"
-    // when the verb is not the button's own word ("SHOOT = STEAL ON THE CROSSOVER"); a connector ("AT THE RIM", "ALONE") reads as is
+    // when the verb is not the button's own word ("SHOOT = STEAL ON THE CROSSOVER", the deck that does not change); a connector ("AT THE RIM", "ALONE") reads as is
     s = s.replace(re, (_m: string, ...rest: unknown[]) => {
       const at = rest[rest.length - 2] as number, str = rest[rest.length - 1] as string;
       const next = /^ ([A-Z!]+)/.exec(str.slice(at + _m.length))?.[1] ?? '';
