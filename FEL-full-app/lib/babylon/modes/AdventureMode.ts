@@ -732,7 +732,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   }
   if (scene.isDisposed) { session.dispose(); spp?.dispose(); art?.dispose(); dress?.dispose(); ch2v?.dispose(); view.dispose(); return; }
   const me = bodies.get(host.playerId)!;
-  if (me.char) void drawOwnHeight(scene, me.char);   // lane/travel (world.seams): your own height in the story, drawing only
+  if (me.char) void drawOwnHeight(scene, me.char, { on: worldSeamsOn });   // lane/travel (world.seams): your own height in the story, drawing only
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
     onTellRelease: (actorId) => T?.sfx?.tellRelease(actorId),

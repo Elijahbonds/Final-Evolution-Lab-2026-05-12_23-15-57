@@ -47,8 +47,9 @@ import { Travel } from '@/lib/adventure/travel/travel';   // lane/travel (travel
 import { COAST_STRIP, offCoastStrip } from '@/lib/adventure/travel/coastStrip';
 import { Plane, PLANE } from '@/lib/adventure/travel/plane';
 import { mountPlaneView, type PlaneView } from '@/lib/adventure/travel/planeView';
+import { boardOut, TravelMoves } from '@/lib/adventure/travel/travelMoves';
 import { mountStripView, type StripView } from '@/lib/adventure/travel/stripView';
-import { travelCoastStripOn, travelFlowOn, travelPosesOn } from '@/lib/adventure/travel/travelTune';
+import { travelCoastStripOn, travelFlowOn, travelMovesOn, travelPosesOn } from '@/lib/adventure/travel/travelTune';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
@@ -640,7 +641,8 @@ export const CoastZoneMode: ModeDefinition = {
       // quality pass 9 (chars.heightOneSource, 0 = the old call exactly): the playing height replaces the Closet height, not times it
       if (shouldDrawPlayingHeight(k, r.why === 'rated') && !scene.isDisposed) applyDrawnHeight(me, k, applyProportions);
     }).catch(() => { /* today's height */ });
-    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn() });
+    const moves = travelMovesOn() ? new TravelMoves((x, z) => world.source.groundY(x, z)) : null;   // lane/travel
+    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn(), moves });
 
     await breathe();
     const partner = pick.partner ? await mountPartnerBody(scene, host, pick.partner, COAST_MODE_ID) : null;
@@ -708,7 +710,7 @@ export const CoastZoneMode: ModeDefinition = {
     scene.onDisposeObservable.addOnce(() => closeZone(scene));
     if (current) probeState = S;
     S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev));   // lane/open-fire: the 2 key rides, as the page says (nothing listened to it here)
-    if (boardOn) boardNow = S.board = mountCoastBoard(scene, view.root, { animator: me.animator, body, model: me.root, clip: () => move.clip });   // lane/travel
+    if (boardOn) boardNow = S.board = mountCoastBoard(scene, view.root, { animator: me.animator, body, model: me.root, clip: () => move.clip, ...boardOut(moves, me.animator) });   // lane/travel
     if (worldSeamsOn()) S.seam = new Seam<PlaceId>('coast', host, scene, ctx.camera, ctx.camDirector, move);   // lane/travel
     if (travelCoastStripOn() && S.travel) {   // lane/travel
       const phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', it = new Plane(COAST_STRIP, phone ? PLANE.topPhone : PLANE.topDesk);

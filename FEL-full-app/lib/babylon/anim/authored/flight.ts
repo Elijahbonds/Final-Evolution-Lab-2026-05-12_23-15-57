@@ -9,10 +9,10 @@ import { buildPoseClip, type Deg3, type PoseKey } from '../poseClip';
 
 type V3 = [number, number, number];
 /** One side's limbs: the arm from its shoulder (reference arm, m), the thigh and the knee (deg). x is outward for both sides. */
-interface Side { hand: V3; thigh: Deg3; knee: number; toe: number }
-interface FlyShape { spine: Deg3; chest?: Deg3; neck: Deg3; left: Side; right: Side; hipsY?: number }
+export interface Side { hand: V3; thigh: Deg3; knee: number; toe: number }
+export interface FlyShape { spine: Deg3; chest?: Deg3; neck: Deg3; left: Side; right: Side; hipsY?: number }
 
-const key = (t: number, s: FlyShape): PoseKey => ({
+export const flyKey = (t: number, s: FlyShape): PoseKey => ({
   t,
   bones: {
     Hips: [0, 0, 0], Spine: s.spine, Spine2: s.chest ?? [0, 0, 0], Neck: s.neck,
@@ -28,9 +28,9 @@ const flip = (d: Deg3): Deg3 => [d[0], -d[1], -d[2]];
 export const mirrored = (s: FlyShape): FlyShape => ({ ...s, spine: flip(s.spine), ...(s.chest ? { chest: flip(s.chest) } : {}), neck: flip(s.neck), left: s.right, right: s.left });
 /** Out to `b` and back, so the loop has no seam. */
 const loop = (name: string, sec: number, a: FlyShape, b: FlyShape) => (scene: Scene, sk: Skeleton): AnimationGroup | null =>
-  buildPoseClip(scene, sk, name, sec, [key(0, a), key(sec / 2, b), key(sec, a)]);
+  buildPoseClip(scene, sk, name, sec, [flyKey(0, a), flyKey(sec / 2, b), flyKey(sec, a)]);
 
-const HOVER: FlyShape = {
+export const HOVER: FlyShape = {
   spine: [-3, 0, 0], neck: [6, 0, 0],
   left: { hand: [0.24, -0.40, 0.14], thigh: [-44, 0, 6], knee: 74, toe: 26 },
   right: { hand: [0.28, -0.38, 0.04], thigh: [-4, 0, 5], knee: 16, toe: 34 },
@@ -40,7 +40,7 @@ const HOVER_IN: FlyShape = {
   left: { hand: [0.30, -0.34, 0.16], thigh: [-36, 0, 7], knee: 62, toe: 30 },
   right: { hand: [0.33, -0.32, 0.06], thigh: [-10, 0, 6], knee: 26, toe: 30 },
 };
-const CRUISE: FlyShape = {
+export const CRUISE: FlyShape = {
   spine: [-8, 0, 0], chest: [-6, 0, 0], neck: [-34, 0, 0],
   left: { hand: [0.14, -0.46, -0.20], thigh: [10, 0, 2], knee: 8, toe: 42 },
   right: { hand: [0.14, -0.46, -0.20], thigh: [4, 0, 2], knee: 24, toe: 42 },

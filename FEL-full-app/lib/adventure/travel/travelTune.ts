@@ -18,6 +18,10 @@ export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane
 /** travel.coastStrip  1 = a landing strip on the Coast's high grass with the plane on it; with world.seams the plane flies between it and Skyfield.
  *  Needs travel.plane. On since 2026-12-29 (the owner). */
 export const TRAVEL_COAST_STRIP = 1;
+/** travel.moves  1 = the body shows the moments between: the push off into flight, the flare before a landing, the whistle, the hop as the board
+ *  comes out (./travelMoves). Looks only. Needs travel.flow. On since the owner's review, 2026-12-31. */
+export const TRAVEL_MOVES = 1;
+export const travelMovesOn = (): boolean => travelFlowOn() && feel('travel.moves', TRAVEL_MOVES) >= 0.5;
 /** travel.finds  1 = things to find on the way through the city: sky rings, roof lanterns, ramp rings (./finds). Needs travel.flow. 0 until the
  *  owner's one review. Remembered on the device only. */
 export const TRAVEL_FINDS = 1;

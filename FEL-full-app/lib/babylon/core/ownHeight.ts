@@ -7,13 +7,12 @@ import type { SpawnedCharacter } from './CharacterLibrary';
 import { applyProportions } from './playerIdentity';
 import { applyDrawnHeight, shouldDrawPlayingHeight } from './drawnHeight';
 import { loadRatedTuning, ratedLookScale, type RatedRun } from '../hoops/ratedPlay';
-import { worldSeamsOn } from '@/lib/adventure/world/seam';
 
 type Draw = (me: SpawnedCharacter, k: number) => void;
 /** True when the body was scaled. Never throws: whatever goes wrong, you keep the standard height. */
 export async function drawOwnHeight(scene: { metadata: unknown; isDisposed: boolean }, me: SpawnedCharacter,
   o: { on?: () => boolean; load?: (metadata: unknown) => Promise<RatedRun>; draw?: Draw } = {}): Promise<boolean> {
-  if (!(o.on ?? worldSeamsOn)()) return false;
+  if (!o.on?.()) return false;   // the place says when: its switch is world.seams
   try {
     const r = await (o.load ?? loadRatedTuning)(scene.metadata), k = ratedLookScale(r);
     if (!shouldDrawPlayingHeight(k, r.why === 'rated') || scene.isDisposed) return false;

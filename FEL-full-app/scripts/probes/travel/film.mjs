@@ -1,6 +1,6 @@
 // lane/travel: one unbroken run in the real city, the same button presses with the knob off ("today") and on ("new"), frame by frame.
 //   node scripts/probes/hoops-gap/build.mjs <site> travel --dev      (ENTRY=../travel/entry.tsx; <site>/tw.css = npx tailwindcss -i app/globals.css)
-//   PORT=3990 node scripts/probes/travel/film.mjs <site> <outDir> <today|new> <phone|side|desk> [line|plane|wing|pose]
+//   PORT=3990 node scripts/probes/travel/film.mjs <site> <outDir> <today|new> <phone|side|desk> [line|plane|wing|pose|moves]
 // The page's clock is virtual (one drawn frame = 1/60 s) and stands still while a picture is taken. Writes <outDir>/<side>-<size>/NNN.jpg and
 // track.json: place, pace, height, state and ride at every drawn frame. Read-only: nothing here ships.
 import fs from 'node:fs';
@@ -79,6 +79,18 @@ await page.evaluate(([k, shot, close]) => {
     const sp = was ? Math.hypot(s.x - was.x, s.z - was.z) * 60 : 0, vy = was ? (s.y - was.y) * 60 : 0; was = s;
     const yaw = was0 ? Math.atan2(s.x - was0.x, s.z - was0.z) : 0; if (!was0 || Math.hypot(s.x - was0.x, s.z - was0.z) > 0.01) was0 = s;
     T.push({ f, x: s.x, y: s.y, z: s.z, sp, vy, ride, way, along, draws: drawn, yaw, meshes: scene.getActiveMeshes().length });
+    if (shot === 'moves') {   // stand, fly, whistle, let down onto your feet (FEEL='{"travel.moves":1,"travel.poses":1,"travel.whistle":1}' CLOSE=0.6)
+      if (f === 2) bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 });
+      if (jumps === 0 && t > 0.4) { jumps = 1; btn('A', true); at0 = t; }
+      const q = t - at0;
+      if (jumps === 1 && q > 0.25) { jumps = 2; btn('A', false); }
+      if (jumps === 2 && q > 0.35) { jumps = 3; btn('A', true); }
+      if (jumps === 3 && q > 1.3) { jumps = 4; btn('A', false); }
+      if (jumps === 4 && q > 1.6) { jumps = 5; for (const p of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: p }); }
+      if (jumps === 5 && q > 2.8) { jumps = 6; btn('L1', true); }
+      if (jumps === 6 && s.y < 0.05) { jumps = 7; btn('L1', false); }
+      return;
+    }
     if (shot === 'pose') {   // hover, cruise, a turn each way; CLOSE=<rad> films the body from near, that far round from its front
       const look = (x) => bus.emit({ t: 'stick', side: 'L', x, y: x ? 0 : -1 });
       if (jumps === 0 && t > 0.6) { jumps = 1; btn('A', true); at0 = t; }
