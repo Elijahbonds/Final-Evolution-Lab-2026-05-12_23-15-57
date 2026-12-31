@@ -1,4 +1,3 @@
-import '@/lib/feel-panel/shipOn'
 import localFont from 'next/font/local'
 import type { Viewport } from 'next'
 import { TabBar } from '@/components/shell/tab-bar'

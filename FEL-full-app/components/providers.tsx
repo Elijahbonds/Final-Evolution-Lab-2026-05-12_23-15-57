@@ -1,6 +1,5 @@
 'use client';
 
-import '@/lib/feel-panel/shipOn';   // first: what is switched on for everyone, before anything reads a switch
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { SessionContext, SessionProvider } from 'next-auth/react';
