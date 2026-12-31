@@ -41,10 +41,10 @@ def known(d, f, under=None):
     if os.path.exists(w) and (not os.path.exists(f) or os.path.getmtime(w) >= os.path.getmtime(f)): return pickle.load(open(w, 'rb'))
     g = pickle.load(open(f, 'rb')); learn(d, g); under and ride(g, under); pickle.dump(g, open(w, 'wb'), -1); return g
 def rival_clothes(r, who, work, size):
-    """r: the body as cloth.Dress holds it. → (top's name, {'desk'|'phone': [(net, uv, {base, normal, orm}) for top and shorts]})"""
+    """r: the body as cloth.Dress holds it. (A shirt or shorts his own sheet colours otherwise than the roster's table are worn as the sheet says: four are seen in other colours today than that table names.) → (top's name, {'desk'|'phone': [(net, uv, {base, normal, orm}) for top and shorts]})"""
     name = who['id']; w = dict(json.load(open(f'{work}/prints/wear.json'))[name]); woman = w['sex'] == 'female'; base = 'cast_one' if woman else 'hero_one'; d = wearer(base); b = r.b; assert (d.b['idx'] == b['idx']).all(), 'the two bodies are not the same net'
     r = copy.copy(d); r.b = {**d.b, 'p': b['p'], 'W': b['W'], 'rig': b['rig']}; w_ = d.b['weld']; F, _, r.R, r.W, _ = compact(w_[b['idx']], *r._welded(w_)); assert (F == d.F).all()      # his body in the words of the one it was draped on: the same points, sewn together the same way
-    top = 'jersey' if w['top'] == 'tank' else 'tee'; w['shirt'] = K.shirt(f'{APP}/public/models/rivals/{name}.glb'); g = {'shorts': known(d, f'{work}/{base}.shorts.sim')}; g = {top: known(d, f'{work}/{base}.{top}.sim', g['shorts']), **g}; raw = {k: [own_sides(d, m) for m in nets_of(d, g[k], k, work, base)] if k == 'jersey' else nets_of(d, g[k], k, work, base) for k in g}; out = {}
+    top = 'jersey' if w['top'] == 'tank' else 'tee'; mine = {k: '#%02x%02x%02x' % tuple(np.clip(np.round(srgb(np.array(who['kit'][q])) * 255), 0, 255).astype(int)) for k, q in (('jersey', 'main'), ('shorts', 'shorts'))}; w['shirt'] = K.shirt(f'{APP}/public/models/rivals/{name}.glb') if mine['jersey'] == w['jersey'].lower() else mine['jersey']; w['shorts'] = mine['shorts']; g = {'shorts': known(d, f'{work}/{base}.shorts.sim')}; g = {top: known(d, f'{work}/{base}.{top}.sim', g['shorts']), **g}; raw = {k: [own_sides(d, m) for m in nets_of(d, g[k], k, work, base)] if k == 'jersey' else nets_of(d, g[k], k, work, base) for k in g}; out = {}
     for k in g: g[k]['shape'] = raw[k][0]['shape']
     for i, tier in enumerate(('desk', 'phone')):
         m = {k: K.carried(d, r, raw[k][i]) for k in g}

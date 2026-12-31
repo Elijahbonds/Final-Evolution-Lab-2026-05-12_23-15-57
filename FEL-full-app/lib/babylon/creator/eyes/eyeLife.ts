@@ -32,13 +32,13 @@ import { urlLook } from '../../scene/QualityTier';
 const PLUGIN = 'FELEyeLife';
 /** art.eyeDeep (lane/rivals-one, coordinator 2026-12-31: depth and wetness): the eyes of a finished body (its file says `felEye`) with a cornea of their own. 0 = as before.
  *  The eyeball is a plain ball, so its catch-light lay on it as a pale smear and the iris was lit evenly all over: a flat disc. Here the ball bulges over the iris, so the light on it is
- *  small and sharp; the light that comes in through it gathers low in the iris, across from the catch-light; the iris ends in a soft dark rim; and the white is shaded where the
+ *  small and sharp; the light that comes in through it gathers low in the iris, across from the catch-light; the iris ends in a soft dark rim; a small catch-light sits by the pupil whichever way he looks; and the white is shaded where the
  *  lid hangs over it and in the corners. A few sums on the eye's own pixels: no picture, no draw. assumption: every number below, by eye. */
 export const EYE_DEEP = 0;
 export function eyeDeepOn(): boolean { const u = urlLook('art.eyeDeep'); return (u !== null && Number.isFinite(u) ? u : feel('art.eyeDeep', EYE_DEEP)) >= 0.5; }
 /** The painted iris: its radius on the sheet (measured on the finished bodies' eye picture). */
 export const IRIS_R = 0.115;
-export const DEEP = { bulge: 0.4, power: 260, glint: 2.4, second: 0.05, rim: 0.45, pool: 1.1, under: 0.3, lid: 0.5, corner: 0.3 } as const;
+export const DEEP = { bulge: 0.4, power: 260, glint: 2.4, second: 0.05, rim: 0.45, pool: 0.28, under: 0.3, lid: 0.5, corner: 0.3, spot: 0.62 } as const;
 /** The wet eye: base roughness and the clear-coat (was the file's 0.7 and a coat of 0). */
 export const EYE_ROUGHNESS = 0.3;
 export const EYE_COAT = 1;
@@ -161,6 +161,7 @@ float felLid(vec2 uv,float lid){
 #ifdef FEL_EYELIFE
 surfaceAlbedo*=felLid(vFelEyeUV,felEyeLook.z);
 #ifdef FEL_EYEDEEP
+float felSpot=0.0;
 {
   bool felLeft=vFelEyeUV.y>vFelEyeUV.x;vec2 felC=felLeft?vec2(${f3(C0[0])},${f3(C0[1])}):vec2(${f3(C1[0])},${f3(C1[1])});
   vec2 felQ=(vFelEyeUV+vec2((felLeft?1.0:-1.0)*felEyeLook.x,felEyeLook.y)-felC)/${f3(IRIS_R)},felD=(vFelEyeUV-felC)/${f3(EYEBALL_RADIUS)};float felR=length(felQ);
@@ -173,6 +174,8 @@ surfaceAlbedo*=felLid(vFelEyeUV,felEyeLook.z);
   float felNear=1.0-felSs(0.22,0.5,max(length(felQx),length(felQy)));
   if(felNear>0.0&&abs(felDet)>1e-9&&felR<1.2){
     vec3 felU=(felPx*felQy.y-felPy*felQx.y)/felDet,felW=(felPy*felQx.x-felPx*felQy.x)/felDet;
+    float felTo=dot(felU,cross(vec3(0.0,1.0,0.0),normalize(vEyePosition.xyz-vPositionW)))<0.0?-1.0:1.0;
+    felSpot=felNear*(1.0-felSs(0.11,0.2,length(felQ-vec2(0.31*felTo,-0.36))));
     normalW=normalize(normalW+felNear*${f3(DEEP.bulge)}*(1.0-felSs(0.85,1.15,felR))*(normalize(felU)*felQ.x+normalize(felW)*felQ.y));
   }
 }
@@ -187,6 +190,7 @@ surfaceAlbedo*=felLid(vFelEyeUV,felEyeLook.z);
 #ifdef FEL_EYEDEEP
   float felG=pow(max(dot(normalW,normalize(felL+felV)),0.0),${DEEP.power.toFixed(1)})*${f3(DEEP.glint)};
   felG+=${f3(DEEP.second)}*pow(max(dot(normalW,normalize(felV*2.0-vec3(0.0,0.5,0.0)-felR*0.35)),0.0),90.0);
+  felG+=${f3(DEEP.spot)}*felSpot;
 #else
   float felG=pow(max(dot(normalW,normalize(felL+felV)),0.0),${GLINT_POWER.toFixed(1)});
 #endif

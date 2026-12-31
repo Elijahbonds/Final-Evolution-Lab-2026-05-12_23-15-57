@@ -37,10 +37,11 @@ export function readRivalTone(): number { const u = urlLook('art.rivalTone'); re
 /** The tone that is SEEN halfway on a finished body: measured in the 1v1's own light on a phone (2026-12-31), cheek and shin of today's body and of the new one in the roster's tone, the middle of
  *  the two as the eye counts lightness and colour, and what the tone has to be for that. Not the middle of two file colours: today's legs are far darker and redder than the tone they are made from. */
 export const HALF_TONE: Readonly<Record<string, string>> = {
-  grit: '#603B2B', nyx: '#613322', blaze: '#E69976', ace: '#482B1E', umber: '#5F3121', bolt: '#CA8F6E', echo: '#5D2F1F', tusk: '#5B311F', wisp: '#DFA483', fable: '#D49774',
+  grit: '#653E2C', nyx: '#613322', blaze: '#DF9979', ace: '#482B1E', umber: '#5F3121', bolt: '#C38E6F', echo: '#5D2F1F', tusk: '#5B311F', wisp: '#DAA485', fable: '#CE9777',
+  colt: '#C49073', dash: '#583221', halo: '#D7A387', jinx: '#E19E81', kite: '#D8A07E',
 };
 /** Somebody not built yet, so not measured: what the measured ones needed, by how light the tone is (share of red, green and blue kept at 0.08 of the light and under, and at 0.5 and over). */
-const HALF_DEEP = [0.67, 0.55, 0.53], HALF_LIGHT = [0.88, 0.72, 0.64];
+const HALF_DEEP = [0.67, 0.56, 0.54], HALF_LIGHT = [0.84, 0.73, 0.68];
 /** Pure: this person's skin at `t` (0 the roster's, .5 halfway, 1 today's), as light is mixed. */
 export function rivalTone(key: string, t: number): string {
   const own = RIVAL_PLANS[key].skin, k = Math.min(1, Math.max(0, t)); if (!(k > 0)) return own;
@@ -100,8 +101,8 @@ export function rivalIdentity(key: string, accent?: string | null): (PlayerIdent
 /** An opponent's file carries no hair of its own, so every style is built by the game. */
 export const RIVAL_CAN: HeroCan = { ...HERO_ONE_CAN, ownHair: '' };
 /** art.storyOne: what the shadow rival wears. He is the player again, and on whoever owns no shirt but the first ones today's body shows a plain tee in his colour; the finished body is made in a
- *  numbered tank. A shirt he bought, built or numbered stays his. */
+ *  numbered tank. A shirt he bought, built or numbered stays his (an account's number is 0 until it picks one). */
 export function shadeLook(id: PlayerIdentity): PlayerIdentity {
-  const doc = id.creator ?? emptyCreatorDoc(), top = id.wardrobe.tops; if ((top && !FREE_ITEMS.has(top)) || id.jersey || (doc.clothes ?? []).some((c) => c.kind === 'top') || doc.flags.suit) return id;
+  const doc = id.creator ?? emptyCreatorDoc(), top = id.wardrobe.tops; if ((top && !FREE_ITEMS.has(top)) || id.jersey?.number || id.jersey?.name || (doc.clothes ?? []).some((c) => c.kind === 'top') || doc.flags.suit) return id;
   return { ...id, creator: { ...doc, clothes: [...(doc.clothes ?? []), { id: 'shade', kind: 'top', style: 'tee', colour: effectivePalette(id.palette, id.creator?.colours).jersey }] } };
 }
