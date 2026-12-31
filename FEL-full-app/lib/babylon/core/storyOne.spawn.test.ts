@@ -30,3 +30,8 @@ it('the partner is the same person in a finished body; at 0, and on a court at 1
   story.on = 1; expect(await ask('adventure', { role: 'opponent', tint: '#fde68a' })).toBe('/models/rivals-one/umber/umber.mobile.glb'); expect(await ask('onevone', { role: 'opponent', tint: '#ff2d78' })).toBe('today'); expect(await ask('onevone', { playerLook: true })).toBe('today');
   story.on = 0; expect(await ask('adventure', { role: 'opponent', tint: '#fde68a' })).toBe('today'); expect(await ask('adventure', { playerLook: true })).toBe('today'); delete cast.adventure;
 }, 90_000);
+it.each(['umber', 'bolt', 'echo', 'nyx'])('%s in the story on a phone: no heavier than a phone body may be, and the shirt in its story colour', async (who) => {
+  (MODE_CAST as Record<string, readonly string[]>).adventure = [who]; story.on = 1; const sc = stage('adventure', 'mobile'), s = await CharacterLibrary.spawn(sc, DEFAULT_HERO_URL, { role: 'opponent', tint: '#fde68a' }), seen = s.root.getChildMeshes().filter((m) => m.isEnabled() && m.isVisible && m.getTotalVertices());
+  expect(file(s)).toContain(`/${who}/`); const n = seen.reduce((a, m) => a + m.getTotalIndices() / 3, 0); if (process.env.COUNT) console.log('COUNT', who, n, seen.map((m) => `${m.name}:${m.getTotalIndices() / 3}`).join(' ')); expect(n).toBeLessThan(29_062);
+  expect(seen.map((m) => (m.material ? paintOf(m.material) : null)).filter((p) => p?.kind === 'cloth').flatMap((p) => p!.mains.map((q) => q.w))).not.toContain(3); sc.dispose();
+}, 90_000);

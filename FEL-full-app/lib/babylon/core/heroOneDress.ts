@@ -16,7 +16,7 @@ import { effectivePalette } from '../../creator/look/palette';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { eyeParams } from '../creator/eyes/eyeTexture';
 import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
-import { clearHair, scalpGrain, scalpInk, beardInk, syncHair, type HairSummary } from '../creator/hair/renderHair';
+import { clearHair, hairMeshesOf, scalpGrain, scalpInk, beardInk, syncHair, type HairSummary } from '../creator/hair/renderHair';
 import { headFieldOf } from '../creator/hair/headField';
 import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
@@ -123,7 +123,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       const dyed = zones.some((z) => z.sat === 'main'), pale = (dyed ? sheet.keys?.trim : sheet.keys?.main) ?? KEYS.main;
       if (sheet.keys) { p.keyMain = pale; p.keyPanel = sheet.keys.panel; p.keyTrim = dyed ? sheet.keys.main : sheet.keys.trim; }
       if (sheet.hair) p.mean = sheet.hair;
-      const any = pick.tops || pick.shorts || pick.shoes, top = sheet.keys?.main ?? KEYS.main;
+      const any = pick.tops || pick.shorts || (pick.shoes && !('signature' in id)), top = sheet.keys?.main ?? KEYS.main;
       const line = any || accent ? trimOn(cloth(colours.accent), panelOn(pick.tops ? part.tops : top), pick.tops ? part.tops : top) : sheet.keys?.trim ?? KEYS.trim;
       // a dyed kit's side panels stay its own near black under any colour; its trim is the accent once one is picked, else the white it was made with,
       // and the shoes carry the shirt's colour, as they were made to
@@ -139,6 +139,8 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
         const pn = z.part === 'soles' && !own ? part.shoes : dark(z, c) ? ([c[0] * PANEL_SHADE, c[1] * PANEL_SHADE, c[2] * PANEL_SHADE] as RGB) : dyed && z.sat === 'main' ? inked : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
         p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : asMade ? 2 : 0); p.panels[i].set(pn[0], pn[1], pn[2], z.sat !== 'main' ? 0 : 'signature' in id && z.part === 'tops' ? 2 : 1);   // (2: an opponent's shirt, plain on its inside)
+        // an opponent's shirt in the courts' colour (rivalsOne.ts `court`): the file's own cloth, folds and letters, with only the cloth's hue moved
+        const court = (id as { shirt?: string }).shirt; if (court && asMade && z.part === 'tops' && z.sat === 'main') { const to = linearOf(court); p.mains[i].set(to[0] / Math.max(top[0], 1e-3), to[1] / Math.max(top[1], 1e-3), to[2] / Math.max(top[2], 1e-3), 3); }
         if (plain && z.sat === 'main') p.panels[i].set(c[0], c[1], c[2], p.panels[i].w);   // (the shadow rival's: one colour all over, so its letters are not seen)
         const tr = plain && z.sat === 'main' ? c : trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
       }
@@ -192,7 +194,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
   if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${madeKey(root)}${JSON.stringify(doc?.clothes ?? null)}`);
   const pieces = (id as { signature?: { accent: string; side: 'Left' | 'Right'; sleeve?: string } }).signature;   // (an opponent's own pieces: rivalsOne.ts)
-  if (R) wearOnSkin(root, R.body, id.accessories ?? [], pieces?.accent ?? colours.accent, phone, scene, pieces?.side ?? 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null, pieces ? { over: worn.filter((q) => q.zones.some((z) => z.part === 'tops')).map((q) => q.mesh), bare: skinShown(R), sleeve: pieces.sleeve } : null);
+  if (R) wearOnSkin(root, R.body, id.accessories ?? [], pieces?.accent ?? colours.accent, phone, scene, pieces?.side ?? 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null, pieces ? { over: worn.filter((q) => q.zones.some((z) => z.part === 'tops')).map((q) => q.mesh), bare: skinShown(R), sleeve: pieces.sleeve, hair: hairMeshesOf(root) } : null);
 }
 /** 1 = skin that shows: not under the clothes, and not the cloth that stands in for it. */
 function skinShown(R: FinishedRef): Uint8Array { const out = new Uint8Array(R.atom.length); for (const p of R.parts) if (!p.under) out.fill(1, p.start, p.start + p.count); return out; }

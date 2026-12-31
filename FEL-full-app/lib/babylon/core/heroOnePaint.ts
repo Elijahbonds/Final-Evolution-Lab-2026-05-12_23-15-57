@@ -157,7 +157,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   private mode: Mode = 'off';
   keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
   /** (keyTrim is the saturated painted colour and keyMain the near white one, whichever of them the cloth is)
-   *  per zone: its rect, the cloth colour (w: 1 = one colour only, the hair; 2: left as it was made), the panel colour (w 1: the cloth is the saturated one) */
+   *  per zone: its rect, the cloth colour (w: 1 = one colour only, the hair; 2: left as it was made; 3: as made, the cloth's own colour times this), the panel colour (w 1: the cloth is the saturated one) */
   rects = Array.from({ length: MAX_ZONES }, V0); mains = Array.from({ length: MAX_ZONES }, V0); panels = Array.from({ length: MAX_ZONES }, V0);
   /** per zone: its trim (w 1: the lettering is the trim's colour with a panel-coloured edge, as a dyed kit's painted word is; 0: the other way round) */
   trims = Array.from({ length: MAX_ZONES }, V0);
@@ -277,7 +277,9 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           if (got) {
             vec3 a = surfaceAlbedo; float shade = 1.0;
             // the hair: one colour, its strands kept (a little closer together on a light one, or its tips burn); 2 = as it was made
-            if (M.w > 0.5) { if (M.w < 1.5) surfaceAlbedo = M.rgb * 0.75 * pow(clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.02, 2.5), 0.7); }
+            // (3 = as it was made, its cloth moved to another colour: what has the cloth's hue takes the ratio, the yellow letters keep theirs)
+            if (M.w > 2.5) surfaceAlbedo = a * mix(vec3(1.0), M.rgb, 1.0 - smoothstep(0.2, 0.55, distance(a / max(felHpLum(a), 1e-4), felHpKT.rgb / max(felHpLum(felHpKT.rgb), 1e-4))));
+            else if (M.w > 0.5) { if (M.w < 1.5) surfaceAlbedo = M.rgb * 0.75 * pow(clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.02, 2.5), 0.7); }
             else {
               bool dyed = P.w > 0.5; float t = dyed ? felHpDyed(a) : felHpTrim(a), l = felHpLum(max(a - t * felHpKT.rgb, vec3(0.0))) / max(1.0 - t, 0.08), lp = felHpLum(felHpKP.rgb), lm = felHpLum(felHpKM.rgb);
               float m = clamp((l - lp * 1.35) / (lm * 0.68 - lp * 1.35), 0.0, 1.0);
@@ -308,7 +310,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
             }
             #ifdef NORMAL
             // (an opponent's shirt is one layer of cloth: through the armhole one saw the back's number, bright yellow, on the inside of it. Inside, it is the shirt's own colour, in its own shade)
-            if (P.w > 1.5) surfaceAlbedo = mix(surfaceAlbedo, felHpKT.rgb * ${SHIRT_INSIDE.toFixed(2)}, smoothstep(0.05, 0.25, -dot(normalize(vNormalW), normalize(vEyePosition.xyz - vPositionW))));   // (this hook is a function above main: main's own viewDirectionW does not exist here)
+            if (P.w > 1.5) surfaceAlbedo = mix(surfaceAlbedo, felHpKT.rgb * (M.w > 2.5 ? M.rgb : vec3(1.0)) * ${SHIRT_INSIDE.toFixed(2)}, smoothstep(0.05, 0.25, -dot(normalize(vNormalW), normalize(vEyePosition.xyz - vPositionW))));   // (this hook is a function above main: main's own viewDirectionW does not exist here)
             #endif
             if (D.w > 0.5) surfaceAlbedo = D.rgb * (surfaceAlbedo + vec3(${SIDE_ON_BLACK.toFixed(2)} * (1.0 - felHpLum(surfaceAlbedo))));   // (the side's colour is seen on a black shirt too)
             #ifdef FEL_HP_OVER

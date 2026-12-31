@@ -9,7 +9,7 @@ import { OPPONENT_STYLES } from '../creator/hair/fineStyles';
 import { LOCKED_MODES as NO_FINISHED_BODY } from './playerBody';
 import { LOCKED_DUNK_MODES } from './cleanRiggingSwitch';
 import { LOCKED_MODES } from '../scene/lookPolicy';
-import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, HALF_TONE, rivalIdentity, rivalOneKey, rivalOneUrl, rivalTone, RIVAL_TONE, shadeLook, STORY_ONE, STORY_ONE_MODES} from './rivalsOne';
+import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, HALF_TONE, rivalIdentity, STORY_BAND, rivalOneKey, rivalOneUrl, rivalTone, RIVAL_TONE, shadeLook, STORY_ONE, STORY_ONE_MODES} from './rivalsOne';
 import { identityFrom } from './playerIdentity';
 import { screen, skinDeep } from '../../closet/skinColour';
 
@@ -50,10 +50,10 @@ describe('art.rivalsOne', () => {
   });
   it('the band and the wristbands take the colour the match gives that person, as on the body of today', () => {
     expect(rivalIdentity('kite')!.signature.accent).toBe(RIVAL_PLANS.kite.wears.accent); expect(rivalIdentity('kite', '#FF8800')!.signature).toEqual({ ...RIVAL_PLANS.kite.wears, accent: '#FF8800' });
-    expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('fitForName(String(opts.name ?? opts.tint)).accent : null)');
+    expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('fitForName(String(opts.name ?? opts.tint)).accent : null, storyOneHere(');
   });
   it('a cut of their own is one the hair library builds and nobody can pick', () => {
-    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(6); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
+    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(7); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
   });
   it('the skin is halfway between the roster’s tone and today’s look (the owner), the roster’s at 0, and never deeper than a body may wear', () => {
     expect(RIVAL_TONE).toBe(0.5); const l = (h: string): number => { const [r, g, b] = linearOf(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -63,6 +63,9 @@ describe('art.rivalsOne', () => {
   });
   it('the story people are made in what they wear today, as partner and as opponent: gray shorts, yellow letters, and Nyx’s cream sleeve in any match', () => {
     for (const k of ['umber', 'bolt', 'echo', 'nyx']) { const kit = JSON.parse(readFileSync(`scripts/avatar/hero-one/specs/rivals/${k}.json`, 'utf8')).kit; expect([kit.shorts, kit.trim], k).toEqual(['#625f5c', '#e8c547']); }
+    // in the story every band is today's cream and the shirt is the file's own; on a court the match's accent, and the shirt in the court's own colour where one colour cannot do both
+    for (const k of ['umber', 'bolt', 'echo', 'nyx']) { const court = rivalIdentity(k, '#FF8800')!, story = rivalIdentity(k, '#FF8800', true)!; expect([court.signature.accent, story.signature.accent], k).toEqual(['#FF8800', STORY_BAND]); expect([court.shirt, story.shirt], k).toEqual([RIVAL_PLANS[k].court, undefined]); expect(court.palette.shoes).toBe(story.palette.shoes); }
+    expect(Object.keys(RIVAL_PLANS).filter((k) => RIVAL_PLANS[k].court)).toEqual(['echo', 'umber']); expect(Object.keys(RIVAL_PLANS).filter((k) => RIVAL_PLANS[k].shoes)).toEqual(['bolt', 'echo', 'nyx', 'umber']);
     expect(rivalIdentity('nyx', '#FF8800')!.signature.sleeve).toBe('#DCCFA6'); expect(rivalIdentity('blaze', '#FF8800')!.signature.sleeve).toBeUndefined();
   });
   it('the shadow wears a plain light top where the player owns no shirt but the first ones; a bought or a numbered one stays', () => {
@@ -85,7 +88,7 @@ describe.each(built)('%s', (k) => {
   const l = RIVAL_LOOKS[k], desk = docOf(`${DIR}/${k}/${k}.glb`), phone = docOf(`${DIR}/${k}/${k}.mobile.glb`);
   it('wears a hair style the game can build, and nothing else about the look is chosen, so the kit stays as made', () => {
     const id = rivalIdentity(k)!; expect(id.face.hairStyle).toBe(l.hair); expect(Object.keys(HAIR_STYLE_NODE)).toContain(l.hair); expect(RIVAL_CAN.ownHair).not.toBe(l.hair); expect(id.creator?.hair?.beard).toBe(l.beard);
-    for (const s of ['tops', 'shorts', 'shoes'] as const) expect(colourChosen(id, s), s).toBe(false); expect(accentChosen(id)).toBe(false); expect(id.jersey).toBeNull();
+    for (const s of ['tops', 'shorts', 'shoes'] as const) expect(colourChosen(id, s), s).toBe(s === 'shoes' && !!RIVAL_PLANS[k].shoes); expect(accentChosen(id)).toBe(false); expect(id.jersey).toBeNull();
   });
   it('has the 22 joints, is inside the triangle and size limits, and carries nothing only the builder uses', () => {
     for (const g of [desk, phone]) { expect(g.skins[0].joints).toHaveLength(22); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).not.toContain('faceRound'); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).toContain('eyeBlinkLeft'); expect(g.nodes.some((n) => n.name === 'Body_under')).toBe(false); }

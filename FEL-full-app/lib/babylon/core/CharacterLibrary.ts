@@ -503,7 +503,7 @@ export const CharacterLibrary = {
     const rivalOne = rosterUrl && !rivalRefused.get(scene)?.has(rosterUrl) ? rivalOneUrl(rosterUrl, (scene.metadata?.felModeId as string | undefined) ?? null, heroTierOf(scene), readRivalsOne(), readStoryOne()) : null;
     const rivalBody = rivalOne ? await loadContainer(scene, rivalOne).catch((e: unknown) => { console.warn(`[FEL-CHAR] "${rivalOne}" unavailable, using "${rosterUrl}": ${(e as Error)?.message ?? e}`); return null; }) : null;
     if (rivalBody) {
-      container = rivalBody; effectiveUrl = rivalOne!; rosterPicked = true; heroLook = rivalIdentity(rivalOneKey(rivalOne)!, opts.tint || opts.name ? fitForName(String(opts.name ?? opts.tint)).accent : null);   // (the band in the colour today's body gets)
+      container = rivalBody; effectiveUrl = rivalOne!; rosterPicked = true; heroLook = rivalIdentity(rivalOneKey(rivalOne)!, opts.tint || opts.name ? fitForName(String(opts.name ?? opts.tint)).accent : null, storyOneHere((scene.metadata?.felModeId as string | undefined) ?? null, readStoryOne()));   // (the band in the colour today's body gets)
     } else if (rosterUrl) {
       try {
         // art-pipeline: the rival's LOD2 on the phone tier (loadHero's fallback: the rival's own file if the LOD will not load)

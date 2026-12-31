@@ -12,7 +12,7 @@ import { ATOMS } from '../creator/paint/bodyChart';
 import { HeadKit } from '../creator/hair/headKit';
 import { absRest } from '../creator/paint/surfaceMap';
 import { ACCESSORY_IDS, type AccessoryId } from './accessories';
-import { both, chainOf, clothOf, cutsOf, hoodChin, hoodOf, hoodOpen, overHair, underHijab, wearOnSkin } from './finishedAcc';
+import { both, chainOf, clothOf, cutsOf, hoodChin, hoodOf, hoodOpen, ringOf, underHijab, wearOnSkin } from './finishedAcc';
 import { skinOf } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
 
@@ -72,10 +72,16 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     const { F, H, J } = B[f], s = clothOf(F, cutsOf(F, H, J, ['armsleeve'], 'Right'), COL)!, x = Array.from({ length: s.P.length / 3 }, (_, v) => Math.abs(s.P[v * 3])), e = Math.abs(J.RightForeArm[0]); expect(Math.min(...x)).toBeLessThan(e - 0.1); expect(Math.max(...x)).toBeGreaterThan(e + 0.1);
     const h = clothOf(F, cutsOf(F, H, J, ['headband'], 'Right'), COL)!; for (let v = 0; v < h.P.length / 3; v++) { const p = [0, 1, 2].map((j) => h.P[v * 3 + j] - H.c[j]), y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2], z = p[0] * H.Z[0] + p[1] * H.Z[1] + p[2] * H.Z[2]; const side = Math.abs(p[0] * H.X[0] + p[1] * H.X[1] + p[2] * H.X[2]); if (z > 0 && side < 0.045) expect(y).toBeGreaterThan(H.L.brow); }   // (over the brows; at the temples it dips toward the ears)
   });
-  it('an opponent\'s headband goes round the hair: as today on the forehead, further out from the temples back', () => {
-    const { F, H, J } = B[f], cut = cutsOf(F, H, J, ['headband'], 'Right'), a = clothOf(F, cut, COL)!, b = clothOf(F, cut.map((c) => ({ ...c, over: overHair(F, H) })), COL)!, Zf = new HeadKit(H).L.foreheadZ, front = [0, 0], back = [0, 0]; expect(b.P.length).toBe(a.P.length);
-    for (let v = 0; v < a.P.length / 3; v++) { const z = [0, 1, 2].reduce((s, j) => s + (a.P[v * 3 + j] - H.c[j]) * H.Z[j], 0), out = Math.hypot(...[0, 1, 2].map((j) => b.P[v * 3 + j] - a.P[v * 3 + j])), at = z > Zf - 0.012 ? front : z < Zf - 0.06 ? back : null; if (at) { at[0]++; at[1] = Math.max(at[1], out); } }
-    expect(front[0]).toBeGreaterThan(4); expect(front[1]).toBeLessThan(0.001); expect(back[0]).toBeGreaterThan(10); expect(back[1]).toBeGreaterThan(0.004); expect(back[1]).toBeLessThan(0.0047);
+  it('an opponent\'s headband is whole all the way round, lies over the hair under it and leaves a hanging tail alone', () => {
+    const { F, H } = B[f], hf = (g: { P: Float32Array }, v: number): number[] => { const p = [0, 1, 2].map((j) => g.P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); }, k = new HeadKit(H);
+    const bare = ringOf(H, [1, 0, 0], true, [], false, F.winding), far = (g: { P: Float32Array }, back: boolean): number => { let m = 0; for (let v = 0; v < g.P.length / 3; v++) { const p = hf(g, v); if (p[2] < 0 === back) { const b = Math.atan2(p[1], Math.hypot(p[0], p[2])); m = Math.max(m, Math.hypot(...p) - k.r(Math.atan2(p[0], p[2]), b)); } } return m; };
+    // every bearing has its cloth, off the skin at its middle, and no more of it than a phone can carry
+    const seen = new Set<number>(); for (let v = 0; v < bare.P.length / 3; v++) { const p = hf(bare, v); if (Math.hypot(...p) - k.r(Math.atan2(p[0], p[2]), Math.atan2(p[1], Math.hypot(p[0], p[2]))) > 0.003) seen.add(Math.floor((Math.atan2(p[0], p[2]) + Math.PI) / (Math.PI / 12)) % 24); } expect(seen.size).toBe(24); expect(bare.I.length / 3).toBeLessThan(700);
+    // hair 9 mm off the scalp behind the ears pushes it out there, not over the brow; a tail 40 mm out does not
+    const rear = Array.from({ length: bare.P.length / 3 }, (_, v) => hf(bare, v)).filter((p) => Math.abs(Math.abs(Math.atan2(p[0], p[2])) - 2.6) < 0.2), mid = rear.reduce((q, p) => q + p[1], 0) / rear.length, lock = (off: number): { P: number[]; I: number[] } => { const P: number[] = [], I: number[] = []; for (const a of [-2.6, 2.6]) { const at = P.length / 3; for (const [da, y] of [[-0.2, -0.01], [0.2, -0.01], [0, 0.03]]) { const y0 = mid + y, b = k.betaAt(a + da, y0), r = k.r(a + da, b) * Math.cos(b) + off, p = [Math.sin(a + da) * r, y0, Math.cos(a + da) * r]; P.push(...[0, 1, 2].map((j) => H.c[j] + H.X[j] * p[0] + H.Y[j] * p[1] + H.Z[j] * p[2])); } I.push(at, at + 1, at + 2); } return { P, I }; };
+    const over = ringOf(H, [1, 0, 0], true, [lock(0.009)], false, F.winding), tail = ringOf(H, [1, 0, 0], true, [lock(0.04)], false, F.winding); expect(far(over, true)).toBeGreaterThan(far(bare, true) + 0.004); expect(far(over, false)).toBeLessThan(far(bare, false) + 0.0015); expect(far(tail, true)).toBeCloseTo(far(bare, true), 6);
+    // it faces out, the way the skin does
+    let out2 = 0; for (let t = 0; t < bare.I.length; t += 3) { const [a, b, c] = [0, 1, 2].map((i) => hf(bare, bare.I[t + i])), e = b.map((x, j) => x - a[j]), h = c.map((x, j) => x - a[j]), n = [e[1] * h[2] - e[2] * h[1], 0, e[0] * h[1] - e[1] * h[0]]; if ((n[0] * a[0] + n[2] * a[2]) * F.winding > 0) out2++; } expect(out2).toBeGreaterThan(bare.I.length / 3 * 0.6);
   });
   it('a wristband goes all the way round, also where the phone\'s arm has no point under it', () => {
     const { F, H, J } = B[f], L = Math.hypot(...[0, 1, 2].map((j) => J.LeftHand[j] - J.LeftForeArm[j])), at = (v: number): number => [0, 1, 2].reduce((s, j) => s + (F.P[v * 3 + j] - J.LeftForeArm[j]) * (J.LeftHand[j] - J.LeftForeArm[j]) / L, 0);

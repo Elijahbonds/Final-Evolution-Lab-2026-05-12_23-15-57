@@ -289,7 +289,7 @@ R['Afro Puffs'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const 
 
 // ── plaits, twists and locs ───────────────────────────────────────────────────────────────────────────────────────────
 
-interface Ropes { /** how far a strand may leave its own path to save triangles (metres) */ tol?: number; gap: number; r: number; to: [number, number][]; part?: number; length?: number; uneven: number; tex: 0 | 1 | 2; vLen: number; uSpan?: number; lobes?: number; twist?: number; lump?: number; sides?: number; end?: number; messy?: number; back?: boolean }
+interface Ropes { /** how far a phone's rope may lie off its true line (metres; .0035 unless said) */ phoneTol?: number; /** how far a strand may leave its own path to save triangles (metres) */ tol?: number; gap: number; r: number; to: [number, number][]; part?: number; length?: number; uneven: number; tex: 0 | 1 | 2; vLen: number; uSpan?: number; lobes?: number; twist?: number; lump?: number; sides?: number; end?: number; messy?: number; back?: boolean }
 /** Ropes of hair, each from its own root, falling the way loose hair does. */
 function ropes(c: Ctx, o: Ropes): Scalp {
   const S = new Scalp(c.k), g = c.g, L = c.k.L, all: { P: V3[]; N: V3[]; r: number; cut: number; id: number }[] = [], y = c.sway > 0 ? swingFrom(L) : -9, px = o.part ?? 0;
@@ -315,7 +315,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   const chain = sum.map((m) => { if (!m.n) return -1; const root = scale(m.root, 1 / m.n), d = sub(scale(m.end, 1 / m.n), root); return g.addChain({ attach: 'Neck', root, dir: norm(d), length: Math.max(0.02, len(d)), swing: c.sway, from: y }); });
   for (const h of all) {
     const total = h.P.length - 1, piece = (a: number, b: number, ch: number): void => {
-      const P = h.P.slice(a, b + 1), keep = [...new Set([0, 2, ...(c.tier === 'mobile' && a === 0 && h.P[0][2] > 0.045 ? [7] : []), ...sparse(P, at(c, o.tol ?? 0.0026, 0.0035, 0.006))])].filter((i) => i < P.length).sort((x, y) => x - y), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
+      const P = h.P.slice(a, b + 1), keep = [...new Set([0, 2, ...(c.tier === 'mobile' && a === 0 && h.P[0][2] > 0.045 ? [7] : []), ...sparse(P, at(c, o.tol ?? 0.0026, o.phoneTol ?? 0.0035, 0.006))])].filter((i) => i < P.length).sort((x, y) => x - y), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
       void real; const f0 = a / total, f1 = b / total;
       g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.22, 1, smooth(-0.002, h.P[0][2] > 0.03 ? 0.036 : 0.024, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
         profile: (t, phi) => (o.lobes ? 1 - o.lobes + 2 * o.lobes * Math.abs(Math.cos(phi)) : 1) * (1 + (o.lump ?? 0) * (noise3(t * 14 + h.id, Math.cos(phi) * 1.3, Math.sin(phi) * 1.3) - 0.5)), twist: o.twist ? (t) => t * o.twist! + h.id : undefined, attrs: (t) => ({ along: mix(f0, f1, t), root: 0 }) }));
@@ -326,7 +326,8 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   strays(c, S, [0, 0.05, -0.12], at(c, 18, 0, 0), 0.016);
   return S;
 }
-R['Box Braids'] = (c) => { const L = c.k.L; ropes(c, { part: 0.012, gap: 0.0188, r: 0.0038, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.06], [180, L.neckBase - 0.14]], uneven: 0.02, tex: 1, vLen: 0.03, sides: 5, end: 0.5, tol: 0.0036 }); };
+const boxBraids = (c: Ctx, phoneTol?: number): void => { const L = c.k.L; ropes(c, { part: 0.012, gap: 0.0188, r: 0.0038, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.06], [180, L.neckBase - 0.14]], uneven: 0.02, tex: 1, vLen: 0.03, sides: 5, end: 0.5, tol: 0.0036, phoneTol }); };
+R['Box Braids'] = (c) => boxBraids(c);
 R.Twists = (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0052, to: [[0, L.mouth.y], [90, L.chin.y - 0.01], [180, L.neckTop - 0.01]], length: 0.2, uneven: 0.018, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 26, sides: 6, end: 0.6, messy: 0.3 }); };
 R.Locs = (c) => { const L = c.k.L; ropes(c, { part: 0.008, gap: 0.02, r: 0.0058, to: [[0, L.neckBase], [90, L.neckBase - 0.02], [180, L.neckBase - 0.07]], uneven: 0.03, tex: 2, vLen: 0.05, lump: 0.3, sides: 5, end: 0.45, messy: 0.16 }); };
 /** Rows plaited flat to the scalp from the hairline to the nape, the skin clean between them, and a short plait hanging from each. */
@@ -376,7 +377,9 @@ export const OPPONENT_STYLES: Readonly<Record<string, { like: string; make: Reci
   'Full Bun': { like: 'Bun', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 32 * DEG, { knot: 0.006 }); strays(c, S, knot, at(c, 10, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.04, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.15, 0])), 0.05, 2.4); } },
   'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true, blunt: true }); } },
   'Short Afro': { like: 'Afro', make: (c) => afro(c, 0.033) },
-  'Swept Bob': { like: 'Bob', make: (c) => { const L = c.k.L; loose(c, { part: -0.034, to: [[0, L.chin.y + 0.012], [90, L.chin.y - 0.002], [180, L.chin.y - 0.012]], ragged: 0.0035, even: true, flat: true, rise: 0.02, body: 0.005, face: 58, wave: { amp: 0.0006, period: 0.09 } }); fringe(c, -0.034); } },
+  /** the same braids with fewer bends on a phone, so that she and her wristbands stay under what a phone body may weigh */
+  'Light Box Braids': { like: 'Box Braids', make: (c) => boxBraids(c, 0.0045) },
+  'Swept Bob': { like: 'Bob', make: (c) => { const L = c.k.L; loose(c, { part: -0.034, to: [[0, L.chin.y + 0.012], [90, L.chin.y - 0.002], [180, L.chin.y - 0.012]], ragged: 0.0035, even: true, flat: true, rise: 0.02, body: 0.005, face: 58, wave: { amp: 0.0006, period: 0.09 }, swing: c.tier !== 'mobile' }); fringe(c, -0.034); } },
   'Combed Back': { like: 'Swept', make: (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0025); loose(c, { keep: (q) => q.y > e + 0.008, gap: at(c, 0.0098, 0.0082, 0.013), wide: at(c, 0.0125, 0.0085, 0.017), length: 0.1, sides: 0.34, to: [[0, L.nape - 0.01], [180, L.nape - 0.01]], comb: (q) => [q.p[0] * 0.8, -0.12 * smooth(L.ear.top + 0.05, L.ear.top, q.y), -1], messy: 0.03, rise: 0.08, fall: 0.06, face: 0, ragged: 0.004, body: 0.003, swing: false }); } },
   'Short Twists': { like: 'Twists', make: (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0055, to: [[0, mix(L.mouth.y, L.top, 0.36)], [90, mix(L.mouth.y, L.top, 0.1)], [180, L.neckTop + 0.012]], length: 0.15, uneven: 0.007, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 22, sides: 6, end: 0.85, messy: 0.12 }); } },
 };
