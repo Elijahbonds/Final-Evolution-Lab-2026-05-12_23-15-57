@@ -4030,6 +4030,18 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
 
+## 2026-12-30, the people of the story: improved further (`lane/story-people`)
+
+The owner, to the coordinator, after the new skin on the story's people: **"Keep improving them against console competitors"** (as the coordinator passed it on). On today's bodies, until the finished ones are built:
+
+1. **No red in the whites of the eyes.** The hull of the outline crossed the opening of the eye in the depth buffer and hid the white; it no longer does. In every mode with that line but the locked ones.
+2. **The headband lies on the head** and over the hair (`art.bandFit` 1), not a stiff ring. Karate Endless, the Physics Arena, the Dunk Contest and the Dunk Duel keep the ring.
+3. **No line round people in the story and the city**: `art.storyInk` **0 -> 2** (0 = the thick purple line, 1 = thin and dark). The owner answered on the sheet of the rich 1v1 court, which was
+   described as "more realistic, has no cartoon outline": "Is this the look for the whole game?" **"Yes, whole game"** (2026-12-30, about 20:50Z, as the coordinator passed it on). This makes
+   the story, the Coast, the Sanctuary, the hub and the city match that court. The owner answered about the court, not about a picture of these people without the line. The locked modes keep theirs.
+4. **The coach, the opponents and the teammates with a deep skin get the soft light on the face that a deep player has** (`ui.skinForm`, same rule, same strength, no new number): the owner's
+   "lift the deepest faces a little at night" and "Yes to both", for the coach and the opponents too. The Dunk Contest and the Dunk Duel follow through the same switch, as with the skin itself.
+
 ## 2026-12-30, getting around, city life, story and the world's look (`lane/switch-on-world`)
 
 The owner: "Let's get what's built switched on", then picked feature by feature by multiple choice (as the coordinator passed it on). New strikes and dodges stay off
