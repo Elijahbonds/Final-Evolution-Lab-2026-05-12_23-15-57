@@ -6,8 +6,6 @@
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
 import { light, screen, skinDeep } from '../../closet/skinColour';
-import { emptyCreatorDoc } from '../../creator/look/doc';
-import { effectivePalette } from '../../creator/look/palette';
 import { FREE_ITEMS } from '../../closet/ownership';
 import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
 import { LOCKED_MODES } from './playerBody';
@@ -100,9 +98,13 @@ export function rivalIdentity(key: string, accent?: string | null): (PlayerIdent
 }
 /** An opponent's file carries no hair of its own, so every style is built by the game. */
 export const RIVAL_CAN: HeroCan = { ...HERO_ONE_CAN, ownHair: '' };
-/** art.storyOne: what the shadow rival wears. He is the player again, and on whoever owns no shirt but the first ones today's body shows a plain tee in his colour; the finished body is made in a
- *  numbered tank. A shirt he bought, built or numbered stays his (an account's number is 0 until it picks one). */
-export function shadeLook(id: PlayerIdentity): PlayerIdentity {
-  const doc = id.creator ?? emptyCreatorDoc(), top = id.wardrobe.tops; if ((top && !FREE_ITEMS.has(top)) || id.jersey?.number || id.jersey?.name || (doc.clothes ?? []).some((c) => c.kind === 'top') || doc.flags.suit) return id;
-  return { ...id, creator: { ...doc, clothes: [...(doc.clothes ?? []), { id: 'shade', kind: 'top', style: 'tee', colour: effectivePalette(id.palette, id.creator?.colours).jersey }] } };
+/** art.storyOne: what the shadow rival wears. He is the player again, and on whoever owns no shirt but the first ones today's body shows a plain light top and shorts, drained to gray; the finished
+ *  body's own say FEL and a number. So his are plain and light: his own sewn cloth in one colour, no letters, no number (`plain`, heroOneDress.ts). A tee with sleeves needs a file of its own: the
+ *  code-built one hung ragged on this body. A shirt he bought, built or numbered stays his (an account's number is 0 until it picks one). */
+export function shadeLook(id: PlayerIdentity): PlayerIdentity & { plain?: true } {
+  const doc = id.creator, top = id.wardrobe.tops; if ((top && !FREE_ITEMS.has(top)) || id.jersey?.number || id.jersey?.name || (doc?.clothes ?? []).some((c) => c.kind === 'top') || doc?.flags.suit) return id;
+  const own = (slot: 'shorts'): boolean => !!id.wardrobe[slot] && !FREE_ITEMS.has(id.wardrobe[slot]!);
+  return { ...id, jersey: null, palette: { ...id.palette, jersey: SHADE_CLOTH, ...(own('shorts') ? {} : { shorts: SHADE_CLOTH }) }, creator: doc ? { ...doc, colours: {} } : doc, plain: true };
 }
+/** assumption: by eye beside today's shadow. */
+const SHADE_CLOTH = '#DADADA';

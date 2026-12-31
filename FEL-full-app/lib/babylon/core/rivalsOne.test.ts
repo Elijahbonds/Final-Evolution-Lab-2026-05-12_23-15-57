@@ -65,9 +65,9 @@ describe('art.rivalsOne', () => {
     for (const k of ['umber', 'bolt', 'echo', 'nyx']) { const kit = JSON.parse(readFileSync(`scripts/avatar/hero-one/specs/rivals/${k}.json`, 'utf8')).kit; expect([kit.shorts, kit.trim], k).toEqual(['#625f5c', '#e8c547']); }
     expect(rivalIdentity('nyx', '#FF8800')!.signature.sleeve).toBe('#DCCFA6'); expect(rivalIdentity('blaze', '#FF8800')!.signature.sleeve).toBeUndefined();
   });
-  it('the shadow wears a plain tee in the player’s colour where he owns no shirt but the first ones; a bought or a numbered one stays', () => {
-    const plain = identityFrom({ look: { face: {} } }, { body: 'kit-male' } as never, null), own = { ...plain, palette: { ...plain.palette, jersey: '#C9A7E8' }, wardrobe: { ...plain.wardrobe, tops: 'top_lab' } } as typeof plain;
-    for (const [id, colour] of [[plain, plain.palette.jersey], [own, '#C9A7E8'], [{ ...own, jersey: { number: 0, name: '' } }, '#C9A7E8']] as const) { const w = shadeLook(id).creator!.clothes!; expect(w.map((c) => [c.style, c.colour])).toEqual([['tee', colour]]); expect(id.creator?.clothes ?? []).toEqual([]); }
+  it('the shadow wears a plain light top where the player owns no shirt but the first ones; a bought or a numbered one stays', () => {
+    const plain = identityFrom({ look: { face: {} } }, { body: 'kit-male' } as never, null), own = { ...plain, palette: { ...plain.palette, jersey: '#C9A7E8' }, wardrobe: { ...plain.wardrobe, tops: 'top_lab' }, jersey: { number: 0, name: '' } } as typeof plain;
+    for (const id of [plain, own]) { const s = shadeLook(id); expect([s.plain, s.jersey, s.palette.jersey, s.palette.shorts]).toEqual([true, null, '#DADADA', '#DADADA']); expect(s.face).toBe(id.face); }
     for (const id of [{ ...plain, jersey: { number: 7, name: '' } }, { ...plain, wardrobe: { ...plain.wardrobe, tops: 'something bought' } }] as (typeof plain)[]) expect(shadeLook(id)).toBe(id);
   });
   it('everyone wears the very tone worked out for him, with nothing done to it after: none on the roster is deep enough to need the lift the four deepest swatches get, so eyes and brows read', () => {

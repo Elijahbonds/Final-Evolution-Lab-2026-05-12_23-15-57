@@ -102,7 +102,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
   // special eyes are drawn (creator/eyes: these files' eyeballs are laid out as the kit's are); without any, the eyes it came with take the colour
   const special = Object.keys(id.creator?.eyes ?? {}).length > 0; if (!special) ownEyes(body);
   // a colour nobody picked stays as the kit was made: whoever only changed his skin or his hair keeps the clothes he had
-  const pick = { tops: colourChosen(id, 'tops', colours), shorts: colourChosen(id, 'shorts', colours), shoes: colourChosen(id, 'shoes', colours) }, accent = accentChosen(id, colours), numbered = !!id.jersey;   // an account's number is 0 until it picks one, and its Closet says so
+  const pick = { tops: colourChosen(id, 'tops', colours), shorts: colourChosen(id, 'shorts', colours), shoes: colourChosen(id, 'shoes', colours) }, accent = accentChosen(id, colours), numbered = !!id.jersey, plain = (id as { plain?: true }).plain === true;   // an account's number is 0 until it picks one, and its Closet says so
   // the hair every account starts with is the made one: its own black stays, not a flatter copy
   const madeHair = HEX(f.hairColor, defaultFace().hairColor).toUpperCase() === defaultFace().hairColor, seen = new Set<PBRMaterial>();
   let madeShirt: RGB | null = null;   // the shirt's own colour, where the kit is dyed (`sat`)
@@ -139,13 +139,14 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
         const pn = z.part === 'soles' && !own ? part.shoes : dark(z, c) ? ([c[0] * PANEL_SHADE, c[1] * PANEL_SHADE, c[2] * PANEL_SHADE] as RGB) : dyed && z.sat === 'main' ? inked : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
         p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : asMade ? 2 : 0); p.panels[i].set(pn[0], pn[1], pn[2], z.sat !== 'main' ? 0 : 'signature' in id && z.part === 'tops' ? 2 : 1);   // (2: an opponent's shirt, plain on its inside)
-        const tr = trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
+        if (plain && z.sat === 'main') p.panels[i].set(c[0], c[1], c[2], p.panels[i].w);   // (the shadow rival's: one colour all over, so its letters are not seen)
+        const tr = plain && z.sat === 'main' ? c : trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
       }
       if (sheet.print) {
         const j = id.jersey ?? { number: 0, name: '' }, key = `${j.number}|${j.name}`;
         if (key !== w.printKey) { w.print?.dispose(); w.print = printTexture(scene, j); w.printKey = key; }
         const t = w.print; p.print = t;
-        const rs = t ? [numberRect(sheet.print.front), numberRect(sheet.print.back), j.name ? widen(sheet.print.name, NAME_WIDE) : null] : [];
+        const rs = t && !plain ? [numberRect(sheet.print.front), numberRect(sheet.print.back), j.name ? widen(sheet.print.name, NAME_WIDE) : null] : [];
         p.printRects.forEach((q, i) => { const r = rs[i]; if (r) q.set(r[0], r[1], r[2], r[3]); else q.set(0, 0, 0, 0); });
       }
       // the clothes' own 6 % floor: in the player's colours from the shader now, not the file's (heroOne.ts HERO_ONE_OWN)

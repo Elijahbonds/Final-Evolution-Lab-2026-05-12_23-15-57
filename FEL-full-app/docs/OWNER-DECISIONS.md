@@ -4122,3 +4122,10 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **"Make all the movements accurate to the type of machines they'd use."** Every exercise shown with a machine, cable, sled or strongman's implement is drawn joined to it, and moves the way it makes the body move.
 - **"A pjf band with an anchor point or partner should be most of our database."** Each exercise a long band suits says how to do it with an anchor or a partner, and the demo shows it. `assumption:` a way of doing the
   exercise, not thousands of copied entries; no brand named in player copy (as on 2026-12-26). Details: `docs/handoff/workout-moves.md`.
+
+## "Halfway": the skin of the 24 finished opponents (owner 2026-12-31)
+
+Asked by the coordinator what skin tone the new opponents should have (on the new bodies the five on the sheet looked lighter and less orange than today, the four lightest pale on arms and legs), the owner
+clicked **"Halfway"**, for all 24. `art.rivalTone` **0.5**: halfway is what is SEEN, measured on cheek and shin in the light of a 1v1 on fifteen finished opponents, not the middle of two file colours; the nine
+not built yet follow what those needed until they are measured. The deepest keep the lift the owner chose for a player's deep skin and are never darker than that. The story's partners are the same people and
+follow. It shows nowhere while `art.rivalsOne` and `art.storyOne` are 0, and both stay 0. (`lib/babylon/core/rivalsOne.ts`)

@@ -10,7 +10,7 @@ import { DEFAULT_HERO_URL, MODE_CAST } from './athleteRoster';
 import { CharacterLibrary } from './CharacterLibrary';
 import { drainLook, isDrained } from './mirrorLook';
 import { isHeroOneUrl } from './playerBody';
-import { clothMeshOf } from '../creator/clothes/renderClothes';
+import { paintOf } from './heroOnePaint';
 
 const real = SceneLoader.LoadAssetContainerAsync.bind(SceneLoader);
 beforeAll(() => {
@@ -21,7 +21,7 @@ const stage = (mode: string, tier: string): Scene => { const s = new Scene(new N
 const file = (s: { root: { metadata: { felBodyFile?: string } | null } }): string => s.root.metadata?.felBodyFile ?? 'today';
 it.each(['mobile', 'desktop'])('the shadow rival on a %s: your finished body on materials of its own, all of them drained and none of yours', async (tier) => {
   story.on = 1; const sc = stage('adventure', tier), me = await CharacterLibrary.spawn(sc, DEFAULT_HERO_URL, { role: 'player' }), it2 = await CharacterLibrary.spawn(sc, DEFAULT_HERO_URL, { playerLook: true });
-  expect(file(me)).toBe('today'); expect(isHeroOneUrl(file(it2))).toBe(true); expect(clothMeshOf(it2.root)?.isVisible, 'his plain tee over the numbered tank').toBe(true); expect(it2.root.getChildMeshes().filter((m) => /^acc_/.test(m.name))).toEqual([]);
+  expect(file(me)).toBe('today'); expect(isHeroOneUrl(file(it2))).toBe(true); expect(it2.root.getChildMeshes().map((m) => (m.material ? paintOf(m.material) : null)).filter((p) => p?.kind === 'cloth' && p.parts.includes('tops')).map((p) => [p!.trims[p!.parts.indexOf('tops')].x === p!.mains[p!.parts.indexOf('tops')].x, p!.printRects.every((q) => q.z === 0)]), 'a plain top: letters in its own colour, no number').toContainEqual([true, true]); expect(it2.root.getChildMeshes().filter((m) => /^acc_/.test(m.name))).toEqual([]);
   drainLook(sc, it2.root); const mats = (r: typeof me.root) => r.getChildMeshes().flatMap((m) => (m.material instanceof MultiMaterial ? m.material.subMaterials : [m.material])).filter((m) => !!m);
   expect(mats(it2.root).length).toBeGreaterThan(4); expect(mats(it2.root).filter((m) => !isDrained(m)).map((m) => m!.name)).toEqual([]); expect(mats(me.root).filter((m) => isDrained(m))).toEqual([]); sc.dispose();
 }, 90_000);
