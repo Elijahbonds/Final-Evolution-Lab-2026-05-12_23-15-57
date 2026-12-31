@@ -67,7 +67,7 @@ import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMa
 import { finishHeroOne, steadyShapes, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
-import { readRivalsOne, readStoryOne, RIVAL_CAN, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';   // lane/cast-24 (art.rivalsOne)
+import { readRivalsOne, readStoryOne, storyOneHere, RIVAL_CAN, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';   // lane/cast-24 (art.rivalsOne)
 import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
@@ -393,8 +393,8 @@ const rivalRefused = new WeakMap<Scene, Set<string>>();
 /** The device's size for the finished body: a small stage whose scene names no tier says it in `felHeroTier` (the Creator), so a phone gets the phone's file. */
 const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };
 /** playerBody.bodyFor, with everything this scene and device add to the question. */
-function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean } = {}): BodyAnswer {
-  return bodyFor({
+function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean; /** art.heroOne and art.ownerOne as this one body reads them */ on?: number; own?: number } = {}): BodyAnswer {
+  return bodyFor({ ...(o.on === undefined ? {} : { on: o.on }), ...(o.own === undefined ? {} : { own: o.own }),
     id, place: placeOf(scene), tier: heroTierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
     paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && id.body !== 'scan' && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
   });
@@ -441,7 +441,9 @@ export const CharacterLibrary = {
       // THE ONE ANSWER (lane/hero-closet, playerBody.ts): the same question every door asks. A second body in the player's look (mirror) and an
       // opponent wear today's. A preview hands in the look being edited (`wears`); a scan owner's still reads the account, for the demo settings.
       const id = opts.wears && opts.wears.body !== 'scan' ? opts.wears : await resolveIdentity().catch(() => null).then((r) => opts.wears ?? r);
-      const body = answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror || opts.todayBody });
+      // lane/rivals-one (art.storyOne, 0 = never): the shadow rival, your own look a second time, in the finished body; never the owner's own scan body
+      const shade = mirror && !opts.todayBody && storyOneHere((scene.metadata?.felModeId as string | undefined) ?? null, readStoryOne());
+      const body = shade ? answerFor(scene, id, { on: 3, own: 0 }) : answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror || opts.todayBody });
       url = body.url; playerFallback = body.fallback;
       if (body.finished && body.wear === 'dress') heroLook = id;
       // lane/swap-in (art.heroMaps): on a computer the maps nobody can read whole go up smaller; in a match, more so for a player whose own haircut hides the made one

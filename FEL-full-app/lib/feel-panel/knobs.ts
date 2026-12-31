@@ -4110,7 +4110,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'art.storyOne', label: 'Story people: finished bodies, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/rivalsOne.ts STORY_ONE',
-    hint: 'The partner who walks with you in the story and the person in the Sanctuary, the same people in the bodies made for the basketball opponents. Only people whose new body is finished; everyone else is as before. The shadow rival is your own player, so he follows art.heroOne. 0 = nothing of it loads. Takes a new visit, or ?art.storyOne=1 for one load.',
+    hint: 'The partner who walks with you in the story and the person in the Sanctuary, the same people in the bodies made for the basketball opponents. Only people whose new body is finished; everyone else is as before. The shadow rival is your own look a second time, in the finished body and still drained to grey. 0 = nothing of it loads. Takes a new visit, or ?art.storyOne=1 for one load.',
   },
   {
     id: 'art.skinEdge', label: 'Finished players only: soft warm light where skin turns out of the light (1) / a hard edge (0)', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Art · players',

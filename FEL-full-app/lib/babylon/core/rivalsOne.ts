@@ -22,6 +22,7 @@ export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 't
 export const STORY_ONE = 0;
 export function readStoryOne(): number { const u = urlLook('art.storyOne'); return u !== null && Number.isFinite(u) ? u : feel('art.storyOne', STORY_ONE); }
 export const STORY_ONE_MODES: readonly string[] = ['adventure', 'sanctuary'];
+export function storyOneHere(mode: string | null | undefined, on: number): boolean { return on >= 0.5 && !!mode && STORY_ONE_MODES.includes(mode) && !LOCKED_MODES.includes(mode); }
 /** Pieces cut from this body's own skin when it is dressed (finishedAcc.ts): what, in which colour, and on which arm the one-sided ones go. */
 export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side }
 export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; /** a cut only opponents wear, in place of `hair` (creator/hair/fineStyles OPPONENT_STYLES) */ cut?: string; hairColour: string; beard?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
@@ -59,7 +60,7 @@ export const RIVAL_LOOKS: Readonly<Record<string, RivalLook>> = Object.fromEntri
 const DIR = '/models/rivals-one/', TODAY = /^\/models\/rivals\/([a-z]+)\.glb$/, MINE = /^\/models\/rivals-one\/([a-z]+)\/\1(?:\.mobile)?\.glb$/;
 /** Pure: the finished file for one of today's opponents, or null (knob off, another sport, nobody built yet, any other body). */
 export function rivalOneUrl(url: string | null | undefined, mode: string | null | undefined, tier: string | null | undefined, on: number, story = 0): string | null {
-  const here = !!mode && ((on >= 0.5 && RIVALS_ONE_MODES.includes(mode)) || (story >= 0.5 && STORY_ONE_MODES.includes(mode)));
+  const here = !!mode && ((on >= 0.5 && RIVALS_ONE_MODES.includes(mode)) || storyOneHere(mode, story));
   const key = here && url && !LOCKED_MODES.includes(mode!) ? TODAY.exec(url)?.[1] : undefined;
   return key && RIVAL_LOOKS[key] ? `${DIR}${key}/${key}${tier === 'mobile' ? '.mobile' : ''}.glb` : null;
 }
