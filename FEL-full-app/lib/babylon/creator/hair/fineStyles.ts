@@ -212,11 +212,13 @@ R['High-Top Fade'] = (c) => {
   const k = c.k, e = earTop(k) + 0.012, up = k.L.top + 0.031, w = k.L.halfWidth - 0.008, z1 = k.L.foreheadZ + 0.004, z0 = k.L.back - 0.002;
   coily(c, { h: (q) => { const p = 5, zc = (z0 + z1) / 2, zr = (z1 - z0) / 2; let lo = q.r, hi = q.r + 0.12; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, x = scale(q.d, m), v = (Math.abs(x[0]) / w) ** p + (Math.max(0, x[1]) / up) ** p + (Math.abs(x[2] - zc) / zr) ** p; if (v < 1) lo = m; else hi = m; } return mix(0.0018, Math.max(0.004, lo - q.r), smooth(e + 0.026, e + 0.05, q.y)); }, fade: fadeAt(c, () => e + 0.036, 0.055, 0.2), solid: 0.86, curls: 1500, curl: 0.005, n: at(c, 48, 24, 16) });
 };
-R.Afro = (c) => {
-  const k = c.k, ctr: V3 = [0, 0.03, -0.016], rad: V3 = [k.L.halfWidth + 0.058, k.L.top - 0.03 + 0.058, (k.L.foreheadZ - k.L.back) / 2 + 0.052];
+R.Afro = (c) => afro(c, 0.058);
+/** An afro standing `out` off the head. */
+function afro(c: Ctx, out: number): void {
+  const k = c.k, ctr: V3 = [0, 0.03, -0.016], rad: V3 = [k.L.halfWidth + out, k.L.top - 0.03 + out, (k.L.foreheadZ - k.L.back) / 2 + out - 0.006];
   const L = k.L, line = (a: number): number => keyed([[0, L.hairFront], [28, L.hairFront - 0.003], [44, L.hairFront - 0.014], [56, earTop(k) + 0.018], [63, earTop(k) - 0.008], [70, L.ear.bottom + 0.026], [80, L.ear.bottom + 0.016], [108, L.ear.bottom + 0.008], [126, L.nape + 0.014], [180, L.nape]], deg(a));
   coily(c, { line, full: true, solid: 0.8, soft: 0.01, h: (q) => Math.max(0.004, (rayEllipsoid(q.d, ctr, rad) - k.r(q.a, q.b, true)) * Math.pow(smooth(-0.002, mix(0.034, 0.012, smooth(45, 75, deg(q.a))), q.e), 0.6) * (0.93 + 0.08 * noise3(q.d[0] * 4, q.d[1] * 4, q.d[2] * 4) + 0.06 * noise3(q.d[0] * 13, q.d[1] * 13, q.d[2] * 13))), curls: 5600, curl: 0.0068, n: at(c, 40, 24, 16), per: 2, layers: at(c, 4, 3, 2) });
-};
+}
 R.Mohawk = (c) => { coily(c, { h: (q) => mix(0.0016, 0.052 * (1 - 0.35 * smooth(0, -0.09, q.p[2])), smooth(0.030, 0.016, Math.abs(q.p[0]))), fade: (q) => mix(0.45, 1, smooth(0.042, 0.034, Math.abs(q.p[0]))), wall: (q) => smooth(0.038, 0.034, Math.abs(q.p[0])), solid: 0.72, curls: 700, curl: 0.012, n: at(c, 60, 40, 20) }); };
 R.Frohawk = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => mix(top(q, 0.002, 0.007, e, e + 0.05), 0.046 * (1 - 0.3 * smooth(-0.02, -0.1, q.p[2])), smooth(0.052, 0.022, Math.abs(q.p[0]))), fade: (q) => Math.max(fadeAt(c, () => e + 0.03, 0.05, 0.3)(q), smooth(0.05, 0.03, Math.abs(q.p[0]))), wall: (q) => smooth(0.06, 0.056, Math.abs(q.p[0])), solid: 0.6, curls: 480, curl: 0.013, n: at(c, 46, 36, 18) }); };
 R.Waves = (c) => {
@@ -352,11 +354,14 @@ function braidDown(c: Ctx, knot: V3, n: V3): void {
 }
 
 export const FINE_STYLES: Readonly<Record<string, Recipe>> = R;
-/** Three cuts only an opponent wears (rivalsOne.ts `cut`): nobody can pick them, so they are in no list. Kite is known by a big bun, Halo by a full tail hung low and Colt by locks to the ear, cut blunt; the library's own differ.
- *  `like` is the library's style they stand in for. assumption: the sizes, by eye against today's three bodies. */
+/** Cuts only an opponent wears (rivalsOne.ts `cut`): nobody can pick them, so they are in no list. Kite is known by a big bun, Halo by a full tail hung low, Colt by locks to the ear, cut blunt,
+ *  Umber by an afro cut short and Nyx by two braids down her back; the library's own differ.
+ *  `like` is the library's style they stand in for. assumption: the sizes, by eye against today's bodies. */
 export const OPPONENT_STYLES: Readonly<Record<string, { like: string; make: Recipe }>> = {
   'Full Bun': { like: 'Bun', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 32 * DEG, { knot: 0.006 }); strays(c, S, knot, at(c, 10, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.04, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.15, 0])), 0.05, 2.4); } },
   'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true }); } },
+  'Short Afro': { like: 'Afro', make: (c) => afro(c, 0.033) },
+  'Two Braids': { like: 'Braided Ponytail', make: (c) => { const S = drawn(c), side = 0.012; for (const s of [1, -1]) { const { knot, n } = slick(c, S, s * 146 * DEG, c.k.betaAt(s * 146 * DEG, c.k.L.ear.bottom + 0.02), { keep: (q) => (q.p[0] - side) * s > -0.001, net: (q) => (q.p[0] - side) * s > -0.014 }); band(c, knot, n, 0.0105); braidDown(c, knot, n); } strays(c, S, [0, 0.02, -0.05], at(c, 10, 0, 0)); } },
   'Short Twists': { like: 'Twists', make: (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0055, to: [[0, mix(L.mouth.y, L.top, 0.36)], [90, mix(L.mouth.y, L.top, 0.1)], [180, L.neckTop + 0.012]], length: 0.15, uneven: 0.007, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 22, sides: 6, end: 0.85, messy: 0.12 }); } },
 };
 /** Held back (coordinator, 2026-12-26): a finished body wears these in today's hair, sheet, shading and beard until the library's own is as good as the rest. Take a name out to bring it in. */

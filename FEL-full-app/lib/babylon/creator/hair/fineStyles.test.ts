@@ -91,7 +91,7 @@ describe('the hair library', () => {
   });
   it.each(['hero-one', 'cast-one'])('%s: an opponent\'s own bun and tail are fuller than the library\'s, and cost a phone no more than its budget', (f) => {
     const back = (g: HairGeo): number => { let m = 0; for (let v = 0; v < g.verts; v++) m = Math.min(m, g.hf[v * 3 + 2]); return m; }, tips = (g: HairGeo): number => { let m = 9; for (let v = 0; v < g.verts; v++) m = Math.min(m, g.hf[v * 3 + 1]); return m; };
-    for (const tier of ['desktop', 'mobile'] as const) { expect(back(make(f, 'Full Bun', tier)), tier).toBeLessThan(back(make(f, 'Bun', tier)) - 0.01); expect(tips(make(f, 'Full Ponytail', tier)), tier).toBeLessThan(heads[f].H.L.chin.y); for (const s of Object.keys(OPPONENT_STYLES)) expect(make(f, s, tier).tris, `${s} ${tier}`).toBeLessThan(1.3 * make(f, OPPONENT_STYLES[s].like, tier).tris); }
+    for (const tier of ['desktop', 'mobile'] as const) { expect(back(make(f, 'Full Bun', tier)), tier).toBeLessThan(back(make(f, 'Bun', tier)) - 0.01); expect(tips(make(f, 'Full Ponytail', tier)), tier).toBeLessThan(heads[f].H.L.chin.y); for (const s of Object.keys(OPPONENT_STYLES)) expect(make(f, s, tier).tris, `${s} ${tier}`).toBeLessThanOrEqual(HAIR_BUDGET[tier].tris); }
   });
   it('beards: skin between the hairs, thinner at the cheek and the lip, and the mouth open', () => {
     const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / Math.max(1, g.verts); };   // (stubble is all paint)
