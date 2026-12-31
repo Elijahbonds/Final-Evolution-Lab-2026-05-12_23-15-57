@@ -80,7 +80,7 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
 }
 export interface Worn { P: Float32Array; N: Float32Array; UV: Float32Array; J: Float32Array; W: Float32Array; C: Float32Array; I: Uint32Array }
 /** Pure: the cut pieces as one mesh, in rest space. */
-export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record<Exclude<Cut['colour'], 'scarf'>, RGB> & { scarf?: RGB }): Worn | null {
+export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record<Exclude<Cut['colour'], 'scarf' | 'sleeve'>, RGB> & { scarf?: RGB; /** none: a dark one */ sleeve?: RGB }): Worn | null {
   const P: number[] = [], N: number[] = [], UV: number[] = [], J: number[] = [], W: number[] = [], C: number[] = [], I: number[] = [], body = bodyCMesh(F.n, F.ind);
   for (const c of cuts) {
     const parts = c.ends ? strips(body, c.ends) : [clipKeep(body, c.f).mesh]; for (const m of parts) {

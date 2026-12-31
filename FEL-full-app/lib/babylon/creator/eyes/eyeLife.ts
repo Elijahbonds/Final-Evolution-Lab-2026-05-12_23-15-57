@@ -175,7 +175,7 @@ float felSpot=0.0;
   if(felNear>0.0&&abs(felDet)>1e-9&&felR<1.2){
     vec3 felU=(felPx*felQy.y-felPy*felQx.y)/felDet,felW=(felPy*felQx.x-felPx*felQy.x)/felDet;
     float felTo=dot(felU,cross(vec3(0.0,1.0,0.0),normalize(vEyePosition.xyz-vPositionW)))<0.0?-1.0:1.0;
-    felSpot=felNear*(1.0-felSs(0.11,0.2,length(felQ-vec2(0.31*felTo,-0.36))));
+    felSpot=felNear*(1.0-felSs(0.11,0.2,length(felQ-vec2(0.36*felTo,-0.2))));
     normalW=normalize(normalW+felNear*${f3(DEEP.bulge)}*(1.0-felSs(0.85,1.15,felR))*(normalize(felU)*felQ.x+normalize(felW)*felQ.y));
   }
 }
