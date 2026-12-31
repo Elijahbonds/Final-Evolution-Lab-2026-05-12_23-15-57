@@ -80,6 +80,11 @@ const SCENES: Scene[] = [
 ];
 
 // --demo="Name|Name": open each exercise's card and shoot its demo three times, 0.8 s apart (lane/workout-moves)
+// --band="Name|Name": the long-band ways: the partner's button pressed (lane/workout-moves)
+for (const name of (arg('band') ?? '').split('|').filter(Boolean)) {
+  const id = `band-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`; ONLY.push(id);
+  SCENES.push({ id, run: async (p) => { await open(p, name); await stageReady(p); await p.locator('[data-testid="band-partner"], [data-testid="band-anchor"]').last().click(); await p.waitForTimeout(2500); } });
+}
 for (const [i, name] of (arg('demo') ?? '').split('|').filter(Boolean).entries()) {
   const id = `demo-${i}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`; ONLY.push(id);
   SCENES.push({ id, run: async (p) => { await open(p, name); await stageReady(p); for (let k = 0; k < 2; k++) { await p.locator('[data-testid="exercise-stage"]').screenshot({ path: path.join(SHOTS, `${id}-${k}.png`) }); await p.waitForTimeout(800); } } });

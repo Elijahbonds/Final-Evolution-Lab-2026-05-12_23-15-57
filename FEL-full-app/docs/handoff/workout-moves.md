@@ -257,7 +257,7 @@ medicine-ball full twist), the lying quad stretch, the bench sprint. 8 new loops
 **The 82 left** are, by what they lack: a partner (seated and lying glute, groin, hamstring and shoulder stretches); a machine or ball that has to move with the body (elliptical, stairs, ball pull-in, ball leg curl,
 suspension straps, sled harness, tire, rope); one bell passed or held in ways no loop has yet (figure 8, get-ups, windmill variants, open-palm cleans); running and jumping drills over a distance (carioca, starts, bounds).
 The cue card is the honest answer for the first two until the stage can move what it draws.
-**Found, not touched:** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
+**Found (settled by the owner 2026-12-31: a loaded carry; a machine):** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
 
 **Sha:** d2a73eb53. **CI:** all green on 64e7b966a, the build included.
 
@@ -653,3 +653,24 @@ The probes need `public/models/fel-hero.glb` and `public/models/candidates/fel-k
 ## Open questions for the owner
 
 None blocks the work. When a film exists: should the bar and dumbbells be drawn by default (`library.heldGear` to 1)?
+
+## 2026-12-31, the machine's own movement, and the long band
+
+**The owner's words.** "Yes it's a loaded carry" (Conan's Wheel). "No it's a machine" (Barbell Hack Squat). "Make all the movements accurate to the type of machines they'd use." "A pjf band with an anchor point or
+partner should be most of our database."
+
+**What a player notices.** The 171 exercises shown with a machine, a cable, a sled or a strongman's implement are now joined to it: the guided bar runs on its rails, the cable comes from its pulley (low, chest or high), the
+pads and handles move with the body, the sled follows its straps, the tire tips. 24 new loops (`exerciseMachines.ts`). 14 entries say what their machine is, not another movement (`scripts/library/machineEntries.ts`).
+The exercise sheet has "Band + anchor" and "Band + partner" where a long band suits the exercise, with a line on how to set it up, and the demo plays that way. The library's equipment filter has "Long band + anchor or partner".
+
+**Where it lives.** `lib/library/rigs.ts` (what is drawn: data), `lib/babylon/library/rigDraw.ts` (draws it and carries it with the body), `lib/library/longBand.ts` (the band ways, by family), `components/library/band-ways.tsx`.
+Drawn by the same knob as the weights (`library.heldGear`, 1). No new switch.
+
+**How much a band does.** 57% of the 873 exercises shown and 71% of all 5,026 (`scripts/probes/workout-moves/band-cover.ts`). Not offered: stretches, foam rolling, box and depth jumps, the Olympic lifts, wrist and neck work, cardio machines.
+
+**assumption:** the library was not copied out again as 3,500 band entries; each exercise carries its band way. No brand is named in what a player reads. The Barbell Hack Squat's barbell is the plates the machine is loaded with (equipment: machine, plate).
+Drag Curl was tagged a sled: it is a barbell curl. The tire is let down again so the loop closes. Pulley heights, handle places and all new wording are first values, for the owner's eye.
+
+**Left.** Five cable exercises still have no demo: the Bosu ball crunch with side bends, the incline pushdown, the judo flip, the Russian twist, the one-arm high-pulley side bend. The partner is a plain figure that stands still.
+
+**See it.** `scripts/probes/workout-moves/sheet.sh out.jpg 6 55 '#leg-press:3' '#barbell-squat:3!partner'`; `machines.ts` lists every machine exercise with its loop and rig; `form-one.ts <clip>` reads one loop against the form guard.
