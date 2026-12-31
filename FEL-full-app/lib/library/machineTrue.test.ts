@@ -58,6 +58,7 @@ describe('a long band with an anchor or a partner', () => {
   it('a loaded exercise puts its weight down for it', () => { const e = byId('barbell-squat'); expect(longBandFor(e)?.load).toBe('instead'); expect(withBandKit(e)).toContain('band'); expect(withBandKit(e)).not.toContain('barbell'); });
   it('its words are plain, name nobody, and always say to check the band', () => {
     const words = [BAND_CHECK, PARTNER_FOR_ANCHOR, LONG_BAND_KIT.label, ...all.flatMap((e) => { const w = longBandFor(e); return w ? [w.anchor, w.partner ?? '', w.cue] : []; })].join(' ');
+    for (const e of all) { const w = longBandFor(e); for (const t of w ? [w.anchor, w.partner ?? ''] : []) expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(24); }
     expect(words).not.toMatch(/pjf|fabritz|injur|pain|heal|treat/i); expect(BAND_CHECK).toMatch(/cannot move/); expect(BAND_WAYS.length).toBe(new Set(all.map((e) => longBandFor(e)?.id).filter(Boolean)).size); expect(EQUIPMENT_IDS).not.toContain(LONG_BAND_KIT.id);
   });
 });
