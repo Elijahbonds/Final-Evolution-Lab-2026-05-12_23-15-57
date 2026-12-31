@@ -4169,3 +4169,12 @@ As the coordinator passed the clicks on.
 2. **"Yes, fix the eyebrows"**: `lane/brow-fix` goes into the locked Dunk Contest. Nothing else there changes with it.
 3. **The five contest opponents get their own skin, hair and eyes back: "Yes, pictures first".** Built on a lane, and shown before it goes in.
 4. **The rich city: "Yes, turn it on".** `art.richCity` 0 to 1. A try on a real phone comes before the deploy.
+
+## The hub's own agents, day and night (owner 2026-12-31, typed and by multiple choice)
+
+1. Agents that work by themselves on the game and the hub around the clock, and answer the owner swiftly at all times. Everything still ends in a
+   pull request; the locked modes, money, law, safety and going live stay out of their hands.
+2. **Merging, when the cloud coordinator is out of usage: "Yes, when all green (Recommended)".** The Mini's coordinator may merge the hub's own
+   finished jobs into `lane/finish-release`, only when every check on that exact commit is green. Never anybody else's pull request.
+3. **Main: "One tap from me (Recommended)".** The Mini's coordinator asks with one card; without the tap nothing moves. The deploy stays with the owner.
+4. The hub is one screen, simple first; what is technical sits under Advanced.
