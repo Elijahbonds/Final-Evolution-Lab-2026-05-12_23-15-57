@@ -13,7 +13,7 @@ for an hour. `homes.nexus` was not named; it is off with the rest (`assumption:`
 - **Room in the city on a phone** (`city.veniceFar` 1), below.
 - **Standing still** (the earlier repair, already in the release).
 
-## The Build Store's door on Soundcheck Row (`city.storeDoor`, ships 0; sheet 22)
+## The Build Store's door on Soundcheck Row (`city.storeDoor`, ships 0; sheets 22, 23)
 
 World plan P0. A door in the free wall two along from the Maker Loft (`city.9.5.01`, x 448, z -91). It opens as you walk up; its card's "Go in" opens `/play/build-store`, and the way back is the door.
 **The store keeps its own rules.** The city page asks the store's own server switch (`FEL_BUILD_STORE_V1_ENABLED`, off, not touched) and its own age gate; when its page would answer "not found", the door says "Opens soon"
@@ -23,12 +23,16 @@ and has no button. While the store's switch is off nothing is read. Signed out, 
 Made to: metres; origin on the ground in the middle of the opening, on the wall's face; the street at -z; an opening 2.6 wide by 3.1 high; each leaf's origin at its hinge. `scale`, `yaw`, `lift` and `turn` fix one that was made
 otherwise. The stand-in stands until the file is ready, and stays if it fails or is not what its entry says. No other file knows which is up (a test holds that).
 
-Phone, worst of eight ways at the door: 46 draws / 25 meshes; the bare wall 43 / 21 (row 76 / 56). A finished model should stay near the stand-in's three draws.
-**3D Art's polished-v1 has landed but is not in yet:** its folder (`fel-work/city-buildings-higgsfield-2026-12-29/polished-v1/`) cannot be reached from this lane's machine; the files are to be brought here. The slot is ready for it:
-one door on its own hinge (`leaves: ['Door_Main']`), its `COL_` colliders never drawn, `yaw: Math.PI` to face north. When it comes: check its SHA1SUMS, read its HANDOFF.md, then its size against the wall and the phone's row.
+**2026-12-31: the shop itself, made here** (`storeShop.ts`; owner: "You make it", from their picture of the Build Store / Game Shop; sheet 23). Grey brick, cream plaster, striped awning, the lit sign with three building blocks
+(a picture, no word), three windows over it, a dark ribbed roof you can land on; one glass door in gold posts, opening on the lit shelf. It stands in the row like a terrace house, 11 m wide and 12.2 m high, its front 0.55 m proud of the
+wall and solid. No file to download: painted faces, four draws, under 1,600 triangles. `stats().model` still says `stand-in`: a finished file named in `storeDoorModel.ts` takes the place of the whole of it (one door on its own hinge:
+`leaves: ['Door_Main']`, `COL_` colliders never drawn, `yaw: Math.PI`; then check `shopSolids()` against its size).
+The camera goes through the city's walls when you turn round; inside the building the shop is not drawn, so nothing of it stands between you and the camera.
+Phone, worst of eight ways at the door: 51 draws / 26 meshes; the bare wall 43 / 21 (row 76 / 56). The other three buildings in the picture (restaurant, library, live-events venue) are not made.
+**[TUNE]** every size in `SHOP`; it is drawn from 70 m on a phone and 150 m on a computer (`STORE_NEAR.show`), so it comes up on the plain wall at that distance.
 **assumption:** the plan itself is on no branch I can read, so the place on the Row and the button (not walking through the doorway) are mine to be corrected. **[TUNE]** `STORE_DOOR`, `STORE_NEAR`.
 **Seen, not mine to change:** the store page's own shelf sign (`BUILD_STORE_COPY.staffPicksSign`) has a person's first name in it.
-**Not checked:** a real `.glb` (the swap is tested with made-up ones), a real phone, the store page itself behind its switch.
+**Not checked:** flying onto its roof by hand (a test holds its height), a real `.glb` (the swap is tested with made-up ones), a real phone, the store page itself behind its switch.
 
 ## 2026-12-29, last: the Corner Store (`homes.cornerDoor`, ships 0; sheet 21)
 

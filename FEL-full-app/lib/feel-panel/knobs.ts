@@ -4609,7 +4609,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'city.storeDoor', label: 'The Build Store: its door on Soundcheck Row, opening as you come (1) / the plain wall (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/adventure/city/storeDoor.ts CITY_STORE_DOOR',
-    hint: 'A stand-in model until the finished door lands (storeDoorModel.ts). The store itself has its own server switch; while that is off the door says Opens soon.',
+    hint: 'The shop is made here from a picture (storeShop.ts); a finished file can take its place (storeDoorModel.ts). The store itself has its own server switch; while that is off the door says Opens soon.',
   },
   {
     id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',

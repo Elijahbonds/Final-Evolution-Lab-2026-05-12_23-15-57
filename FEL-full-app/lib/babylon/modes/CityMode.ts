@@ -317,7 +317,7 @@ export const CITY_EXTENSION: HubExtension = {
     const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, pieces: cityPieces(doors), marks: wallMarks(doors), parent: view.root, tier, world: (hub.world as HubWorld & { street?: StreetWorldHook }).street, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     /** Under a roof of ours: your home, a street building. The city goes on round you: only the ride, the greetings and the saved place ask. */
     const hollows: CityHollows | null = walkable.length ? mountHollows({ scene: ctx.scene, parent: view.root, world: hub.world, doors: walkable, buildings: cityBuildings, south: homesCornerDoorOn(), ...(homesDoorsFolkOn() ? { people: tier } : {}), away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
-    const storeDoor: StoreDoorView | null = cityStoreDoorOn() ? mountStoreDoorView({ scene: ctx.scene, parent: view.root, tier, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
+    const storeDoor: StoreDoorView | null = cityStoreDoorOn() ? mountStoreDoorView({ scene: ctx.scene, parent: view.root, tier, away: () => !!rooms?.inside(), ground: (hub.world as CityWorld).index }) : null;   // lane/homes-cities
     const indoors = (): boolean => !!home?.indoors() || !!street?.indoors() || !!hollows?.indoors();
     let wasIn = false, rodeIn = false, rideAgain = 0;
     if (street || hollows) streetPeople = () => (street?.people() ?? 0) + (hollows?.people() ?? 0);

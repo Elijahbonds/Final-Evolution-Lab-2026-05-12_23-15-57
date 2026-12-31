@@ -7,6 +7,7 @@ export default async (P) => {
   await open('&store=1'); if (process.env.OFF) { await go(X, Z - 7.7); await cost('off'); await P.shot('0-off'); return; }
   await P.shot('1-arrive'); P.log('at the ring', await go(X, Z - 2.6)); await P.frames(45); await P.shot('2-open'); await cost('at the door');
   P.log('button', await page.getByTestId('store-door-enter').count()); await P.view([X + 2.6, 2.2, Z - 5.2], [X, 1.7, Z]); await P.frames(8); await P.shot('3-close'); await P.view(null);
+  await P.view([X + 9, 8, Z - 17], [X, 5.6, Z]); await P.shot('5-shop'); await P.view(null);
   await page.getByTestId('store-door-enter').click(); await page.waitForTimeout(500); P.log('goes to', await ev(() => window.__nav), 'way back', await ev(() => location.search), await ev(() => sessionStorage.getItem('fel.city.return')));
   if (process.env.QUICK) return; await open(''); await go(X, Z - 2.6); await P.frames(45); P.log('shut: button', await page.getByTestId('store-door-enter').count(), 'line', await page.getByTestId('store-door-soon').textContent()); await P.shot('4-soon');
 };
