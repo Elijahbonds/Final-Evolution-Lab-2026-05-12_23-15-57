@@ -9320,6 +9320,36 @@ of 60°, and every loop past about 1.5× its stride. The reversed capture backpe
 |---|---|---|
 | `hoops.defFeet1v1On` | **1** | While a 1v1 runs, the stepping-defence clips (`hoops.steppingDefenceOn`) and the travel route at level 1 (`hoops.stepRouteOn`, AI defenders) are on for that game. The two global knobs stay 0, so 3v3 and every other mode are as before. 0 = the 1v1 as before, exactly. Measured in 1v1 play (browser rig, 5 seeds, 1 min each): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame (p50 / p90). 3v3 measured no better (2.12 / 10.15 → 1.99 / 10.18), so it is left out. Not seen by eye or on a phone. |
 
+### Rivals and teammates step the way they go (`lane/hoops-steps`, 2026-12-30)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.slideStepsOne` | **0** | In 1v1 and 3v3, a rival or a teammate on defence plays the stepping slides, takes the loop that fits his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. Your own defender does not change in 1v1; in 3v3 he gets the stepping slides. Feet only: no speed, range or timing. Read when a game loads. |
+
+**The cause.** A closeout's chop steps straight ahead, so on a diagonal the hips have to turn. Yours do (`anim/hipSteer`); the rivals' and teammates' never did. Slide bench,
+35 to 65 degrees off the chest: 4.5 to 17 cm a frame without the turn, 0.1 with it. And with a hand up they had no legs at all: both feet hung 5 cm up and slid at his own speed.
+**Built from what was there:** the stepping clips, the route, the hip turn and the legs layer. New are two rules, both only while it is on: going forward is never the sideways slide,
+and a loop further off the travel than the hips can turn (50 degrees) is left after `WRONG_WAY_HOLD_SEC` 0.08 s, not the usual 0.22.
+**In play** (`def-feet-ext.mjs`; only frames where every body takes the same path off and on; planted foot, cm a frame, median / p90, and the share over 3 cm):
+
+| Mode | Who | Off | On | Over 3 cm, off | on |
+|---|---|---|---|---|---|
+| 1v1 | The rival | 1.8 / 9.1 | 0.8 / 8.2 | 39 % | 32 % |
+| 1v1 | You | 0.0 / 5.5 | 0.0 / 5.5 | 18 % | 18 % |
+| 3v3 | Rivals and teammates | 1.6 / 7.8 | 0.0 / 5.7 | 32 % | 22 % |
+| 3v3 | You | 2.1 / 9.1 | 1.7 / 8.4 | 42 % | 37 % |
+
+Three one-minute games a mode (seeds 7, 11, 23), up to the frame where a game parts from its twin. **This count is stricter than the "planted feet p90" of `docs/MOTION-BAR.md`; do not mix them.**
+
+**What it does to the rules:** chest and eyes stay on the ball as before (off the ball, median: 1v1 rival chest 11 degrees both ways, head 9 both ways; 3v3 chest 33 to 30, head 4 both ways).
+Until a game parts, every steal, block, contest and contact in the log is the same in all six; one 1v1 is the same for its whole minute. The other two 1v1 games part after 12 and 28 seconds.
+**Not explained yet:** in 1v1 the ball in your own hand sits up to 11 cm elsewhere for up to a couple of seconds, mostly after the ball changes hands, though your body stands the same. The poke reads the ball, so that can part a game.
+
+The older two knobs stay as they are: `hoops.defFeet1v1On` 1, `hoops.steppingDefenceOn` 0, `hoops.stepRouteOn` 0. Your own defender was tried with the route and the full hip turn too
+and read no better in 1v1 (over 3 cm 15 to 17 % of frames), so he is left out.
+**Still sliding with it on:** the run above 3.5 m/s, a bump (`bball_contact_react`), and the first frames after a loop changes. `assumption:` the cost on a phone has not been measured;
+it adds two small layers to each rival and teammate.
+
 ## Courts: each court's own hour and sound (owner 2026-12-25, "each court lit by its own hour", "each court has its own sound", then "Tune both on")
 
 Group **Courts · hour and sound**. All three are read when a game loads. Both ship ON. Nobody has seen the light or heard the sound:
