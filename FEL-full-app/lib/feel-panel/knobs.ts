@@ -5337,6 +5337,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/street/streetOne.ts ART_STREET_ONE',
     hint: 'The street set: ten kinds of street furniture in painted metal, steel, wood and concrete, each with a near and a far shape. Metal shines in the late sun and the lamps glow. It shares the nature set light, so trees and furniture sit in one picture. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Nothing in the city, the Coast or Venice reads it yet: 1 changes only its test scene.',
   },
+  // ── lane/hub-yard (2026-12-30; the owner on the agent hub: "Make it look good too"). Owner-only page; no player route draws it. ──
+  {
+    id: 'art.yardDressed', label: 'Agent yard: the nature and street sets laid over it, paving, grass, palms, lamps and benches (1) / three flat rectangles, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/agents/yardDress.ts ART_YARD_DRESSED',
+    hint: 'Phase 1 of the agent hub plan. The owner-only agent yard gets the code-made ground (paving under the ranks and the path, grass and sand round it), palms down both sides, cypresses along the back, flowering trees at the gate, and street furniture: lamps, benches, bins, bollards at the gate, a fence at the back, a bus shelter on the path. Nothing planted stands where a body, a desk or the walk in is. The first place the nature and street sets are used outside their test scene.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
