@@ -32,7 +32,7 @@ describe('the switch', () => {
       }
     };
     for (const d of ['lib', 'app', 'components']) walk(d);
-    expect(hits.sort()).toEqual(['richCityPlan.ts', 'richCityView.ts'].map((f) => join('lib', 'adventure', 'city', f)));
+    expect(hits.sort()).toEqual(['richCityPlan.ts', 'richCityStone.ts', 'richCityView.ts'].map((f) => join('lib', 'adventure', 'city', f)));
   });
 });
 

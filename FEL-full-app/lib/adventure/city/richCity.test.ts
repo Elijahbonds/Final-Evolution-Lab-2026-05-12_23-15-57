@@ -1,12 +1,13 @@
 /** lane/rich-city: the rich city's plan and light, that it replaces and never adds a solid, and that at 0 nothing of it is there. */
 import fs from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { NullEngine, Scene, StandardMaterial, TransformNode, VertexBuffer } from '@babylonjs/core';
+import { FreeCamera, Mesh, NullEngine, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { ART_RICH_CITY, RICH_HOURS, mountRichCityLater, richCityOn, richLightAt } from './richCity';
 import { BEDS, RICH_RECT, SHADE_TOP, inBed, naturePlan, palmSpots, paintCityShade, shadeBuildings, streetPlan } from './richCityPlan';
-import { withoutFlat } from './richCityView';
-import { cityPieces } from './cityBlocks';
+import { mountRichCity, withoutFlat } from './richCityView';
+import { squareFurniture, cityPieces } from './cityBlocks';
+import { mapStoneGeo } from './richCityStone';
 import { FOUNTAIN, GATE_ARCHES, MAP_STONE, SQUARE } from './cityLayout';
 import { farGeometry, mountCityView } from './cityView';
 import { CROSSROADS_DRESS, dressSpecsOn } from './cityDressSpecs';
@@ -40,10 +41,10 @@ describe('the switch', () => {
   });
   it('the mode holds only the door: the drawing code is fetched, never in the page itself', () => {
     const mode = fs.readFileSync('lib/babylon/modes/CityMode.ts', 'utf8');
-    expect(mode.match(/mountRichCityLater\(/g)).toHaveLength(1); expect(mode).not.toMatch(/richCity(View|Shade|Plan)'/); expect(mode).toMatch(/rich\?\.dispose\(\);/);
-    expect(fs.readFileSync('lib/adventure/city/richCity.ts', 'utf8')).not.toMatch(/^import .*richCity(View|Shade|Plan)'/m);
+    expect(mode.match(/mountRichCityLater\(/g)).toHaveLength(1); expect(mode).not.toMatch(/richCity(View|Shade|Plan|Stone)'/); expect(mode).toMatch(/rich\?\.dispose\(\);/);
+    expect(fs.readFileSync('lib/adventure/city/richCity.ts', 'utf8')).not.toMatch(/^import .*richCity(View|Shade|Plan|Stone)'/m);
     // no solid is made here, and no other place's rule about solids reads this
-    for (const f of ['richCity', 'richCityPlan', 'richCityShade', 'richCityView']) expect(fs.readFileSync(`lib/adventure/city/${f}.ts`, 'utf8')).not.toMatch(/from '\.\/cityWorld'|checkCollisions|index\.add\(/);
+    for (const f of ['richCity', 'richCityPlan', 'richCityShade', 'richCityStone', 'richCityView']) expect(fs.readFileSync(`lib/adventure/city/${f}.ts`, 'utf8')).not.toMatch(/from '\.\/cityWorld'|checkCollisions|index\.add\(/);
   });
 });
 
@@ -79,6 +80,17 @@ describe('the plan', () => {
   });
 });
 
+describe('the map stone', () => {
+  it('is dressed inside a hand of its solid, no higher than feet can stand on, near and far the same size', () => {
+    for (const near of [true, false]) {
+      const g = mapStoneGeo(near), ax = (k: number): number[] => Array.from(g.positions).filter((_, i) => i % 3 === k);
+      expect(Math.max(...ax(0).map(Math.abs))).toBeLessThanOrEqual(1.4 + 0.13); expect(Math.max(...ax(2).map(Math.abs))).toBeLessThanOrEqual(0.9 + 0.13); expect(Math.max(...ax(1))).toBeLessThan(1.02); expect(Math.min(...ax(1))).toBeGreaterThanOrEqual(0);
+      expect(g.positions.length / 3).toBeLessThan(2600); for (const u of g.uvs) { expect(u).toBeGreaterThanOrEqual(0); expect(u).toBeLessThanOrEqual(1); }
+    }
+    expect(squareFurniture().find((b) => b.id === 'xr.mapstone')).toMatchObject({ minX: 606.6, maxX: 609.4, minZ: 39.1, maxZ: 40.9, h: 1 });   // the solid is as it was
+  });
+});
+
 describe('it replaces', () => {
   it('the flat patches and the fountain go from the far mesh, every wall stays', () => {
     const g = farGeometry(), left = withoutFlat(g.pos, g.idx), gone = (g.idx.length - left.length) / 3;
@@ -86,6 +98,15 @@ describe('it replaces', () => {
     const seen = new Set<string>(); for (let i = 0; i < left.length; i += 3) seen.add(left.slice(i, i + 3).join());
     let walls = 0; for (let i = 0; i < g.idx.length; i += 3) { const v = g.idx.slice(i, i + 3), ys = v.map((k) => g.pos[k * 3 + 1]); if (Math.max(...ys) > 0.75) { walls++; expect(seen.has(v.join())).toBe(true); } }
     expect(walls).toBeGreaterThan(1000);
+  });
+  it('mounted, it adds one mesh and rests the backdrop\'s dome, the ground is flat where it was, and it takes it all away again', () => {
+    const e = new NullEngine(), s = new Scene(e), v = mountCityView(s, null, { tier: 'mobile', streamOn: true }), dome = new Mesh('bk_dome', s); dome.material = new StandardMaterial('bk_dome_m', s); v.stream(608, 52);
+    const cam = new FreeCamera('c', new Vector3(608, 3, 60), s); s.activeCamera = cam; cam.computeWorldMatrix(true); const names = s.meshes.map((m) => m.name).sort(), mats = s.materials.length, tex = s.textures.length;
+    const r = mountRichCity(s, v.root, { tier: 'mobile', lights: null, view: v, hour: () => 13, sky: () => null, at: () => ({ x: 608, y: 0, z: 52 }) });
+    const more = s.meshes.map((m) => m.name).filter((n) => !names.includes(n)); expect(more).toEqual(['venue_props_city_rich_ground']); expect(dome.isEnabled()).toBe(false);
+    const g = s.getMeshByName('venue_props_city_rich_ground')!; expect(g.alwaysSelectAsActiveMesh).toBe(true); expect(g.isPickable).toBe(false); expect(r.stats().tris).toBeGreaterThan(20000); expect(r.stats().tris).toBeLessThan(140000);
+    const bytes = s.textures.slice(tex).filter((t) => t.getClassName() === 'RawTexture').reduce((a, t) => { const z = t.getSize(); return a + z.width * z.height * 4 * 1.33; }, 0); expect(bytes / 1048576).toBeLessThan(2.8);   // under the backdrop picture it lets go of (2.8 MB)
+    r.dispose(); expect(s.meshes.map((m) => m.name).sort()).toEqual(names); expect(s.materials.length).toBe(mats); expect(s.textures.filter((t) => t !== s.environmentBRDFTexture).length).toBe(tex); v.dispose(); s.dispose(); e.dispose();
   });
   it('the view leaves the named lamps out and puts them back; the walls take another material and give it back', () => {
     const e = new NullEngine(), s = new Scene(e), v = mountCityView(s, null, { tier: 'mobile', streamOn: true });

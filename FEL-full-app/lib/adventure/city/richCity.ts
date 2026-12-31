@@ -33,8 +33,8 @@ export interface RichHour {
   sun: string; sunI: number; sky: string; ground: string; hemi: number;
   /** The air: its colour and how thick it is. */
   haze: string; fog: number;
-  /** What the sky's photograph is multiplied by, and what is laid over its lower half. */
-  tint: string; low: string; lowK: number;
+  /** The sky overhead, and over the roofs. */
+  tint: string; low: string;
   /** The light a wall gets from everywhere (the city's walls are not physically lit). */
   fill: string;
   /** Lamps and windows, stars: 0..1. */
@@ -44,16 +44,16 @@ export interface RichHour {
 }
 /** New look numbers (nobody has signed them off). Day: clear and blue. Evening: gold, then pink. Night: blue, the lamps up. [TUNE] */
 export const RICH_HOURS: readonly RichHour[] = Object.freeze([
-  { h: 0, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2b3552', fog: 0.0022, tint: '#3a4872', low: '#445072', lowK: 0.6, fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
-  { h: 5, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2b3552', fog: 0.0022, tint: '#3a4872', low: '#445072', lowK: 0.6, fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
-  { h: 6.6, sun: '#ffbf9a', sunI: 3.2, sky: '#a9b2de', ground: '#7c675f', hemi: 0.42, haze: '#e0b9b0', fog: 0.003, tint: '#d8b9c4', low: '#f0b8a4', lowK: 0.45, fill: '#6b6a86', lamps: 0.25, stars: 0, env: 0.6 },
-  { h: 9, sun: '#ffe6c4', sunI: 5.2, sky: '#b4cdf2', ground: '#8a7763', hemi: 0.46, haze: '#cfdbe6', fog: 0.0016, tint: '#c0d9ff', low: '#8fc0f6', lowK: 0.55, fill: '#7a859a', lamps: 0, stars: 0, env: 0.85 },
-  { h: 15, sun: '#ffeacb', sunI: 5.6, sky: '#b4cdf2', ground: '#8a7763', hemi: 0.46, haze: '#cfdbe6', fog: 0.0015, tint: '#c0d9ff', low: '#8fc0f6', lowK: 0.55, fill: '#7a859a', lamps: 0, stars: 0, env: 0.85 },
-  { h: 17, sun: '#ffc791', sunI: 5.8, sky: '#b6bfe6', ground: '#8a6a55', hemi: 0.42, haze: '#ecc9a4', fog: 0.0021, tint: '#fff2ea', low: '#f6cfa2', lowK: 0.25, fill: '#77738c', lamps: 0.1, stars: 0, env: 0.75 },
-  { h: 18.6, sun: '#ffb598', sunI: 4.4, sky: '#b3a0d2', ground: '#7d6068', hemi: 0.42, haze: '#dfa0a4', fog: 0.0025, tint: '#ffb4c2', low: '#ff9e94', lowK: 0.5, fill: '#7d6c94', lamps: 0.6, stars: 0, env: 0.6 },
-  { h: 19.8, sun: '#e87f98', sunI: 2, sky: '#7f6cb4', ground: '#4a3a56', hemi: 0.4, haze: '#94638a', fog: 0.0026, tint: '#9a6a9c', low: '#d9708e', lowK: 0.55, fill: '#6a5f94', lamps: 1, stars: 0.15, env: 0.4 },
-  { h: 21.2, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2b3552', fog: 0.0022, tint: '#3a4872', low: '#445072', lowK: 0.6, fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
-  { h: 24, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2b3552', fog: 0.0022, tint: '#3a4872', low: '#445072', lowK: 0.6, fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
+  { h: 0, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2a3a5c', fog: 0.0022, tint: '#0b1636', low: '#22335f', fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
+  { h: 5, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2a3a5c', fog: 0.0022, tint: '#0b1636', low: '#22335f', fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
+  { h: 6.6, sun: '#ffbf9a', sunI: 3.2, sky: '#a9b2de', ground: '#7c675f', hemi: 0.42, haze: '#eac4b4', fog: 0.003, tint: '#5f8fcf', low: '#f2c0ae', fill: '#6b6a86', lamps: 0.25, stars: 0, env: 0.6 },
+  { h: 9, sun: '#ffe6c4', sunI: 5.2, sky: '#b4cdf2', ground: '#8a7763', hemi: 0.46, haze: '#c4def0', fog: 0.0016, tint: '#2467bf', low: '#8fc6f2', fill: '#7a859a', lamps: 0, stars: 0, env: 0.85 },
+  { h: 15, sun: '#ffeacb', sunI: 5.6, sky: '#b4cdf2', ground: '#8a7763', hemi: 0.46, haze: '#c4def0', fog: 0.0015, tint: '#2467bf', low: '#8fc6f2', fill: '#7a859a', lamps: 0, stars: 0, env: 0.85 },
+  { h: 17, sun: '#ffd8a8', sunI: 5.8, sky: '#b6bfe6', ground: '#8a6a55', hemi: 0.42, haze: '#f2d2a6', fog: 0.0021, tint: '#4d86c8', low: '#f6d3a0', fill: '#77738c', lamps: 0.1, stars: 0, env: 0.75 },
+  { h: 18.6, sun: '#ffd6ac', sunI: 4.4, sky: '#c0b2d2', ground: '#80706c', hemi: 0.42, haze: '#f0a996', fog: 0.0025, tint: '#7a6fb8', low: '#ff9f8e', fill: '#80748e', lamps: 0.6, stars: 0, env: 0.6 },
+  { h: 19.8, sun: '#f0a898', sunI: 2, sky: '#8c80b4', ground: '#4a3a56', hemi: 0.4, haze: '#8d6286', fog: 0.0026, tint: '#38306e', low: '#c4627f', fill: '#6a5f94', lamps: 1, stars: 0.15, env: 0.4 },
+  { h: 21.2, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2a3a5c', fog: 0.0022, tint: '#0b1636', low: '#22335f', fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
+  { h: 24, sun: '#b4c2f0', sunI: 1.1, sky: '#5a6c9c', ground: '#34364a', hemi: 0.5, haze: '#2a3a5c', fog: 0.0022, tint: '#0b1636', low: '#22335f', fill: '#626c8c', lamps: 1, stars: 1, env: 0.3 },
 ]);
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
