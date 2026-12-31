@@ -31,9 +31,9 @@
   },
   "kit": {
     "number": 83,
-    "main": "#5f9a63",
+    "main": "#64764d",
     "side": "#23402a",
-    "trim": "#f2e8cf",
-    "shorts": "#f2e8cf"
+    "trim": "#e8c547",
+    "shorts": "#625f5c"
   }
 }

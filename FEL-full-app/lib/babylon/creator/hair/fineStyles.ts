@@ -110,6 +110,21 @@ function loose(c: Ctx, o: Loose): Scalp {
   return S;
 }
 interface Hair { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner?: boolean; short?: boolean; /** its root thins out over the hair it starts on */ soft?: boolean; /** … over twice as far */ long?: boolean; /** it lies close: drawn finer on a phone, so it does not cut in under what it lies on */ close?: boolean; /** cut straight across: it keeps its hair to the end and thins only over the last of it */ even?: boolean }
+/** A fringe swept from the parting across the brow to the far temple, and down before that ear: `px` is where the parting is; it goes to the other side. */
+function fringe(c: Ctx, px: number): void {
+  const k = c.k, L = k.L, to = px < 0 ? 1 : -1, n = at(c, 26, 12, 8), all: Hair[] = [];
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n, h = (j: number): number => hash(i, 300 + j) - 0.5, P: V3[] = [], N: V3[] = [];   // u: 0 the lock that lies lowest on the brow, 1 the one nearest the crown
+    const a0 = Math.atan2(px, mix(0.085, 0.045, u)), y0 = mix(L.hairFront + 0.012, L.hairFront + 0.05, u), a1 = to * mix(64, 80, u) * DEG, y1 = mix(L.brow + 0.004, L.ear.top + 0.03, u) + 0.004 * h(1), end = L.chin.y + 0.012 + 0.012 * h(2);
+    for (let s = 0; s <= 28; s++) {
+      const t = s / 28, q = Math.min(1, t / 0.58), a = mix(a0, a1, 1 - (1 - q) ** 1.35) + 0.02 * h(3), y = t < 0.58 ? mix(y0, y1, q ** 1.7) : mix(y1, end, (t - 0.58) / 0.42), b = k.betaAt(a, y), d = dirOf(a, b);
+      P.push(scale(d, Math.max(k.r(a, b) + (0.0035 + 0.005 * smooth(0, 0.3, t) + 0.0012 * (i % 3)) * (c.compress ? 0.6 : 1), k.r(a, b, true) + 0.002))); N.push(d);
+    }
+    for (let s = 0; s < 6; s++) for (let j = 1; j < P.length - 1; j++) P[j] = add(scale(P[j], 0.5), add(P[j - 1], P[j + 1]), 0.25);
+    all.push({ P, N, wide: at(c, 0.017, 0.022, 0.034) * (0.85 + 0.3 * hash(i, 310)), band: FB.lock + (i % 3), shade: 0.86 + 0.2 * hash(i, 311), streak: 0, flat: c.tier !== 'desktop', soft: true, even: true, long: c.tier === 'mobile' });
+  }
+  hang(c, all, null);
+}
 /** Draw locks, each one piece from root to tip; one that hangs under `y` rides one of a few swing chains by where it hangs: on the head it is the head's, below `y` the swing's. */
 function hang(c: Ctx, all: readonly Hair[], y: number | null): void {
   const g = c.g, cut = all.map((h) => (y == null ? -1 : h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3))), quarter = (p: V3): number => { const a = angOf(p[0], 0, p[2])[0]; return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 4 + 4) % 4); };
@@ -155,7 +170,7 @@ function band(c: Ctx, p: V3, n: V3, r: number): void {
   const u = norm(cross(n, [0.3, 1, 0.2])), v = cross(n, u), ring: V3[] = []; for (let i = 0; i <= 14; i++) { const t = (i / 14) * Math.PI * 2; ring.push(add(add(p, u, Math.cos(t) * r), v, Math.sin(t) * r)); }
   c.g.with({ shade: 0.45 }, () => c.g.tube(ring, () => 0.0035, 6)); c.anchors.bases.push({ p, t: n, r: r * 1.35, chain: -1 });
 }
-function tailOf(c: Ctx, knot: V3, n: V3, o: { long: number; wave?: number; band?: number; attach?: 'Head' | 'Neck'; bush?: number; count?: number; wide?: number; out?: number; /** the bearing it hangs at, on the shoulder (degrees) */ front?: number; /** its locks end close together: a cut tail, not a few loose strings */ even?: boolean }): void {
+function tailOf(c: Ctx, knot: V3, n: V3, o: { long: number; wave?: number; band?: number; attach?: 'Head' | 'Neck'; bush?: number; count?: number; wide?: number; out?: number; /** the bearing it hangs at, on the shoulder (degrees) */ front?: number; /** its locks end close together: a cut tail, not a few loose strings */ even?: boolean; /** and each keeps its hair to the end: the sheet's own thin tips hung from it as strings */ blunt?: boolean }): void {
   const u = norm(cross(n, [1, 0, 0.01])), w = cross(n, u), m = at(c, o.count ?? 40, 24, 6), all: Hair[] = [], k = c.k;
   for (let i = 0; i < m; i++) {
     const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / m), d = add(scale(u, Math.cos(a) * rr), w, Math.sin(a) * rr), long = o.long * (o.even ? 0.95 + 0.08 * hash(i, 81) : 0.82 + 0.26 * hash(i, 81)), st = 0.008, P: V3[] = [add(knot, d, 0.007)], N: V3[] = [norm(add(d, n, 0.25))]; let v = norm(add(scale(n, o.out ?? 1), d, at(c, 0.34, 0.14, 0.5)));
@@ -170,7 +185,7 @@ function tailOf(c: Ctx, knot: V3, n: V3, o: { long: number; wave?: number; band?
     for (const h of all) h.N = h.P.map((p, j) => { const m0 = Math.min(j, len0 - 1), T = norm(sub(core[Math.min(len0 - 1, m0 + 1)], core[Math.max(0, m0 - 1)])), x = sub(p, core[m0]), y = add(x, T, -dot(x, T)); return len(y) > 1e-4 ? norm(add(norm(y), h.N[j], 0.15)) : h.N[j]; });
     if (len0 > 6) c.g.with({ chain, shade: 0.6 }, () => c.g.tube([add(knot, n, -0.004), ...Q], (t) => mix(0.006, wide, smooth(0, 0.1, t)) * mix(1, 0.25, smooth(0.35, 1, t)), 7));
   }
-  for (const h of all) lock(c, h.P, h.N, { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, chain, tol: c.tier === 'mobile' ? 0.0015 : undefined });
+  for (const h of all) lock(c, h.P, h.N, { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, chain, tol: c.tier === 'mobile' ? 0.0015 : undefined, ...(o.blunt ? { v1: 0.72, alpha: (t: number) => mix(0.45, 1, smooth(0, 0.06, t)) * mix(1, 0.6, smooth(0.965, 1, t)) } : {}) });
   const e = all[0].P; c.anchors.ends.push({ p: e[e.length - 2], t: norm(sub(e[e.length - 1], e[e.length - 2])), r: 0.012, chain });
 }
 /** A bun: a rope of hair, itself wound from locks, coiled round on the tie. */
@@ -355,13 +370,14 @@ function braidDown(c: Ctx, knot: V3, n: V3): void {
 
 export const FINE_STYLES: Readonly<Record<string, Recipe>> = R;
 /** Cuts only an opponent wears (rivalsOne.ts `cut`): nobody can pick them, so they are in no list. Kite is known by a big bun, Halo by a full tail hung low, Colt by locks to the ear, cut blunt,
- *  Umber by an afro cut short and Nyx by two braids down her back; the library's own differ.
+ *  Umber by an afro cut short, Nyx by a bob swept across her brow and Bolt by hair combed flat back; the library's own differ.
  *  `like` is the library's style they stand in for. assumption: the sizes, by eye against today's bodies. */
 export const OPPONENT_STYLES: Readonly<Record<string, { like: string; make: Recipe }>> = {
   'Full Bun': { like: 'Bun', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 32 * DEG, { knot: 0.006 }); strays(c, S, knot, at(c, 10, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.04, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.15, 0])), 0.05, 2.4); } },
-  'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true }); } },
+  'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true, blunt: true }); } },
   'Short Afro': { like: 'Afro', make: (c) => afro(c, 0.033) },
-  'Two Braids': { like: 'Braided Ponytail', make: (c) => { const S = drawn(c), side = 0.012; for (const s of [1, -1]) { const { knot, n } = slick(c, S, s * 146 * DEG, c.k.betaAt(s * 146 * DEG, c.k.L.ear.bottom + 0.02), { keep: (q) => (q.p[0] - side) * s > -0.001, net: (q) => (q.p[0] - side) * s > -0.014 }); band(c, knot, n, 0.0105); braidDown(c, knot, n); } strays(c, S, [0, 0.02, -0.05], at(c, 10, 0, 0)); } },
+  'Swept Bob': { like: 'Bob', make: (c) => { const L = c.k.L; loose(c, { part: -0.034, to: [[0, L.chin.y + 0.012], [90, L.chin.y - 0.002], [180, L.chin.y - 0.012]], ragged: 0.0035, even: true, flat: true, rise: 0.02, body: 0.005, face: 58, wave: { amp: 0.0006, period: 0.09 } }); fringe(c, -0.034); } },
+  'Combed Back': { like: 'Swept', make: (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0025); loose(c, { keep: (q) => q.y > e + 0.008, gap: at(c, 0.0098, 0.0082, 0.013), wide: at(c, 0.0125, 0.0085, 0.017), length: 0.1, sides: 0.34, to: [[0, L.nape - 0.01], [180, L.nape - 0.01]], comb: (q) => [q.p[0] * 0.8, -0.12 * smooth(L.ear.top + 0.05, L.ear.top, q.y), -1], messy: 0.03, rise: 0.08, fall: 0.06, face: 0, ragged: 0.004, body: 0.003, swing: false }); } },
   'Short Twists': { like: 'Twists', make: (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0055, to: [[0, mix(L.mouth.y, L.top, 0.36)], [90, mix(L.mouth.y, L.top, 0.1)], [180, L.neckTop + 0.012]], length: 0.15, uneven: 0.007, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 22, sides: 6, end: 0.85, messy: 0.12 }); } },
 };
 /** Held back (coordinator, 2026-12-26): a finished body wears these in today's hair, sheet, shading and beard until the library's own is as good as the rest. Take a name out to bring it in. */

@@ -1,11 +1,11 @@
 // art phase 1 (lane/art-p1, owner 2026-12-04: players in-engine, console grade). The pure maths and the switches' off values; the
 // pictures and the phone rows are the probes' (docs/FEEL-PANEL.md "art-p1").
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Bone, Matrix, MeshBuilder, NullEngine, PBRMaterial, Scene, ShaderLanguage, ShaderStore, Skeleton, TargetCamera, Vector3, VertexBuffer } from '@babylonjs/core';
 import '@babylonjs/core/Shaders/outline.vertex';
 import { SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, isOn } from './artPlayers';
 import { INK_HEAD_OFF, autoInk, headOffWidth, headShare, installInkHeadMask, inkWidthAt, patchOutlineSource } from '../visual/AnimeInk';
-import { EYE_UV_PER_SIN, EYE_MAX_YAW, EYE_MAX_PITCH, LID_SHADE, gazeAngles, gazeShift, isLeftIsland, lidShade, wetEyeMaterial, eyeballsOf } from '../creator/eyes/eyeLife';
+import { EYE_UV_PER_SIN, EYE_MAX_YAW, EYE_MAX_PITCH, LID_SHADE, gazeAngles, gazeShift, isLeftIsland, lidShade, wetEyeMaterial, eyeballsOf, EYE_DEEP, eyeDeepOn, IRIS_R } from '../creator/eyes/eyeLife';
 import { EYE_CENTRES } from '../creator/eyes/eyeTexture';
 import { codeHairFlow, cardHairFlow, flowBytes, applyHairFlow, HAIR_ANISO, HAIR_CARD_ANISO } from '../creator/hair/hairFlow';
 import { browAlpha, browShapeAt, lashAlpha, wearsBrows, baseSkinOf, attachBrows } from './heroBrows';
@@ -125,6 +125,13 @@ describe('eye life (art.eyeLife)', () => {
     const m = new PBRMaterial('eyes', s); wetEyeMaterial(m);
     const c = m.clone('eyes_fel_eyes');
     expect(c.pluginManager?.getPlugin('FELEyeLife')).toBeTruthy();
+  });
+  it('art.eyeDeep: ships off; on, only a finished body’s eyes (its file says felEye) take the cornea, and so does their clone', () => {
+    expect(EYE_DEEP).toBe(0); expect(EYE_CENTRES[0][0] - IRIS_R).toBeGreaterThan(0.1);
+    const s = new Scene(new NullEngine()), ask = (mat: PBRMaterial): boolean => { const d: Record<string, unknown> = {}; (mat.pluginManager!.getPlugin('FELEyeLife') as unknown as { prepareDefines(d: Record<string, unknown>): void }).prepareDefines(d); expect(d.FEL_EYELIFE).toBe(true); return d.FEL_EYEDEEP === true; };
+    const eye = (finished: boolean): PBRMaterial => { const m = new PBRMaterial('eyes', s); if (finished) m.metadata = { gltf: { extras: { felEye: { coat: 0.14, glint: 0.7 } } } }; wetEyeMaterial(m); return m; };
+    expect([ask(eye(true)), ask(eye(false))]).toEqual([false, false]);
+    vi.stubGlobal('window', { location: { search: '?art.eyeDeep=1' } }); try { const m = eye(true); expect(eyeDeepOn()).toBe(true); expect([ask(m), ask(eye(false)), ask(m.clone('eyes_fel_eyes'))]).toEqual([true, false, true]); } finally { vi.unstubAllGlobals(); }
   });
   it('leaves the brows a forge rival carries under the eye name alone', () => {
     const s = new Scene(new NullEngine());

@@ -9,7 +9,9 @@ import { OPPONENT_STYLES } from '../creator/hair/fineStyles';
 import { LOCKED_MODES as NO_FINISHED_BODY } from './playerBody';
 import { LOCKED_DUNK_MODES } from './cleanRiggingSwitch';
 import { LOCKED_MODES } from '../scene/lookPolicy';
-import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, rivalIdentity, rivalOneKey, rivalOneUrl, STORY_ONE, STORY_ONE_MODES } from './rivalsOne';
+import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, HALF_TONE, rivalIdentity, rivalOneKey, rivalOneUrl, rivalTone, RIVAL_TONE, shadeLook, STORY_ONE, STORY_ONE_MODES} from './rivalsOne';
+import { identityFrom } from './playerIdentity';
+import { screen, skinDeep } from '../../closet/skinColour';
 
 const built = Object.keys(RIVAL_LOOKS), DIR = 'public/models/rivals-one';
 interface Doc { nodes: { name?: string; mesh?: number; extras?: Record<string, unknown> }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { indices: number }[] }[]; skins: { joints: number[] }[]; accessors: { count: number }[]; materials: { name: string; extras?: { felDress?: { print?: Record<string, unknown> } } }[] }
@@ -51,9 +53,24 @@ describe('art.rivalsOne', () => {
     expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('fitForName(String(opts.name ?? opts.tint)).accent : null)');
   });
   it('a cut of their own is one the hair library builds and nobody can pick', () => {
-    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(5); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
+    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(6); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
   });
-  it('everyone wears the very skin the roster names: none is deep enough to need the lift the four deepest swatches get, so eyes and brows read', () => {
+  it('the skin is halfway between the roster’s tone and today’s look (the owner), the roster’s at 0, and never deeper than a body may wear', () => {
+    expect(RIVAL_TONE).toBe(0.5); const l = (h: string): number => { const [r, g, b] = linearOf(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const deepest = '#' + skinDeep(linearOf('#3B2219') as [number, number, number]).map((v) => Math.round(255 * screen(v)).toString(16).padStart(2, '0')).join('');
+    for (const k of Object.keys(RIVAL_PLANS)) { expect(rivalTone(k, 0), k).toBe(RIVAL_PLANS[k].skin); expect(l(rivalTone(k, 0.5)), k).toBeLessThanOrEqual(l(RIVAL_PLANS[k].skin) + 1e-6); expect(l(rivalTone(k, 0.5)), `${k}: lighter than the deepest swatch as a player wears it`).toBeGreaterThan(l(deepest)); }
+    for (const k of RIVALS_BUILT) { expect(HALF_TONE[k], `${k}: measured`).toBeTruthy(); expect(rivalIdentity(k)!.face.skinTone, k).toBe(rivalTone(k, 0.5)); expect(rivalTone(k, 0.5), k).not.toBe(RIVAL_PLANS[k].skin); }
+  });
+  it('the story people are made in what they wear today, as partner and as opponent: gray shorts, yellow letters, and Nyx’s cream sleeve in any match', () => {
+    for (const k of ['umber', 'bolt', 'echo', 'nyx']) { const kit = JSON.parse(readFileSync(`scripts/avatar/hero-one/specs/rivals/${k}.json`, 'utf8')).kit; expect([kit.shorts, kit.trim], k).toEqual(['#625f5c', '#e8c547']); }
+    expect(rivalIdentity('nyx', '#FF8800')!.signature.sleeve).toBe('#DCCFA6'); expect(rivalIdentity('blaze', '#FF8800')!.signature.sleeve).toBeUndefined();
+  });
+  it('the shadow wears a plain tee in the player’s colour where he owns no shirt but the first ones; a bought or a numbered one stays', () => {
+    const plain = identityFrom({ look: { face: {} } }, { body: 'kit-male' } as never, null), own = { ...plain, palette: { ...plain.palette, jersey: '#C9A7E8' }, wardrobe: { ...plain.wardrobe, tops: 'top_lab' } } as typeof plain;
+    for (const [id, colour] of [[plain, plain.palette.jersey], [own, '#C9A7E8']] as const) { const w = shadeLook(id).creator!.clothes!; expect(w.map((c) => [c.style, c.colour])).toEqual([['tee', colour]]); expect(id.creator?.clothes ?? []).toEqual([]); }
+    for (const id of [{ ...plain, jersey: { number: 7, name: '' } }, { ...plain, wardrobe: { ...plain.wardrobe, tops: 'something bought' } }] as (typeof plain)[]) expect(shadeLook(id)).toBe(id);
+  });
+  it('everyone wears the very tone worked out for him, with nothing done to it after: none on the roster is deep enough to need the lift the four deepest swatches get, so eyes and brows read', () => {
     expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain("p.tone = 'signature' in id ? tone : ");
     for (const k of Object.keys(RIVAL_PLANS)) { const [r, g, b] = linearOf(RIVAL_PLANS[k].skin); expect(0.2126 * r + 0.7152 * g + 0.0722 * b, k).toBeGreaterThan(0.06); }
   });

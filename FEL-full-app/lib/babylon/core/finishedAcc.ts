@@ -16,7 +16,7 @@ import { applyFabric } from './fabric';
 
 type RGB = readonly [number, number, number];
 /** Pieces cut from the skin: `f` is metres outside the piece (under 0 inside it), `lift` how far off the skin it is so many metres in from its edge. */
-export interface Cut { id: Piece; f: Float32Array; lift: (inside: number) => number; colour: 'accent' | 'dark' | 'white' | 'scarf'; /** how much further out it lies at each vertex: a band over the hair beside and behind the forehead */ over?: Float32Array; /** where it starts and where it ends, metres past each: set where the body is too coarse for f (steppedOver) */ ends?: readonly [Float32Array, Float32Array] }
+export interface Cut { id: Piece; f: Float32Array; lift: (inside: number) => number; colour: 'accent' | 'dark' | 'white' | 'scarf' | 'sleeve'; /** how much further out it lies at each vertex: a band over the hair beside and behind the forehead */ over?: Float32Array; /** where it starts and where it ends, metres past each: set where the body is too coarse for f (steppedOver) */ ends?: readonly [Float32Array, Float32Array] }
 /** `scarf`: the neck of the fitted hijab, from under the hood's hem (hoodOf) in under the jersey's collar. */
 export type Piece = AccessoryId | 'scarf';
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -63,7 +63,7 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
       for (const v of near) { let d = 1; for (const q of bare) d = Math.min(d, (F.P[q * 3] - F.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - F.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - F.P[v * 3 + 2]) ** 2); f[v] = Math.max(f[v], 1.8 * Math.sqrt(d) - 0.018 + 0.03 * F.armW[v]); }
       // (its end lies under the jersey everywhere: ended at the collar's own height, it went in to the skin in the open and left slits there)
       out.push({ id, f, lift: (d) => mix(-0.005, 0.0018, smooth(0, 0.016, d)), colour: 'scarf' });
-    } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
+    } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'sleeve');
     else if (id === 'armband') span(id, other, 'arm', ARM.armband!, terry(0.0026, 0.012), 'accent');
     else if (id === 'wristbands') for (const s of ['Left', 'Right'] as const) span(id, s, 'arm', ARM.wristbands!, terry(0.0042, 0.018), 'accent');
     else if (id === 'legsleeve') span(id, other, 'leg', LEG.legsleeve!, cloth(0.0013), 'dark');
@@ -334,8 +334,8 @@ export function overHair(F: ClothBodyField, H: HeadField): Float32Array {
   for (let v = 0; v < F.n; v++) if (F.headW[v] >= 0.5) o[v] = 0.0045 * smooth(front - 0.015, front - 0.032, [0, 1, 2].reduce((z, j) => z + (F.P[v * 3 + j] - H.c[j]) * H.Z[j], 0));
   return o;
 }
-export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: { hex: string; /** 1 = this vertex is under a garment */ under: ArrayLike<number> | null; /** 1 = an ear, taken off under the hood */ ear?: ArrayLike<number> | null; key: string } | null = null, on: { /** what a chain hangs over */ over: readonly Mesh[]; /** 1 = this vertex is skin that shows: pieces are cut from nothing else (a phone's sleeve stands in for the arm under it, and the arm sleeve was cut from the shirt too) */ bare: ArrayLike<number> } | null = null): Mesh[] {
-  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}|${scarf ? scarf.hex + scarf.key : ''}${on ? on.over.map((m) => `|${m.uniqueId}`).join('') : ''}`, had = sets.get(root); if (had?.sig === sig) return [];
+export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: { hex: string; /** 1 = this vertex is under a garment */ under: ArrayLike<number> | null; /** 1 = an ear, taken off under the hood */ ear?: ArrayLike<number> | null; key: string } | null = null, on: { /** what a chain hangs over */ over: readonly Mesh[]; /** 1 = this vertex is skin that shows: pieces are cut from nothing else (a phone's sleeve stands in for the arm under it, and the arm sleeve was cut from the shirt too) */ bare: ArrayLike<number>; /** the arm sleeve's own colour */ sleeve?: string } | null = null): Mesh[] {
+  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}|${scarf ? scarf.hex + scarf.key : ''}${on ? on.over.map((m) => `|${m.uniqueId}`).join('') + (on.sleeve ?? '') : ''}`, had = sets.get(root); if (had?.sig === sig) return [];
   had?.dispose(); sets.delete(root); if (!(items.length || scarf) || !ref.skeleton) return [];
   const fit = shaped?.make() ?? ref, F = clothFieldOf(fit), own = F ? headFieldOf(fit) : null, was = own && fit !== ref ? headFieldOf(ref) : null, H = own && was ? { ...own, plain: { H: was, at: (p: [number, number, number]) => p } } : own; if (fit !== ref) fit.dispose();   // (the plain head: where the ear's top is, earTop)
   if (!F) return [];
@@ -348,7 +348,7 @@ export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly Acces
   };
   const c = scarf ? Color3.FromHexString(scarf.hex).toLinearSpace() : null, knit: RGB = c ? [c.r, c.g, c.b] : [0, 0, 0];
   const cuts = cutsOf(F, H, joints, scarf ? [...items, 'scarf'] : items, side, scarf?.under); if (on) for (const q of cuts) { for (let v = 0; v < F.n; v++) if (!on.bare[v]) q.f[v] = 1; if (H && q.id === 'headband') q.over = overHair(F, H); }
-  const cut = both(clothOf(F, cuts, { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], scarf: knit }), scarf && H ? hoodOf(F, H, knit, phone, scarf.ear) : null);
+  const cut = both(clothOf(F, cuts, { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], scarf: knit, sleeve: on?.sleeve ? (Color3.FromHexString(on.sleeve).toLinearSpace().asArray() as unknown as RGB) : rgb(0.12, 0.004) }), scarf && H ? hoodOf(F, H, knit, phone, scarf.ear) : null);
   // (dull: the low sun drew small bright spots on it that read as skin. The hood has no weave: its rows run together at the crown, and the ribs drew stripes over the brow)
   if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.specularIntensity = 0; if (scarf) m.sheen.isEnabled = false; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
   if (items.includes('chain') && H) { const m = new PBRMaterial(`acc_chain_${root.uniqueId}`, scene); m.metallic = 1; m.roughness = 0.28; m.albedoColor = new Color3(0.83, 0.61, 0.23); mats.push(m); add(chainOf(F, H, phone, (on?.over ?? []).flatMap((g) => { const q = restSkin(g), I = g.getIndices(); return q && I ? [{ P: q.P, I, J: q.J, W: q.W }] : []; })), 'Acc_chain', m); }

@@ -67,7 +67,7 @@ import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMa
 import { finishHeroOne, steadyShapes, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
-import { readRivalsOne, readStoryOne, storyOneHere, RIVAL_CAN, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';   // lane/cast-24 (art.rivalsOne)
+import { readRivalsOne, readStoryOne, storyOneHere, shadeLook, RIVAL_CAN, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';   // lane/cast-24 (art.rivalsOne)
 import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
@@ -446,7 +446,7 @@ export const CharacterLibrary = {
       const shade = mirror && !opts.todayBody && storyOneHere((scene.metadata?.felModeId as string | undefined) ?? null, readStoryOne());
       const body = shade ? answerFor(scene, id, { on: 3, own: 0 }) : answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror || opts.todayBody });
       url = body.url; playerFallback = body.fallback;
-      if (body.finished && body.wear === 'dress') heroLook = id;
+      if (body.finished && shade && id) heroLook = shadeLook(id); else if (body.finished && body.wear === 'dress') heroLook = id;
       // lane/swap-in (art.heroMaps): on a computer the maps nobody can read whole go up smaller; in a match, more so for a player whose own haircut hides the made one
       if (body.finished && heroTierOf(scene) !== 'mobile') capHeroMaps(scene.getEngine(), !!heroLook && !opts.wears && isModeScene(scene) && !ownsCut(canFor(heroLook.body), heroLook.face.hairStyle, heroLook.creator?.hair?.picked));
       if (body.finished || body.why.length) console.info(`[FEL-HERO] ${body.finished ? body.wear : `today's body: ${body.why.join('; ')}`}`);

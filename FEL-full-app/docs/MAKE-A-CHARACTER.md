@@ -54,6 +54,7 @@ If a step stops, the message says whether to change the file or whether it is th
 | `freckles` | `none`, `few`, `many` |
 | `eyes` | `brown`, `dark brown`, `hazel`, `green`, `blue`, `grey` |
 | `expression` | `calm`, `friendly`, `focused`, `sure` |
+| `warmth` | `plain`, `warm` (deeper lips and fuller brows, for a pale face that washes out in strong light) |
 | `beard` (men) | `none`, `light stubble`, `stubble` |
 | `face.shape` | `oval`, `square`, `round`, `long`, `heart`, `diamond` |
 | `face.brows` | `thin`, `natural`, `thick` |

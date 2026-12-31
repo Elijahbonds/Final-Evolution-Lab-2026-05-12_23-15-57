@@ -4109,6 +4109,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The second finished character, made by the same command as the first: her own face, braids, body and kit in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the finished man goes first when both are on. 0 = nothing of it loads. Takes a new match, or ?art.castOne=1 for one load.',
   },
   {
+    id: 'art.eyeDeep', label: 'Finished people: eyes with a cornea, a sharp catch-light and a shaded white (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/creator/eyes/eyeLife.ts EYE_DEEP',
+    hint: 'Only bodies made by the finished-character command (you, the cast, the opponents, the story people) and only where art.eyeLife is on. The eye bulges over the iris, light gathers low in it, its rim is darker, and the white is shaded under the lid and in the corners. No extra draw. 0 = the eyes as before. Takes a new match, or ?art.eyeDeep=1 for one load.',
+  },
+  {
+    id: 'art.rivalTone', label: 'Finished opponents and story partners: skin as the roster names it (0) / halfway (0.5) / the look of today (1)', def: 0.5, min: 0, max: 1, step: 0.1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/rivalsOne.ts RIVAL_TONE',
+    hint: 'The owner chose halfway for all 24 (2026-12-31). Measured on cheek and shin in the light of a match; the deepest keep the lift he chose for deep skin. Does nothing while art.rivalsOne and art.storyOne are 0. Takes a new match, or ?art.rivalTone=0 for one load.',
+  },
+  {
     id: 'art.rivalsOne', label: 'Basketball opponents: finished bodies, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/rivalsOne.ts RIVALS_ONE',
     hint: 'The same opponents, name for name, each in a body made by the same command as the finished man and woman. Only in 1v1, 3v3 and the three-point contest (the Dunk Contest, the Dunk Duel and Karate Endless are locked and keep today’s people), and only people whose new body is finished; everyone else is as before. 0 = nothing of it loads. Takes a new match, or ?art.rivalsOne=1 for one load.',

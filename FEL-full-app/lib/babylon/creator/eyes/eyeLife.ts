@@ -26,8 +26,19 @@ import { MaterialPluginBase, Matrix, PBRMaterial, RegisterClass, ShaderLanguage,
 import type { AbstractEngine, AbstractMesh, Material, Nullable, Observer, Scene, Skeleton, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { isEyeMesh } from './renderEyes';
 import { EYE_CENTRES, EYEBALL_RADIUS } from './eyeTexture';
+import { feel } from '../../../feel-panel/feel';
+import { urlLook } from '../../scene/QualityTier';
 
 const PLUGIN = 'FELEyeLife';
+/** art.eyeDeep (lane/rivals-one, coordinator 2026-12-31: depth and wetness): the eyes of a finished body (its file says `felEye`) with a cornea of their own. 0 = as before.
+ *  The eyeball is a plain ball, so its catch-light lay on it as a pale smear and the iris was lit evenly all over: a flat disc. Here the ball bulges over the iris, so the light on it is
+ *  small and sharp; the light that comes in through it gathers low in the iris, across from the catch-light; the iris ends in a soft dark rim; and the white is shaded where the
+ *  lid hangs over it and in the corners. A few sums on the eye's own pixels: no picture, no draw. assumption: every number below, by eye. */
+export const EYE_DEEP = 0;
+export function eyeDeepOn(): boolean { const u = urlLook('art.eyeDeep'); return (u !== null && Number.isFinite(u) ? u : feel('art.eyeDeep', EYE_DEEP)) >= 0.5; }
+/** The painted iris: its radius on the sheet (measured on the finished bodies' eye picture). */
+export const IRIS_R = 0.115;
+export const DEEP = { bulge: 0.4, power: 260, glint: 2.4, second: 0.05, rim: 0.45, pool: 1.1, under: 0.3, lid: 0.5, corner: 0.3 } as const;
 /** The wet eye: base roughness and the clear-coat (was the file's 0.7 and a coat of 0). */
 export const EYE_ROUGHNESS = 0.3;
 export const EYE_COAT = 1;
@@ -93,9 +104,12 @@ const gazeBySkeleton = new WeakMap<Skeleton, Float32Array>();
 const C0 = EYE_CENTRES[0], C1 = EYE_CENTRES[1];
 const f3 = (x: number) => x.toFixed(4);
 
+const isFinishedEye = (m: Material | null | undefined): boolean => !!(m?.metadata as { gltf?: { extras?: { felEye?: unknown } } } | null | undefined)?.gltf?.extras?.felEye;
 class EyeLifePlugin extends MaterialPluginBase {
+  private deep: boolean;
   constructor(material: Material) {
-    super(material, PLUGIN, 230, { FEL_EYELIFE: false }, true, false);
+    super(material, PLUGIN, 230, { FEL_EYELIFE: false, FEL_EYEDEEP: false }, true, false);
+    this.deep = eyeDeepOn();
     // a material CLONE carries it (registered below: Material._clonePlugins rebuilds plugins by class name), so the identity pipe's
     // per-body eye clone (renderEyes) is born wet and compiles once, never a frame later
 
@@ -104,7 +118,7 @@ class EyeLifePlugin extends MaterialPluginBase {
   }
   isCompatible(): boolean { return true; }   // WGSL: no code, the eyes as before (webgpuPlugins.test's rule)
   getClassName(): string { return 'EyeLifePlugin'; }
-  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_EYELIFE = true; }
+  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_EYELIFE = true; defines.FEL_EYEDEEP = this.deep && isFinishedEye(this._material); }   // (asked here: a clone has its notes only after it is made)
   getUniforms(lang?: ShaderLanguage): { ubo: { name: string; size: number; type: string }[]; vertex?: string; fragment?: string } {
     const ubo = [{ name: 'felEyeLook', size: 4, type: 'vec4' }];
     if (lang === ShaderLanguage.WGSL) return { ubo };
@@ -146,6 +160,23 @@ float felLid(vec2 uv,float lid){
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
 #ifdef FEL_EYELIFE
 surfaceAlbedo*=felLid(vFelEyeUV,felEyeLook.z);
+#ifdef FEL_EYEDEEP
+{
+  bool felLeft=vFelEyeUV.y>vFelEyeUV.x;vec2 felC=felLeft?vec2(${f3(C0[0])},${f3(C0[1])}):vec2(${f3(C1[0])},${f3(C1[1])});
+  vec2 felQ=(vFelEyeUV+vec2((felLeft?1.0:-1.0)*felEyeLook.x,felEyeLook.y)-felC)/${f3(IRIS_R)},felD=(vFelEyeUV-felC)/${f3(EYEBALL_RADIUS)};float felR=length(felQ);
+  float felIris=felSs(0.38,0.52,felR)*(1.0-felSs(0.78,0.96,felR)),felWhite=felSs(1.0,1.18,felR);
+  surfaceAlbedo*=1.0+felIris*mix(-${f3(DEEP.under)},${f3(DEEP.pool)},felSs(-0.55,0.75,felQ.y));
+  surfaceAlbedo*=1.0-${f3(DEEP.rim)}*felSs(0.74,0.97,felR)*(1.0-felSs(1.0,1.22,felR));
+  surfaceAlbedo*=1.0-felWhite*(1.0-(1.0-${f3(DEEP.lid)}*(1.0-felSs(-0.45,0.08,felD.y)))*(1.0-${f3(DEEP.corner)}*felSs(0.3,0.72,abs(felD.x))));
+  // the cornea: over the iris the surface leans out from its middle. Where an eye is a few pixels wide it is left a ball: there is nothing to see and the steps would sparkle
+  vec3 felPx=dFdx(vPositionW),felPy=dFdy(vPositionW);vec2 felQx=dFdx(felQ),felQy=dFdy(felQ);float felDet=felQx.x*felQy.y-felQx.y*felQy.x;
+  float felNear=1.0-felSs(0.22,0.5,max(length(felQx),length(felQy)));
+  if(felNear>0.0&&abs(felDet)>1e-9&&felR<1.2){
+    vec3 felU=(felPx*felQy.y-felPy*felQx.y)/felDet,felW=(felPy*felQx.x-felPx*felQy.x)/felDet;
+    normalW=normalize(normalW+felNear*${f3(DEEP.bulge)}*(1.0-felSs(0.85,1.15,felR))*(normalize(felU)*felQ.x+normalize(felW)*felQ.y));
+  }
+}
+#endif
 #endif`,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
 #ifdef FEL_EYELIFE
@@ -153,7 +184,12 @@ surfaceAlbedo*=felLid(vFelEyeUV,felEyeLook.z);
   vec3 felV=normalize(vEyePosition.xyz-vPositionW);
   vec3 felR=cross(vec3(0.0,1.0,0.0),felV);felR=length(felR)>1e-4?normalize(felR):vec3(1.0,0.0,0.0);
   vec3 felL=normalize(felV+vec3(0.0,0.42,0.0)+felR*0.22);
+#ifdef FEL_EYEDEEP
+  float felG=pow(max(dot(normalW,normalize(felL+felV)),0.0),${DEEP.power.toFixed(1)})*${f3(DEEP.glint)};
+  felG+=${f3(DEEP.second)}*pow(max(dot(normalW,normalize(felV*2.0-vec3(0.0,0.5,0.0)-felR*0.35)),0.0),90.0);
+#else
   float felG=pow(max(dot(normalW,normalize(felL+felV)),0.0),${GLINT_POWER.toFixed(1)});
+#endif
   finalEmissive+=vec3(felG*felEyeLook.w);
 }
 #endif`,

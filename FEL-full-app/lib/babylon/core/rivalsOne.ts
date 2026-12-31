@@ -5,6 +5,10 @@
 // file will not load, wears today's. Kit colours are the file's own; a phone gets the phone's file.
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
+import { light, screen, skinDeep } from '../../closet/skinColour';
+import { emptyCreatorDoc } from '../../creator/look/doc';
+import { effectivePalette } from '../../creator/look/palette';
+import { FREE_ITEMS } from '../../closet/ownership';
 import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
 import { LOCKED_MODES } from './playerBody';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
@@ -24,8 +28,27 @@ export function readStoryOne(): number { const u = urlLook('art.storyOne'); retu
 export const STORY_ONE_MODES: readonly string[] = ['adventure', 'sanctuary'];
 export function storyOneHere(mode: string | null | undefined, on: number): boolean { return on >= 0.5 && !!mode && STORY_ONE_MODES.includes(mode) && !LOCKED_MODES.includes(mode); }
 /** Pieces cut from this body's own skin when it is dressed (finishedAcc.ts): what, in which colour, and on which arm the one-sided ones go. */
-export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side }
-export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; /** a cut only opponents wear, in place of `hair` (creator/hair/fineStyles OPPONENT_STYLES) */ cut?: string; hairColour: string; beard?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
+export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side; /** the arm sleeve's own colour, whatever the match gives the band; none: a dark one */ sleeve?: string }
+export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; /** a cut only opponents wear, in place of `hair` (creator/hair/fineStyles OPPONENT_STYLES) */ cut?: string; hairColour: string; beard?: string; /** the arm sleeve's own colour, where today's is not the dark one */ sleeve?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
+/** art.rivalTone: whose skin the finished opponents and the story's partners wear. 0 = the roster's own tone, 1 = the tone that comes nearest today's body on the court, .5 = halfway:
+ *  the owner, 2026-12-31, asked about all 24: "Halfway". */
+export const RIVAL_TONE = 0.5;
+export function readRivalTone(): number { const u = urlLook('art.rivalTone'); return u !== null && Number.isFinite(u) ? u : feel('art.rivalTone', RIVAL_TONE); }
+/** The tone that is SEEN halfway on a finished body: measured in the 1v1's own light on a phone (2026-12-31), cheek and shin of today's body and of the new one in the roster's tone, the middle of
+ *  the two as the eye counts lightness and colour, and what the tone has to be for that. Not the middle of two file colours: today's legs are far darker and redder than the tone they are made from. */
+export const HALF_TONE: Readonly<Record<string, string>> = {
+  grit: '#603B2B', nyx: '#613322', blaze: '#E69976', ace: '#482B1E', umber: '#5F3121', bolt: '#CA8F6E', echo: '#5D2F1F', tusk: '#5B311F', wisp: '#DFA483', fable: '#D49774',
+};
+/** Somebody not built yet, so not measured: what the measured ones needed, by how light the tone is (share of red, green and blue kept at 0.08 of the light and under, and at 0.5 and over). */
+const HALF_DEEP = [0.67, 0.55, 0.53], HALF_LIGHT = [0.88, 0.72, 0.64];
+/** Pure: this person's skin at `t` (0 the roster's, .5 halfway, 1 today's), as light is mixed. */
+export function rivalTone(key: string, t: number): string {
+  const own = RIVAL_PLANS[key].skin, k = Math.min(1, Math.max(0, t)); if (!(k > 0)) return own;
+  const c = (h: string): number[] => [1, 3, 5].map((i) => light(parseInt(h.slice(i, i + 2), 16) / 255)), o = c(own), l = 0.2126 * o[0] + 0.7152 * o[1] + 0.0722 * o[2], u = Math.min(1, Math.max(0, (l - 0.08) / 0.42));
+  const half = HALF_TONE[key] ? c(HALF_TONE[key]) : o.map((v, i) => v * (HALF_DEEP[i] + (HALF_LIGHT[i] - HALF_DEEP[i]) * u));
+  const deep = skinDeep(o.map((v, i) => v * (half[i] / v) ** (2 * k)) as [number, number, number]);   // the deepest keep the lift the owner chose for a player's deep skin (2026-12-30): never darker than that
+  return '#' + deep.map((v) => Math.round(255 * screen(Math.min(1, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
 /** The looks as planned; a person joins the game's list below once their files are in public/models/rivals-one/. */
 export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   tusk: { sex: 'man', skin: '#6B432D', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full', wears: { items: ['chain'], accent: '#f1a208', side: 'Right' } },
@@ -34,7 +57,7 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   // assumption: the nearest style of the game's own hair library to what each wears today; the colour is today's own, read off that body's hair picture
   ace: { sex: 'man', skin: '#5F3F2E', hair: 'Waves', hairColour: '#0B0B0B', wears: { items: ['headband', 'wristbands'], accent: '#e63946', side: 'Right' } },
   blaze: { sex: 'man', skin: '#F0B091', hair: 'Taper', hairColour: '#17110E', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
-  bolt: { sex: 'man', skin: '#DBAE8F', hair: 'Drop Fade', hairColour: '#17110E', wears: { items: ['headband'], accent: '#111418', side: 'Right' } },
+  bolt: { sex: 'man', skin: '#DBAE8F', hair: 'Swept', cut: 'Combed Back', hairColour: '#0B0B0B', wears: { items: ['headband'], accent: '#111418', side: 'Right' } },
   colt: { sex: 'man', skin: '#D9AC8E', hair: 'Twists', cut: 'Short Twists', hairColour: '#E6D9C4', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
   dash: { sex: 'man', skin: '#6D442D', hair: 'Fade', hairColour: '#492F27', wears: { items: ['headband', 'armsleeve'], accent: '#8d5bd6', side: 'Right' } },
   echo: { sex: 'woman', skin: '#6F4230', hair: 'Box Braids', hairColour: '#0B0B0B', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
@@ -44,7 +67,7 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   kite: { sex: 'woman', skin: '#E5B492', hair: 'Bun', cut: 'Full Bun', hairColour: '#563125', wears: { items: ['headband', 'wristbands'], accent: '#111418', side: 'Left' } },
   lux: { sex: 'man', skin: '#60402D', hair: 'Afro', hairColour: '#0B0B0B', wears: { items: ['headband', 'chain'], accent: '#e63946', side: 'Right' } },
   mako: { sex: 'man', skin: '#E5B391', hair: 'Cropped', hairColour: '#0B0B0B', wears: { items: ['legsleeve'], accent: '#1d3557', side: 'Right' } },
-  nyx: { sex: 'woman', skin: '#6F402C', hair: 'Braided Ponytail', cut: 'Two Braids', hairColour: '#0B0B0B', wears: { items: ['armsleeve'], accent: '#111418', side: 'Left' } },
+  nyx: { sex: 'woman', skin: '#6F402C', hair: 'Bob', cut: 'Swept Bob', hairColour: '#0B0B0B', wears: { items: ['armsleeve'], accent: '#111418', side: 'Left' }, sleeve: '#DCCFA6' },
   orbit: { sex: 'man', skin: '#E19669', hair: 'Buzz', hairColour: '#492F27', wears: { items: [], accent: '#e76f51', side: 'Right' } },
   quill: { sex: 'woman', skin: '#E5AE93', hair: 'Bob', hairColour: '#9B9484', wears: { items: ['wristbands'], accent: '#e76f51', side: 'Right' } },
   rook: { sex: 'man', skin: '#E6A47A', hair: 'Cropped', hairColour: '#2A1A12', wears: { items: ['headband'], accent: '#457b9d', side: 'Right' } },
@@ -71,7 +94,14 @@ export function rivalOneKey(url: string | null | undefined): string | null { con
 export function rivalIdentity(key: string, accent?: string | null): (PlayerIdentity & { signature: Signature; cut?: string }) | null {
   const l = RIVAL_LOOKS[key]; if (!l) return null;
   const creator = l.beard ? { creator: { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { beard: l.beard } } } : {};
-  return { ...identityFrom({ look: { face: { skinTone: l.skin, hairStyle: l.hair, hairColor: l.hairColour, ...creator } } }, { body: l.sex === 'woman' ? 'kit-female' : 'kit-male' } as Parameters<typeof identityFrom>[1], null), accessories: l.wears.items, signature: accent ? { ...l.wears, accent } : l.wears, ...(l.cut ? { cut: l.cut } : {}) };
+  const id = identityFrom({ look: { face: { skinTone: rivalTone(key, readRivalTone()), hairStyle: l.hair, hairColor: l.hairColour, ...creator } } }, { body: l.sex === 'woman' ? 'kit-female' : 'kit-male' } as Parameters<typeof identityFrom>[1], null);
+  return { ...id, accessories: l.wears.items, signature: accent || l.sleeve ? { ...l.wears, ...(accent ? { accent } : {}), ...(l.sleeve ? { sleeve: l.sleeve } : {}) } : l.wears, ...(l.cut ? { cut: l.cut } : {}) };
 }
 /** An opponent's file carries no hair of its own, so every style is built by the game. */
 export const RIVAL_CAN: HeroCan = { ...HERO_ONE_CAN, ownHair: '' };
+/** art.storyOne: what the shadow rival wears. He is the player again, and on whoever owns no shirt but the first ones today's body shows a plain tee in his colour; the finished body is made in a
+ *  numbered tank. A shirt he bought, built or numbered stays his. */
+export function shadeLook(id: PlayerIdentity): PlayerIdentity {
+  const doc = id.creator ?? emptyCreatorDoc(), top = id.wardrobe.tops; if ((top && !FREE_ITEMS.has(top)) || id.jersey || (doc.clothes ?? []).some((c) => c.kind === 'top') || doc.flags.suit) return id;
+  return { ...id, creator: { ...doc, clothes: [...(doc.clothes ?? []), { id: 'shade', kind: 'top', style: 'tee', colour: effectivePalette(id.palette, id.creator?.colours).jersey }] } };
+}
