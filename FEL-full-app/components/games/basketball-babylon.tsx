@@ -194,7 +194,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
           list on the pause, the same as every other mode. */}
 
       {(phase === 'playing' || phase === 'countdown') && busRef.current && (
-        <TouchOverlay bus={busRef.current} modeId="onevone" visible overrides={oneVOneDeckOverrides(hud.deck)} />
+        <TouchOverlay bus={busRef.current} modeId="onevone" visible overrides={oneVOneDeckOverrides(hud.deck, hud.deckRev)} />
       )}
     </div>
   );

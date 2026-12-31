@@ -141,6 +141,8 @@ import {
   SHOT_QUALITY_PCT, type ShotQuality, type ShotContext, type PostShot, type ShotStyle, BODY_STANDOFF } from '../core/BasketballCore';
 import { lockTarget, choosePassType, PassFlight, type PassType, type PassTarget, leadPoint, PASS_SPEED } from '../core/BallHandling';
 import { PassGesture, passVariantsOn, variantPicker, variantCall, lobPassSpeedMps, lobPassApexM, bouncePassSpeedMps, type PassPress, type PassVariant, type PassFoe } from '../hoops/passVariants';   // hoops-calls (owner 2026-12-01): hold = lob, double tap = bounce
+import { uprightCalloutSpot } from '../ui/uprightCallout';
+import { threesDeckOn, threesTouchDeckOn, threesDeckFor, DriftPress, THREES_GLASS_M } from '../ui/threesDeck';   // lane/touch-3v3: the changing 3v3 buttons, the pass fake's button
 import { passSwipeOn, passMarkBoostOn } from '../ui/touch2k';   // lane/touch-2k: the touch PASS's swipe, and the pass target said clearly
 import { HARD_CONTACT_SPEED, FOUL_CLOSING_SPEED } from '../core/ContactSystem';
 import {   // HOOPS-MOVE-KIT-A
@@ -211,6 +213,7 @@ import { mountPopGuard, type PopGuardHandle } from '../anim/hoopsAnimFix';   // 
 import { SoundKit } from '../audio/SoundKit';
 import { glassKissSound, driftSound, passThrowClick } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { EffectsKit, applyTrail, type TrailLevel, type AmbientHandle } from '../visual/EffectsKit';
+import { steadyPass } from '../anim/steadyPass';
 import { retreatFor, closeoutFor, defendRunFor, approachFor, stepRouteOn, setModeSlideSteps, slideStepsOn } from '../anim/basketballTree';
 import { TeamOffense3v3, teamOffenseOn, crossesHand } from '../hoops/teamOffense3v3';   // hoops-p03 (1v1/3v3 phase 3): their team offence on bodies
 import { KIT_RENDER, type KitMove } from '../hoops/rivalOffense';   // hoops-p03: the handler's kit moves
@@ -348,6 +351,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // hoops-p01 (measured): a flat 400 ms died inside a spin (a tap 0.1 s in waits ~0.55 s) — the buffer now lives through the lock, then
   // 220 ms after it clears (BUFFER_AFTER_CLEAR_MS, the right stick's rule; hoops/response/pressBuffer)
   const shotBuffer = new PressBuffer();
+  let steadyOff: (() => void) | null = null;   // lane/hoops-steps-2 (anim/steadyPass)
   let threeVenue: VenueHandle | null = null;  // M74
   let farBeach: ReturnType<typeof mountFarBeachTrim> | null = null;   // lane/switch-on-2
   let ctx0: ModeContext | null = null;        // O2: the HUD from the box-out helper
@@ -409,6 +413,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // gauge the team fills together (assists / steals / drifts / blocks / dunks) and its 15 s OVERDRIVE; the 1v1's drift,
   // parry-vault and drive-by ported onto the driver
   const synergy = new SynergyGauge();
+  const driftPress = new DriftPress();   // lane/touch-3v3 (hoops.threesDeck): the L2 press a drift used does not plant
   let ltHeld = false, driftCool = 0, slipping = false, slingPass = false, meBurstLeft = 0, synHud = -1, odHud = -1, slipCalloutAt = -1e9;
   let vault: { from: Vector3; dir: Vector3; t: number } | null = null;
   const mateBurst = [0, 0];
@@ -1207,11 +1212,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     }
     if (bannerUntil > 0 && modeClock >= bannerUntil) { bannerUntil = 0; putHud(ctx, { banner: '' }); }
   }
+  /** lane/touch-3v3 (hoops.threesDeck): the ball is in my hands and I am free to fake a pass with it. */
+  function fakeable(): boolean {
+    return threesDeckOn() && carrierId === 'me' && !shooting && !dunking && !gather && !finish && !passFlight.active && !arc.active && !mateArc.active && !board && !whistle.dead && !ended;
+  }
   /** IMPROVE (2026-10-06) #11: THE HUD KEYS WRITTEN EVERY FRAME REACH THE HOST ONLY WHEN THEY CHANGE. time (a Math.ceil a frame),
    *  onBall, turbo and the player state were four setHud calls a frame, and the host merges every write into React state (a
    *  re-render a frame for an unchanged number) — the synergy readout already compared first. EVERY write in this mode goes through
    *  here, so the memo can never disagree with what the host was last told; a key not in the set passes straight through. */
-  const HUD_ON_CHANGE = new Set(['time', 'onBall', 'turbo', 'playerState', 'hint', 'passPreview', 'shotMeterT', 'shotMeterGreen']);
+  const HUD_ON_CHANGE = new Set(['time', 'onBall', 'turbo', 'playerState', 'hint', 'passPreview', 'shotMeterT', 'shotMeterGreen', 'deck', 'deckRev']);
   function putHud(ctx: ModeContext, u: Record<string, HudValue>): void {
     let out: Record<string, HudValue> | null = null;
     for (const k in u) {
@@ -1306,6 +1315,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     async load(ctx: ModeContext) {
+      steadyOff?.(); steadyOff = steadyPass(ctx.scene);   // lane/hoops-steps-2: a clip that ends on one body no longer freezes another for a frame (anim.steadyPassOn)
       setModeSlideSteps(true);   // lane/hoops-steps: hoops.slideStepsOne may act here (dispose clears it)
       // ONE BUS PER MOUNT, OWNED BY THE HARNESS. This mode built its own, which worked and was
       // INAUDIBLE: the crowd swell and the tier sting are bound to the harness's bus, and there was
@@ -1550,7 +1560,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       threeVenue?.hidePlaceholders();  // M74: drop stand-ins now that real chars are in
       {   // lane/switch-on-2: seen from behind the play on a wide screen, the message pill stands beside the backboard, and a phone leaves the far beach props out
         const eng = ctx.scene.getEngine(), behind = (): boolean => cam2kHighOn() && ctx.camDirector.highActive && eng.getRenderWidth() > eng.getRenderHeight();
-        ctx.juice.calloutSpot = () => (behind() ? CALLOUT_SPOT_BEHIND : null);
+        ctx.juice.calloutSpot = () => (behind() ? CALLOUT_SPOT_BEHIND : uprightCalloutSpot(eng.getRenderingCanvas()));   // lane/touch-fix-1: on an upright phone it lay over the top button
         farBeach?.dispose(); farBeach = phoneTierOf(ctx.scene) ? mountFarBeachTrim(ctx.scene, behind) : null;
       }
       assertSpawned(ctx.scene, { hero: me.char.root, minWorldMeshes: 6, modeId: 'threevthree' });
@@ -1616,6 +1626,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // too — 1v1 carries the same split, and the reason is written out there.
       if (e.t === 'button' && e.btn === 'Y' && e.pressed && contestJump(ctx)) {   // Triangle = BLOCK (2K map)
         /* jumped */
+      } else if (e.t === 'button' && e.btn === 'Y' && e.pressed && fakeable()) {
+        SoundKit.play('uiTick', { pitch: 1.15, volume: 0.3 });   // the pass fake (the update throws it off the slot's own press)
       } else if (e.t === 'button' && e.btn === 'Y' && e.pressed) {
         refuse(ctx, carrierId !== 'foeTeam' ? 'BLOCK IS FOR DEFENSE' : 'ALREADY UP');   // MECHANICS PASS: the press is answered
       } else if (e.t === 'button' && e.btn === 'A' && e.pressed && carrierId === 'me') {
@@ -1630,7 +1642,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       } else if (e.t === 'button' && e.btn === 'A' && e.pressed) {
         refuse(ctx, 'NO BALL TO PASS');   // only carrierId === 'foeTeam' reaches here now — the mate case calls for it above
       } else if (e.t === 'button' && e.btn === 'B' && e.pressed && carrierId === 'foeTeam') {
-        refuse(ctx, 'NOBODY TO SCREEN FOR ON D');   // Circle is the screen call; on defence it is the charge, held
+        if (threesDeckOn()) SoundKit.play('uiTick', { pitch: 0.9, volume: 0.3 });   // lane/touch-3v3: the button says CHARGE there, so the press is no mistake
+        else refuse(ctx, 'NOBODY TO SCREEN FOR ON D');   // Circle is the screen call; on defence it is the charge, held
       } else if (e.t === 'button' && e.btn === 'B' && e.pressed && carrierId !== 'me') {
         // HOOPS-DEPTH phase 3 (2026-09-23): the screen call only fires while I carry (the update below), so a press while a
         // mate had the ball reached nothing — the mechanics probe's "silent B 5/6" on 3v3. The call is answered every time.
@@ -2056,6 +2069,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // it, so the touch verb reads honestly in both directions — same slot, same owner rule as every other
       // contextual verb on this diamond (Y: BLOCK/ALREADY UP, B: SCREEN/CHARGE).
       putHud(ctx, { onBall: iAmCarrier });
+      // lane/touch-3v3 (hoops.threesDeck): the touch deck's context, as 1v1's (ui/threesDeck; the host maps it). The glass stays offered
+      // through the shot, because it is read when the shot is let go. A drift used POST UP's press: `deckRev` lets the toggle go.
+      driftPress.mayPlant(!!meIntent.brace, threesDeckOn());   // read every frame, so a press let go off the ball is forgotten
+      if (threesTouchDeckOn()) putHud(ctx, { deckRev: kin.drifts, deck: threesDeckFor({ mine: carrierId !== 'foeTeam', me: iAmCarrier, shotUp: boxingOut || !!board,
+        glass: iAmCarrier && !dunking && !passFlight.active && distXZ(me.char.root.position, RIM_FLOOR) <= THREES_GLASS_M && inBankBand(me.char.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       putHud(ctx, { turbo: Math.round(turbo.t01 * 100) }); ring?.set(turbo.t01);
       // HOOPS-10PHASE-2 phase 4: the explicit state, once per frame — idle, dribble, gather, shoot, pass (THIS
       // body's own pass out, not a catch), dunk, land. Publish-only, same reasoning as 1v1: the booleans below
@@ -2105,7 +2123,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // the old line inside reach is left on the wrong foot. `wish` is already the world wish here; the cut takes world z.
       if (driftCool <= 0 && iAmCarrier && !shooting && !dunking && !finish && !gather && !spin && !posting && !passFlight.active && driftRead(ltHeld, sprintOk, me.drib.vel, { x: wish.x, z: wish.z })) {
         const before = me.drib.vel.clone();
-        me.drib.drift(wish.x, wish.z); driftCool = DRIFT.cooldownSec; kin.drifts++;
+        me.drib.drift(wish.x, wish.z); driftCool = DRIFT.cooldownSec; kin.drifts++; driftPress.drifted();
         ctx.juice.callout('DRIFT', '#22d3ee', 380); { const ds = driftSound(); SoundKit.play(ds.name, ds.opts); }   /* hoops-items: a squeak (hoops.driftSqueakOn) */ EffectsKit.burst(ctx.scene, me.char.root.position.clone(), 'dust');
         console.info(`[3V3-KIN] drift at ${before.length().toFixed(1)} m/s`);
         let broke = false;
@@ -2519,7 +2537,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           defending: carrierId === 'foeTeam', bracing: !!mb?.boxing, staggered: false, slideDir: slideDirFor(body.char.root.rotation.y, vel),
           retreat: retreatFor(body.char.root.position, vel, driver?.char.root.position ?? null),   // DEFENSE-LOOK
           defendRun: carrierId === 'foeTeam' && defendRunFor(body.char.root.rotation.y, vel, body.tree.state), approach: carrierId === 'foeTeam' && approachFor(body.char.root.position, vel, driver?.char.root.position ?? null, body.tree.state),   // H2c
-          ...(stepRouteOn() && carrierId === 'foeTeam' ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel) } : {}),   // hoops-step-route: a mate's travel against his chest, on defence only (knob off: not passed, as before)
+          ...(stepRouteOn() && carrierId === 'foeTeam' ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel) } : slideStepsOn() && carrierId !== mateId ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel), offBall: true } : {}),   // hoops-step-route: a mate's travel against his chest, on defence only (knob off: not passed, as before)
         });
         bioTick(body, dt, carrierId === 'foeTeam' ? 'defense' : 'offense', carrierId === mateId && !passFlight.active, Infinity, false);
         if (!mateReadOn() && carrierId === (i === 0 ? 'mate0' : 'mate1') && Vector3.Distance(body.char.root.position, RIM) < RELEASE_ROLL_RIM_M && Math.random() < RELEASE_ROLL_PER_FRAME) {   // release's roll: the read's A/B off
@@ -2604,7 +2622,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           retreat: retreatFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null), closeout: (db?.job === 'closeout' && distXZ(f.char.root.position, carrierBody()?.char.root.position ?? f.char.root.position) < 2.4) || closeoutFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null, f.speed01),   // H2c: the chop wherever he runs the last 2.6 m at the ball
           defendRun: carrierId !== 'foeTeam' && defendRunFor(f.char.root.rotation.y, vel, f.tree.state), approach: carrierId !== 'foeTeam' && approachFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null, f.tree.state),   // H2c
           intense: db?.job === 'onball' && distXZ(f.char.root.position, carrierBody()?.char.root.position ?? f.char.root.position) < 2.0,   // DEFENSE-LOOK
-          ...(stepRouteOn() && carrierId !== 'foeTeam' ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel) } : {}),   // hoops-step-route: a foe's travel against his chest, on defence only (knob off: not passed, as before)
+          ...(stepRouteOn() && carrierId !== 'foeTeam' ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel) } : slideStepsOn() && f !== driver ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel), offBall: true } : {}),   // hoops-step-route: a foe's travel against his chest, on defence only (knob off: not passed, as before)
         });
         if (process.env.NODE_ENV === 'development' && carrierId !== 'foeTeam') { const st = f.tree.state ?? '', was = lastFoeStepStates.get(f) ?? ''; if (st !== was && (H2C_STEP_STATES.has(st) || H2C_STEP_STATES.has(was))) console.info(`[3V3-DEF] foe${fi} steps ${was || '-'} → ${st} at ${vel.length().toFixed(1)} m/s`); lastFoeStepStates.set(f, st); }   // H2c (dev log)
         bioTick(f, dt, carrierId === 'foeTeam' ? 'offense' : 'defense', false, Infinity, false);
@@ -2647,7 +2665,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // hoops-calls (owner 2026-12-01): with hoops.passVariantsOn the hold is the LOB, so it does not also sell the fake (the conflict
       // with the owner's 2026-09-13 pass fake is reported; the switch ships off)
       const variantsOn = passVariantsOn();
-      if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown <= 0 && !variantsOn) {
+      // lane/touch-3v3 (hoops.threesDeck): the fake has a button of its own, BLOCK's with the ball in my hands (a sideways swipe of PASS on
+      // touch sends the same press). It rides the slot's press like the block, so no pass waits for it.
+      const fakePress = !!meIntent.jump && fakeable();
+      if ((iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown <= 0 && !variantsOn) || (fakePress && passFakeCooldown <= 0)) {
         passFakeCooldown = 0.6;
         const targets = mates.map((m, i) => ({ id: i === 0 ? 'mate0' : 'mate1', pos: m.char.root.position }));
         const shown = lockTarget(me.char.root.position, meIntent.moveX, meIntent.moveY, targets, foePositions())
@@ -2676,7 +2697,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       // …and a fake thrown inside the last one's cooldown did nothing at all: 6 of 11 PASS presses in the rc20 capture
       // were silent, and this is the half of them the lane check never saw.
-      else if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown > 0 && !variantsOn) {
+      else if ((iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown > 0 && !variantsOn) || (fakePress && passFakeCooldown > 0)) {
         refuse(ctx, 'ONE FAKE AT A TIME');
       }
       // hoops-calls (owner 2026-12-01, hoops.passVariantsOn): the press is READ first (hoops/passVariants PassGesture) — a tap is today's
@@ -2978,6 +2999,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     dispose() {
+      steadyOff?.(); steadyOff = null;
       setModeSlideSteps(false);
       if (keyBus) keyBus.keyRStick = false;
       perfDrop?.(); perfDrop = null;   // lane/perf-grade
@@ -3737,7 +3759,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
    *  and it is a quick spin off his shoulder (M6). */
   function updatePost(ctx: ModeContext, dt: number, mx: number, my: number, defPos: Vector3 | null): boolean {
     if (stepbackWindow > 0) return false;   // THE 2K PRO STICK: L2 over a step-back dribble is the modifier, not the plant (the 1v1's)
-    const plant = !!me.slot.intent.brace && !shooting && !dunking && !finish && !gather && !passFlight.active;
+    const mayPlant = driftPress.mayPlant(!!me.slot.intent.brace, threesDeckOn());   // lane/touch-3v3: the plant zeroed a drift's speed on its own frame
+    const plant = mayPlant && !!me.slot.intent.brace && !shooting && !dunking && !finish && !gather && !passFlight.active;
     // HOOPS-MOVE-KIT-B M9: L1 is PLANT YOUR FOOT — the seal inside the band with a body, TRIPLE THREAT anywhere else
     // (the stick swung across turns you on the planted foot; across and back is a reverse pivot). No travel either way.
     const want = plant && canPostUp(me.char.root.position, RIM_FLOOR, defPos);

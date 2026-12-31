@@ -13,7 +13,7 @@ import type { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
 import type { AdventureActor } from '../contracts';
 import type { MovementTelemetry } from './index';
 import { StridePhase, gearOfClip } from '@/lib/babylon/anim/runGears';
-import { moveClip, movementClipFor, poseTilt, poseTiltFor } from './look';
+import { moveClip, movementClipFor, poseTilt, poseTiltFor, type MoveClip } from './look';
 import { bindFightBody } from '../body/fightBody';   // lane/fight-moves: the fight's clips on the body
 
 export interface MovementViewOpts {
@@ -24,6 +24,8 @@ export interface MovementViewOpts {
   telemetry: () => Readonly<MovementTelemetry> | null | undefined;
   /** lane/travel (`travel.poses`): the flying body's own shapes. Absent = the air hold, as before. */
   flyPoses?: boolean;
+  /** lane/travel (`travel.moves`): may put a take-off, a flare or a whistle in place of the clip chosen. Absent = never asked. */
+  moves?: { ready(animator: unknown): boolean; over(a: AdventureActor, t: MovementTelemetry, tSec: number, out: MoveClip): void } | null;
   /** Sim time, seconds (the host's clock). */
   clock: () => number;
 }
@@ -53,6 +55,7 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
       if (!a || !t) return;
       phase.step(current, ratio, dtSec);
       movementClipFor(a, t as MovementTelemetry, o.clock(), choice, o.flyPoses);
+      if (o.moves?.ready(o.animator)) o.moves.over(a, t as MovementTelemetry, o.clock(), choice);   // lane/travel
       // ── lane/fight-moves: a strike, guard, parry, hit, dodge or cast takes the whole body, or lays its top half over the running legs ──
       const f = fight?.step(a, t.speed, dtSec) ?? null;
       choice.speedRatio *= fight?.gait ?? 1;   // locked footwork: the legs may run backwards

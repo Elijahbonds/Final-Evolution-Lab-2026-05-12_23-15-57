@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArcRotateCamera, Engine, Vector3 } from '@babylonjs/core';
 import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/protoScene';
 import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
+import { mountYardDress, type YardDressView } from '@/lib/babylon/agents/yardDressView';
+import { dressedPreview } from '@/lib/agents/yardDress';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
 import { agentOfficeDoorOn, cameFromWorld, inDoorRing, officeDoorway, officeEntryHref, officeExitHref } from '@/lib/agents/agentOfficeDoor';
@@ -48,6 +50,7 @@ export function AgentYardStage({ doorEnabled = false }: { doorEnabled?: boolean 
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const doorway = useRef<DoorwayHandle | null>(null);
+  const dress = useRef<YardDressView | null>(null);
   const [doorOn, setDoorOn] = useState(false);
   // THE WALK-UP CARD: up while the walker stands in the doorway's ring, only while the switch is on.
   const [atDoor, setAtDoor] = useState(false);
@@ -107,6 +110,7 @@ export function AgentYardStage({ doorEnabled = false }: { doorEnabled?: boolean 
         y.dispose();
         const ny = mountAgentYard(h.scene, next, next.takenMs);
         yard.current = ny;
+        dress.current?.hideOldFloor();   // the rebuilt yard laid its flat rectangles again
         setCounts(ny.counts);
         setRows(ny.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
         setMovedAt('the ranks changed \u2014 a lane came or went');
@@ -125,6 +129,8 @@ export function AgentYardStage({ doorEnabled = false }: { doorEnabled?: boolean 
     proto.current = h;
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
+    // lane/hub-yard: the game's own ground, planting and street furniture over the yard (art.yardDressed; null while it is 0)
+    dress.current = mountYardDress(h.scene, { force: dressedPreview(window.location.search) });
     // THE OPEN-WORLD LINK: the doorway at the gate, only while its own switch is on (off by default).
     const door = agentOfficeDoorOn({ enabled: doorEnabled });
     setDoorOn(door);
@@ -160,6 +166,8 @@ export function AgentYardStage({ doorEnabled = false }: { doorEnabled?: boolean 
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
       doorway.current?.dispose();
       doorway.current = null;
+      dress.current?.dispose();
+      dress.current = null;
       // a roster change may have replaced the first yard in this scene; that one holds the textures now
       if (yard.current && yard.current !== y) yard.current.dispose();
       y.dispose();

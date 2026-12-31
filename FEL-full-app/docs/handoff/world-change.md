@@ -1,5 +1,18 @@
 # Hand-off: world-change
 
+## The switches, for the owner's review one at a time (the owner, 2026-12-29: every one stays off for now)
+
+| Switch | Now | What a player sees with it on | Needs |
+|---|---|---|---|
+| `world.restore` | 0 | Three places on the Coast have gone grey, and a light spell brings their colour back for good | `world.change` (on) |
+| `world.changeReact` | 0 | Light wakes five old lamps on Palm Key that give energy; water puts out fire; a dark patch hides you from foes in the story | the lamps need `world.change` (on) |
+| `world.changeStory` | 0 | Between chapters, your own spells raise stone and leave marks in World 1, and foes walk round the stone | `fx.magicOne` (on) |
+| `world.changeSoft` | 0 | Spells leave flowers, frost, puddles or chalk on the street in Venice and Lanternside for a short while | `world.showMoves` (0); 2 = phones too |
+| `world.changeShared` | 0 | Everyone in your party sees and stands on the same changed ground | a party server started with `NETD_GROUND_ON=1` |
+
+Already on since the owner's approval of 2026-12-28, and not changed: `world.change` (spells and slams shape the Coast's ground) and `world.breaks` (rocks,
+palms, bushes and crates break and burn).
+
 ## 2026-12-29, night: what the plan promised and the code did not yet do (`world.changeReact`, 0 = off)
 
 The table named results that did nothing: "wakes", "swept", "dim: foes lose sight of you", water on fire. Built, behind one switch:

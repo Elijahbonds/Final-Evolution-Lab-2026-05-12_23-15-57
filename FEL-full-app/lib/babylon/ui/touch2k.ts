@@ -94,16 +94,22 @@ export type TouchPassKind = 'tap' | 'lob' | 'bounce';
 /**
  * One press on the touch PASS, read sample by sample. `dy` px of travel since the press (+ down), `ms` since the press, `up` the finger
  * left. Returns the pass to throw now, or null (keep reading). Up past the swipe distance = the LOB, down past it = the BOUNCE pass
- * (whichever comes first, at once); a lift, or a press held still past `tapMs`, = the pass. Sideways travel is ignored (reserved).
+ * (whichever comes first, at once); a lift, or a press held still past `tapMs`, = the pass. Sideways travel is ignored, unless the slot
+ * reads it (`side`, the travel in px: the 3v3's pass fake, ui/threesDeck): past the swipe distance and more sideways than up or down = 'fake'.
  */
-export function passSwipeRead(dy: number, ms: number, up: boolean, swipePx = PASS_SWIPE_PX, tapMs = PASS_TAP_MS): TouchPassKind | null {
+export function passSwipeRead(dy: number, ms: number, up: boolean, swipePx?: number, tapMs?: number): TouchPassKind | null;
+export function passSwipeRead(dy: number, ms: number, up: boolean, swipePx: number | undefined, tapMs: number | undefined, side: number | null): TouchPassKind | 'fake' | null;
+export function passSwipeRead(dy: number, ms: number, up: boolean, swipePx = PASS_SWIPE_PX, tapMs = PASS_TAP_MS, side: number | null = null): TouchPassKind | 'fake' | null {
+  if (side !== null && Math.abs(side) >= swipePx && Math.abs(side) > Math.abs(dy)) return 'fake';
   if (dy <= -swipePx) return 'lob';
   if (dy >= swipePx) return 'bounce';
   if (up || ms >= tapMs) return 'tap';
   return null;
 }
-/** The press and the release a touch pass sends: the pad's A, tagged with the pass asked for (the pad and the keys never tag it). */
-export function passPressEvents(kind: TouchPassKind): [FelInput, FelInput] {
+/** The press and the release a touch pass sends: the pad's A, tagged with the pass asked for (the pad and the keys never tag it). A fake is
+ *  the pad's Y, the fake's own button (ui/threesDeck). */
+export function passPressEvents(kind: TouchPassKind | 'fake'): [FelInput, FelInput] {
+  if (kind === 'fake') return [{ t: 'button', btn: 'Y', pressed: true }, { t: 'button', btn: 'Y', pressed: false }];
   return [{ t: 'button', btn: 'A', pressed: true, pass: kind }, { t: 'button', btn: 'A', pressed: false }];
 }
 
@@ -117,7 +123,11 @@ export function oneVOneDeckFor(r: { mine: boolean; board: boolean; glass: boolea
   return r.glass ? 'ball-glass' : 'ball';
 }
 /** A slot as the deck overrides it (TouchOverlay merges it onto modeVerbs' own). `emit: null` = a hollow socket. */
-export interface DeckSlot { label: string; emit: FelInput | null; hold?: boolean; latch?: boolean; tag?: string; color?: string }
+export interface DeckSlot {
+  label: string; emit: FelInput | null; hold?: boolean; latch?: boolean; tag?: string; color?: string;
+  /** modeVerbs VerbButton's own fields (the 3v3 deck, ui/threesDeck, writes them). */
+  swipe?: boolean; swipeFake?: boolean; keep?: boolean; rev?: number;
+}
 const B = (btn: 'A' | 'B' | 'X' | 'Y' | 'L1' | 'R1'): FelInput => ({ t: 'button', btn, pressed: true });
 const L2: FelInput = { t: 'trigger', side: 'L', value: 1 };
 /** The diamond's fixed slot colours (modeVerbs SLOT_COLOR, repeated: a slot keeps its colour whatever it is called). */
@@ -136,25 +146,26 @@ const live = (slot: 'A' | 'B' | 'X' | 'Y', label: string, emit: FelInput, o: { h
  * POST UP and SIT DOWN are toggles because both are held while the same right thumb works the shot stick or the steal: a held button
  * there would be a one-thumb chord (audit T4). GLASS is a toggle because the glass must be held at the shot's release, which is SHOOT
  * under the same thumb.
+ * `rev` goes up each time a drift used POST UP's press (OneVOneMode): the toggle switches itself off, as in the 3v3.
  */
-export function oneVOneDeckSlots(d: OneVOneDeck): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> {
+export function oneVOneDeckSlots(d: OneVOneDeck, rev = 0): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> {
   const mine = d.startsWith('ball'), board = d.endsWith('board');
   const X = mine ? live('X', 'SHOOT', B('X'), { hold: true }) : live('X', 'STEAL', B('X'), { hold: true, tag: 'HOLD UP' });
   const Y = mine ? HOLLOW : live('Y', 'BLOCK', B('Y'));
   if (board) return { X, Y, A: HOLLOW, B: live('B', 'BOX OUT', B('L1'), { hold: true }) };
   if (!mine) return { X, Y, A: live('A', 'SIT DOWN', L2, { latch: true }), B: live('B', 'CHARGE', B('B'), { hold: true }) };
-  return { X, Y, A: live('A', 'POST UP', L2, { latch: true }), B: d === 'ball-glass' ? live('B', 'GLASS', B('R1'), { latch: true }) : HOLLOW };
+  return { X, Y, A: { ...live('A', 'POST UP', L2, { latch: true }), rev }, B: d === 'ball-glass' ? live('B', 'GLASS', B('R1'), { latch: true }) : HOLLOW };
 }
 const DECKS: ReadonlySet<string> = new Set<OneVOneDeck>(['ball', 'ball-glass', 'def', 'ball-board', 'def-board']);
 /** The overrides the 1v1 host hands TouchOverlay for the mode's `deck` HUD value; undefined (the deck as modeVerbs has it) when the
  *  switch is off or the value is not a deck. */
-export function oneVOneDeckOverrides(deck: unknown): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> | undefined {
+export function oneVOneDeckOverrides(deck: unknown, rev: unknown = 0): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> | undefined {
   if (!deckContextOn() || typeof deck !== 'string' || !DECKS.has(deck)) return undefined;
-  return oneVOneDeckSlots(deck as OneVOneDeck);
+  return oneVOneDeckSlots(deck as OneVOneDeck, Number(rev) || 0);
 }
 /** A slot's identity: when it changes under a thumb, the deck lets the old press go (a held or toggled button never sticks). */
-export function slotSig(s: { label: string; emit: FelInput | null; hold?: boolean; latch?: boolean }): string {
-  return `${s.label}|${s.emit ? JSON.stringify(s.emit) : '-'}|${s.hold ? 'h' : ''}${s.latch ? 'l' : ''}`;
+export function slotSig(s: { label: string; emit: FelInput | null; hold?: boolean; latch?: boolean; rev?: number }): string {
+  return `${s.label}|${s.emit ? JSON.stringify(s.emit) : '-'}|${s.hold ? 'h' : ''}${s.latch ? 'l' : ''}${s.rev ? `#${s.rev}` : ''}`;
 }
 /** The release a press sends: a button's up, a trigger's 0. */
 export function releaseOf(e: FelInput): FelInput | null {

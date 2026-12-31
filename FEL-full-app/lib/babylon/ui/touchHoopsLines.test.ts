@@ -4,6 +4,7 @@ import { controlsSheet } from '../../ui/controlsScreen';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { MODE_VERBS } from './modeVerbs';
 import { oneVOneDeckSlots, type OneVOneDeck } from './touch2k';
+import { threesDeckSlots, type ThreesDeck } from './threesDeck';
 import { CONTROLS_DEFENCE, CONTROLS_OFFENCE } from '../modes/onevoneRules';
 
 const MODES = ['onevone', 'threevthree'] as const;
@@ -14,7 +15,8 @@ const PAD_WORDS = /\b(R1|R2|L1|L2|RB|LB|RT|LT|SQUARE|TRIANGLE|CIRCLE|CROSS|SHIFT
 const drawn = (m: (typeof MODES)[number]): Set<string> => {
   const s = new Set(MODE_VERBS[m].buttons.map((b) => b.label).filter(Boolean));
   if (m === 'onevone') for (const d of ['ball', 'ball-glass', 'def', 'ball-board', 'def-board'] as OneVOneDeck[]) for (const b of Object.values(oneVOneDeckSlots(d))) if (b.label) s.add(b.label);
-  if (m === 'threevthree') s.add('BALL!');   // the host's own retitle of PASS off the ball
+  // test changed (lane/touch-fix-1): hoops.threesDeck ships at 1, so the 3v3's names are its changing deck's too
+  if (m === 'threevthree') for (const d of ['ball', 'ball-glass', 'mate', 'def', 'ball-board', 'def-board'] as ThreesDeck[]) for (const b of Object.values(threesDeckSlots(d))) if (b.label) s.add(b.label);
   return s;
 };
 
@@ -36,7 +38,10 @@ describe('the touch lists', () => {
       expect(n, m).toBeGreaterThanOrEqual(6);
     }
   });
-  it('leave out what touch cannot do in 3v3: no post, no sit down, no box out, no pass fake', () => {
+  // test changed (lane/touch-fix-1): the owner turned the 3v3 buttons on, so the list names them; with the switch back at 0 it leaves them out
+  it('the 3v3 names its post, sit down, box out and pass fake; with hoops.threesDeck at 0 it leaves them out', () => {
+    expect(text('threevthree')).toMatch(/swipe sideways = FAKE[\s\S]*POST UP: tap[\s\S]*SIT DOWN: tap[\s\S]*BOX OUT: hold/);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.threesDeck', 0);
     expect(text('threevthree')).not.toMatch(/POST|SIT DOWN|BOX OUT|FAKE/);
     expect(text('onevone')).toMatch(/POST UP: tap[\s\S]*SIT DOWN: tap[\s\S]*BOX OUT: hold/);
   });

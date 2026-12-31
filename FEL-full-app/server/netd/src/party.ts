@@ -19,7 +19,7 @@
 //
 // Owner decisions: PSN-style party (2026-10-09), in the lane brief.
 
-import { knownActivity } from './activityLines';
+import { knownActivity } from './activityLines.js';
 import { handleGround } from './ground.js';   // lane/world-change: additive
 import { handleTogether, togetherGone, type MadeRoom, type TogetherHelpers } from './together.js';   // lane/city-c10: additive
 import {

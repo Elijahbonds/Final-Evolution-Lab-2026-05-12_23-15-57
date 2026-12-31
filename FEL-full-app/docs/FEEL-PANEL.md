@@ -9325,11 +9325,12 @@ of 60°, and every loop past about 1.5× its stride. The reversed capture backpe
 |---|---|---|
 | `hoops.defFeet1v1On` | **1** | While a 1v1 runs, the stepping-defence clips (`hoops.steppingDefenceOn`) and the travel route at level 1 (`hoops.stepRouteOn`, AI defenders) are on for that game. The two global knobs stay 0, so 3v3 and every other mode are as before. 0 = the 1v1 as before, exactly. Measured in 1v1 play (browser rig, 5 seeds, 1 min each): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame (p50 / p90). 3v3 measured no better (2.12 / 10.15 → 1.99 / 10.18), so it is left out. Not seen by eye or on a phone. |
 
-### Rivals and teammates step the way they go (`lane/hoops-steps`, 2026-12-30)
+### Rivals and teammates step the way they go (`lane/hoops-steps`, on since `lane/hoops-steps-2`, 2026-12-31)
 
 | Knob | Default | What it does |
 |---|---|---|
-| `hoops.slideStepsOne` | **0** | In 1v1 and 3v3, a rival or a teammate on defence plays the stepping slides, takes the loop that fits his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. Your own defender does not change in 1v1; in 3v3 he gets the stepping slides. Feet only: no speed, range or timing. Read when a game loads. |
+| `anim.steadyPassOn` | **1** | 1v1 and 3v3: a clip that ends on one body no longer freezes another body for a frame. The cause and the other modes that have it: `docs/MOTION-BAR.md` 1c. 0 = the engine's own loop, exactly. |
+| `hoops.slideStepsOne` | **1** (was 0) | In 1v1 and 3v3, a rival or a teammate on defence plays the stepping slides, takes the loop that fits his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. Your own defender does not change in 1v1; in 3v3 he gets the stepping slides. In 3v3 a rival or a teammate without the ball also runs the way he goes. Feet only: no speed, range or timing. Read when a game loads. |
 
 **The cause.** A closeout's chop steps straight ahead, so on a diagonal the hips have to turn. Yours do (`anim/hipSteer`); the rivals' and teammates' never did. Slide bench,
 35 to 65 degrees off the chest: 4.5 to 17 cm a frame without the turn, 0.1 with it. And with a hand up they had no legs at all: both feet hung 5 cm up and slid at his own speed.
@@ -9339,21 +9340,34 @@ and a loop further off the travel than the hips can turn (50 degrees) is left af
 
 | Mode | Who | Off | On | Over 3 cm, off | on |
 |---|---|---|---|---|---|
-| 1v1 | The rival | 1.8 / 9.1 | 0.8 / 8.2 | 39 % | 32 % |
-| 1v1 | You | 0.0 / 5.5 | 0.0 / 5.5 | 18 % | 18 % |
-| 3v3 | Rivals and teammates | 1.6 / 7.8 | 0.0 / 5.7 | 32 % | 22 % |
-| 3v3 | You | 2.1 / 9.1 | 1.7 / 8.4 | 42 % | 37 % |
+| 1v1 | The rival | 2.3 / 8.1 | 1.2 / 7.1 | 43 % | 30 % |
+| 1v1 | You | 0.0 / 7.0 | 0.0 / 6.4 | 21 % | 19 % |
+| 3v3 | Rivals and teammates | 2.9 / 9.2 | 0.3 / 8.1 | 49 % | 33 % |
+| 3v3 | You | 2.1 / 9.2 | 1.8 / 8.6 | 45 % | 45 % |
 
-Three one-minute games a mode (seeds 7, 11, 23), up to the frame where a game parts from its twin. **This count is stricter than the "planted feet p90" of `docs/MOTION-BAR.md`; do not mix them.**
+Three one-minute games a mode (seeds 7, 11, 23), up to the frame where a game parts from its twin, `anim.steadyPassOn` 1 in both. In 3v3 that is only the first 2 to 3 seconds, so the whole
+minutes were counted too (another play each): rivals and teammates on defence 35 to 21 %, you 30 to 28 %. **This count is stricter than the "planted feet p90" of `docs/MOTION-BAR.md`; do not mix them.**
 
-**What it does to the rules:** chest and eyes stay on the ball as before (off the ball, median: 1v1 rival chest 11 degrees both ways, head 9 both ways; 3v3 chest 33 to 30, head 4 both ways).
-Until a game parts, every steal, block, contest and contact in the log is the same in all six; one 1v1 is the same for its whole minute. The other two 1v1 games part after 12 and 28 seconds.
-**Not explained yet:** in 1v1 the ball in your own hand sits up to 11 cm elsewhere for up to a couple of seconds, mostly after the ball changes hands, though your body stands the same. The poke reads the ball, so that can part a game.
+**Runs, 3v3** (lane/hoops-steps-2): a body without the ball looked at the ball, ran to his spot, and played the forward run whatever way he went. Frames of a forward run more than 60 degrees
+off the chest in three games: 648 off, 167 on before this, 27 now. From a crossover step's speed up (in at 2.8, out at 2.4 m/s, the slide's own two numbers) he takes the loop of his travel.
+
+**The ball in your hand:** it sat up to 11 cm elsewhere in 1v1 with this on. The cause was not here but the skipped frames that `anim.steadyPassOn` mends. With it, two 1v1 games off and on
+(760 and 1,140 frames): your place is equal to the last digit, your bones to 0.0001 and the ball to 0.003 mm, less than two runs of the same setting differ, while the rival steps differently on 220
+and 525 of those frames.
+
+**What it does to the rules:** chest and eyes stay on the ball as before (1v1 rival, chest turned by the switch at most 7.5 degrees, head 6, in 95 of 100 frames). One 1v1 in three is the same for its whole
+minute; the others part after 15 and 52 seconds. Rival block jumps over three games: 1v1 5 off, 6 on (17 and 20 shots by you), 3v3 7 and 3 (14 and 7 shots).
+
+**Twitches** (`pops.py`, replay cuts and free throws left out, a live minute): 1v1 you 97 to 103, the rival 87 to 86; 3v3 you 128 to 126, the others 41 to 43.
+`anim.steadyPassOn` alone: on the same 8,600 frames of the same play, you 218 to 215, the others 373 to 353. Whole 3v3 games read higher for you with it on (107 to 127 a minute, twelve games a side), as much
+far from the mended frames as near them: another play, not the switch.
+
+**What it costs a phone** (whole frame, on and off by turns in one run, bar 5 %; the picture is drawn in software there, so a hint and not a phone's number):
+`anim.steadyPassOn` 1v1 +1.7 % (-0.3 to 3.6; the script's own part there 4.6 % dearer), 3v3 -0.2 % (-2.8 to 1.2); `hoops.slideStepsOne` 1v1 -0.3 % (-1.8 to 3.2), 3v3 +1.4 % (-0.3 to 4.7).
 
 The older two knobs stay as they are: `hoops.defFeet1v1On` 1, `hoops.steppingDefenceOn` 0, `hoops.stepRouteOn` 0. Your own defender was tried with the route and the full hip turn too
 and read no better in 1v1 (over 3 cm 15 to 17 % of frames), so he is left out.
-**Still sliding with it on:** the run above 3.5 m/s, a bump (`bball_contact_react`), and the first frames after a loop changes. `assumption:` the cost on a phone has not been measured;
-it adds two small layers to each rival and teammate.
+**Still sliding with it on:** a bump (`bball_contact_react`), the first frames after a loop changes, and the dribble at a jog.
 
 ## Courts: each court's own hour and sound (owner 2026-12-25, "each court lit by its own hour", "each court has its own sound", then "Tune both on")
 
@@ -11184,6 +11198,8 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 | `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
 | `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
 | `travel.coastStrip` | **1** (2026-12-29) | 1 = a landing strip on the Coast's high grass (`lib/adventure/travel/coastStrip.ts`: 120 x 14 m at x 170, z -126 to -6) with the plane on it. With `world.seams` the plane crosses between the city and the Coast, and the cloud at the sides has a base at 16 to 30 m (`lib/adventure/world/cloudBase.ts`). Needs `travel.plane`. |
+| `travel.friendsAir` | 0 (waits for the party server's redeploy) | 1 = your party's figures are drawn where they fly, in a plane or on a partner (`lib/adventure/city/cityPresenceAir.ts`). Needs `city.presence` and `travel.flow`. An older party server drops the height: friends run below, as before. |
+| `travel.moves` | **1** (was 0; owner 2026-12-31) | 1 = the body's take-off, landing flare, whistle and hop onto the board (`lib/adventure/travel/travelClips.ts`, `travelMoves.ts`), and the board's roll from the hip to underfoot. Looks only; built on the player's body only with the switch on. Needs `travel.flow`. |
 | `travel.finds` | 1 since 2026-12-30 (the owner's pick) | 1 = 25 sky rings, 12 roof lanterns and a ring over every kicker to find in the city (`lib/adventure/travel/finds.ts`), each once, on this device only. Needs `travel.flow`. |
 | `travel.poses` | **1** (2026-12-29) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
 | `world.one` | 0 | 1 = the open world acts as one: `world.seams`, `homes.on/city/doors/coast`, `world.showMoves`, `world.changeSoft` (computers), `world.changeReact`, `world.changeStory` and `travel.coastStrip` count as on, and the Coast you fly to has its magic, your home and a sparring ring, under one memory budget. Not included: `world.restore`, `world.changeShared`, `travel.whistle`, `travel.poses`, `traverse.*`. `docs/WORLD-ONE.md` |

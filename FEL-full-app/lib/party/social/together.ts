@@ -9,7 +9,7 @@
 // Nothing is stored: the friends' places live in this object's memory and are dropped a few seconds after their last frame.
 
 import type { PartyState } from './state';
-import { cleanLook, cleanPlace, type CityAct, type CityLook, type CityPlace } from '@/server/netd/src/togetherRules';
+import { cleanLook, cleanPlace, type CityAct, type CityLook, type CityPlace, type AirWay } from '@/server/netd/src/togetherRules';
 
 /** The party client's part this uses (PartyClient; a fake in the tests). */
 export interface TogetherHost {
@@ -48,7 +48,7 @@ const live = (s: PartyState): boolean => s.status === 'live';
 export class Together {
   private remotes = new Map<string, Remote>();
   private refused = new Set<string>();
-  private last: { x: number; z: number; yaw: number; act: CityAct; at: number; lookAt: number } | null = null;
+  private last: { x: number; z: number; yaw: number; act: CityAct; air?: AirWay; y?: number; at: number; lookAt: number } | null = null;
   private inCity = false;
   private madeNow: MadeView | null = null;
   private watchWait: { resolve: (o: WatchOffer | null) => void; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -77,13 +77,14 @@ export class Together {
    * This page's place in the city, sent when it changed (at most every SEND_MOVING_MS) or as a heartbeat (SEND_REST_MS); the look's
    * colours at most every SEND_LOOK_MS (netd drops a teen's anyway; a teen's page sends none: pass null). False when nothing was sent.
    */
-  publish(place: { x: number; z: number; yaw: number; act: CityAct }, look: CityLook | null): boolean {
+  publish(place: { x: number; z: number; yaw: number; act: CityAct; air?: AirWay; y?: number }, look: CityLook | null): boolean {
     if (!this.available('city1')) return false;
     const t = this.now(), L = this.last;
-    const moved = !L || Math.hypot(place.x - L.x, place.z - L.z) > 0.05 || Math.abs(place.yaw - L.yaw) > 0.05 || place.act !== L.act;
+    const moved = !L || Math.hypot(place.x - L.x, place.z - L.z) > 0.05 || Math.abs(place.yaw - L.yaw) > 0.05 || place.act !== L.act || place.air !== L.air || Math.abs((place.y ?? 0) - (L.y ?? 0)) > 0.05;
     if (L && !(moved && t - L.at >= SEND_MOVING_MS) && t - L.at < SEND_REST_MS) return false;
     const withLook = !!look && (!L || t - L.lookAt >= SEND_LOOK_MS);
     const msg: Record<string, unknown> = { t: 'p_city', on: true, x: place.x, z: place.z, yaw: place.yaw, act: place.act };
+    if (place.air) { msg.air = place.air; msg.y = place.y; }   // lane/travel: friends in the air
     if (withLook) msg.look = look;
     if (!this.host.send(msg)) return false;
     this.inCity = true;

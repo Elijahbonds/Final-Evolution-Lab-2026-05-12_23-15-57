@@ -27,6 +27,7 @@ import { CONTROLS_OFFENCE as ONES_OFFENCE, CONTROLS_DEFENCE as ONES_DEFENCE } fr
 // (threevthreeControls, not threevthreeRules: the rules file imports BasketballCore — Babylon — and this panel is under every splash)
 import { CONTROLS_OFFENCE as THREES_OFFENCE, CONTROLS_DEFENCE as THREES_DEFENCE } from '../modes/threevthreeControls';
 import { STATIC_CONTROLS } from './staticControls';
+import { threesDeckOn } from './threesDeck';
 import { onevoneTouchDefense, onevoneTouchOffense, threevthreeTouchDefense, threevthreeTouchOffense } from './touchHoopsLines';
 
 export interface PanelLines {
@@ -155,6 +156,11 @@ export const PANEL_GROUPS: Readonly<Record<string, readonly PanelGroup[]>> = {
     { title: 'OFFENSE', color: 'var(--fel-cyan)', text: THREES_OFFENCE, touch: threevthreeTouchOffense },
     { title: 'DEFENSE', color: 'var(--fel-gold)', text: THREES_DEFENCE, touch: threevthreeTouchDefense },
   ],
+};
+
+/** A line a switch adds to a group's pad / keys list ('' = none), by mode and group title. lane/touch-3v3: the 3v3 pass fake's button. */
+export const PANEL_ADDS: Readonly<Record<string, Readonly<Record<string, () => string>>>> = {
+  threevthree: { OFFENSE: () => (threesDeckOn() ? 'TRIANGLE (I) with the ball: PASS FAKE' : '') },
 };
 
 /**

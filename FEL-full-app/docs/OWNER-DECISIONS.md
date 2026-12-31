@@ -4129,3 +4129,42 @@ Asked by the coordinator what skin tone the new opponents should have (on the ne
 clicked **"Halfway"**, for all 24. `art.rivalTone` **0.5**: halfway is what is SEEN, measured on cheek and shin in the light of a 1v1 on fifteen finished opponents, not the middle of two file colours; the nine
 not built yet follow what those needed until they are measured. The deepest keep the lift the owner chose for a player's deep skin and are never darker than that. The story's partners are the same people and
 follow. It shows nowhere while `art.rivalsOne` and `art.storyOne` are 0, and both stay 0. (`lib/babylon/core/rivalsOne.ts`)
+## The agent hub: six answers (owner 2026-12-30, chat, on `docs/PLAN-AGENT-HUB-10PHASE.md`)
+
+The owner's words: "Yes they can, yes it can, yes you can, make the doors make sense and look good, yes to a database, let the
+test choose, ideally we are able to have the same high intelligence being streamlined to each agent."
+
+1. **Agents may start work without the owner's typed message.** This replaces the 2026-12-25 line "Only the owner's own typed
+   messages can start or steer a build" for hub agents. `assumption:` the limit recommended with the question still holds,
+   because the owner answered that question: agents take tasks that are on the board, every task ends in a PR the owner
+   merges, and an agent does not invent its own work. Everything else from 2026-12-25 stands: an agent can never publish,
+   never pushes `main`, never deploys.
+2. **Swarm code may live outside `/studio`.** `assumption:` as recommended with the question: tools that read and take
+   pictures anywhere; edits reach the repo only through PRs.
+3. **Access to `fel-agent-hub` is given** to the agent planning this work.
+4. **The door into the player's world: go.** "Make the doors make sense and look good." The place is the agent's pick, flagged.
+5. **A database table for the live feed and the board: yes.** The schema change is still applied by the owner (the standing
+   rule on live databases is unchanged); agents write it as a pending file.
+6. **Which local model first: the test set chooses.**
+7. **One strong brain for every agent.** The owner wants the same high intelligence streamed to each agent, many working at
+   once under one director, not a crowd of weak models. The plan's phase 9 is built to this: one director model splits a task,
+   runs many workers on the same model in parallel, checks and merges their work. Local models stay the fallback and do the
+   looking and the small jobs where the test set shows they are good enough.
+
+## 3v3 phone buttons, the new opponents' skin, and what stays off (owner 2026-12-31, by multiple choice)
+
+As the coordinator passed the clicks on.
+
+1. **3v3 phone buttons: "Turn them on (Recommended)".** `hoops.threesDeck` 0 to 1. The buttons change with the play, GLASS takes SCREEN's place within
+   4.5 m of the rim, and the pass fake is on every device (Triangle / Y, I on the keys, a sideways swipe of PASS on a phone). A held pass stays a lob.
+2. **The new opponents' skin tone: "Halfway (Recommended)"**, for all 24: halfway between today's tone and the new bodies' lighter one.
+3. **"Keep those off (Recommended)"**: strikes, dodges and enemy turn-taking, solo tournaments, and every switch held for teen safety or privacy. Other
+   finished work goes on as it passes its tests.
+   So `touch.footballSling` 0 to 1: played once with real touches, the full meter's SLING button fires and empties it; at 0 no button did.
+## The travel lane's four, owner 2026-12-31 (chat, each picked by name)
+
+1. **On:** `travel.poses`, `travel.whistle`, `travel.moves`, `travel.finds`, `travel.coastStrip` and `world.seams` ship 1. This answers the "one review" the notes above wait for, for these six; `homes.*` still waits.
+   The five test files that held them at 0 were changed in those lines only, with the owner's yes.
+2. **The story's save:** a signed-in adult's story save may be matched with their account's copy as soon as they enter the city, instead of only when they open the story.
+3. **The court and rim files** are open to `lane/travel`, for walking onto a court into the game, behind a switch that ships 0. The dunk contest and Karate Endless stay locked.
+4. **Friends in the air:** build it, behind a switch that ships 0. The party server's redeploy is not part of this yes and still needs its own.

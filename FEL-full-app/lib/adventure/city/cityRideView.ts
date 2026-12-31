@@ -118,6 +118,8 @@ export interface Rider {
   model: TransformNode;
   /** The movement view's own clip (handed back on getting off). */
   clip: () => string | null;
+  /** lane/travel (travel.moves): the hop as the board comes out, and the board's way under you. Absent = it is there at once. */
+  boardOut?: { clip: string; sec: number; path(k: number): { x: number; y: number; roll: number; size: number } } | null;
 }
 
 export interface RideView {
@@ -171,7 +173,8 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
   };
 
   // the ride
-  let ride: Ride = 'none', top: number | undefined, played: unknown = null;
+  let ride: Ride = 'none', top: number | undefined, played: unknown = null, outSec = Infinity;
+  const placeBoard = (k: number): void => { const m = vehicles.get('board'), w = o.rider?.boardOut?.path(k); if (m && w) { m.position.set(w.x, w.y, 0); m.rotation.z = w.roll; m.scaling.setAll(w.size); } };
   const vehicles = new Map<Exclude<Ride, 'none'>, Mesh>();
   const vehicleMesh = (k: Exclude<Ride, 'none'>): Mesh | null => {
     if (!o.rider) return null;
@@ -185,6 +188,7 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
     ride = r;
     for (const [k, m] of vehicles) m.setEnabled(k === r);
     if (r !== 'none') vehicleMesh(r)?.setEnabled(true);
+    if (o.rider?.boardOut) { outSec = r === 'board' ? 0 : Infinity; if (r === 'board') placeBoard(0); }
     if (o.rider) {
       o.rider.model.position.y = r === 'board' ? BOARD_LIFT : 0;
       if (r === 'none' && was !== 'none') { o.rider.animator.play(o.rider.clip() ?? 'idle_stand', { loop: true, fadeSec: 0.2 }); played = null; }
@@ -209,7 +213,7 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
       const c = streamCentre(centre, x, z);
       if (!centre || c[0] !== centre[0] || c[1] !== centre[1]) { centre = c; near = rideNearAt(o.racks, o.places, x, z, o.tier, allRamps); build(); }
     },
-    frame(_dt, x, z, here) {
+    frame(dt, x, z, here) {
       if (!o.vehicles) return;
       const rack = atRack(x, z);
       const boardTop = rideTop('board', x, z, here);
@@ -222,8 +226,12 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
         else top = t;
       }
       if (ride !== 'none' && o.rider) {
-        const want = CLIP[ride as Exclude<Ride, 'none'>];
-        if (o.rider.animator.currentGroup !== played || played === null) played = o.rider.animator.play(want, { loop: true, fadeSec: 0.15 }) ?? null;
+        const want = CLIP[ride as Exclude<Ride, 'none'>], hop = o.rider.boardOut;
+        if (hop && outSec < hop.sec) {   // lane/travel: the hop first, the board rolling over under you
+          if (outSec === 0) played = o.rider.animator.play(hop.clip, { loop: false, fadeSec: 0.06 }) ?? null;
+          outSec += Math.max(dt, 1e-4); placeBoard(outSec / hop.sec);
+          if (outSec >= hop.sec) played = null;
+        } else if (o.rider.animator.currentGroup !== played || played === null) played = o.rider.animator.play(want, { loop: true, fadeSec: 0.15 }) ?? null;
       }
       rideUi.set({ ride, boardOk, atRack: rack });
     },
