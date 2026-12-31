@@ -3,6 +3,8 @@
 // with hysteresis. Knob 0 = the choice as before, exactly. And the legs layer under a defensive beat plays the stepping clip the tree
 // plays (it played the OLD slide paced at the NEW clip's stride with `hoops.steppingDefenceOn` on).
 import { afterEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   BasketballAnimTree, chooseBasketballClip, routeDefence, setModeDefenceFeet, modeDefenceFeet, setModeSlideSteps, slideStepsOn, WRONG_WAY_HOLD_SEC, steppingDefenceOn, stepRouteOn, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
   STEP_CLIPS, STEP_RETREAT_MAX_DEG, STEP_RETREAT_MIN_DEG, STEP_RETREAT_ENTER_MPS, STEP_RETREAT_EXIT_MPS, ROUTE_RETREAT_DEG, DEF_RUN_ENTER_MPS, DEF_RUN_EXIT_MPS, type AnimTreeInput, type BasketballAnimState,
@@ -261,6 +263,11 @@ describe('hoops.slideStepsOne: every defender steps the way he goes, in the mode
     knobs({ 'hoops.slideStepsOne': 1 }); expect(slideStepsOn()).toBe(false); expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false);
     setModeSlideSteps(true); expect(slideStepsOn()).toBe(true); expect(steppingDefenceOn()).toBe(true); expect(stepRouteOn()).toBe(true); expect(stepRouteOn(true)).toBe(false);
     knobs({ 'hoops.slideStepsOne': 0 }); expect(slideStepsOn()).toBe(false); expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false);
+  });
+  it('it ships on, and only the 1v1 and the 3v3 ask for it: no locked mode can be reached', () => {
+    knobs({}); expect(slideStepsOn()).toBe(false); setModeSlideSteps(true); expect(slideStepsOn()).toBe(true);
+    const dir = path.join(__dirname, '../modes');
+    expect(fs.readdirSync(dir).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f) && fs.readFileSync(path.join(dir, f), 'utf8').includes('setModeSlideSteps(')).sort()).toEqual(['OneVOneMode.ts', 'ThreeVThreeMode.ts']);
   });
   it('off, a rival who wears the hips plays what an unsteered one plays, and his hips stand still', () => {
     setModeSlideSteps(true);

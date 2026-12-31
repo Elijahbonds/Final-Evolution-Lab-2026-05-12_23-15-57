@@ -369,7 +369,7 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.closeoutStepOn')).toBe(CLOSEOUT_STEP_ON);   // hoops-p05b
     expect(def('hoops.loopInStepOn')).toBe(LOOP_IN_STEP_ON);   // hoops-p05b
     expect(def('hoops.steppingDefenceOn')).toBe(STEPPING_DEFENCE_ON);   // hoops-step-route: both pinned to their constants
-    expect(def('hoops.stepRouteOn')).toBe(STEP_ROUTE_ON); expect(def('hoops.slideStepsOne')).toBe(SLIDE_STEPS_ONE); expect(SLIDE_STEPS_ONE).toBe(0);   // lane/hoops-steps: ships off
+    expect(def('hoops.stepRouteOn')).toBe(STEP_ROUTE_ON); expect(def('hoops.slideStepsOne')).toBe(SLIDE_STEPS_ONE); expect(SLIDE_STEPS_ONE).toBe(1);   // lane/hoops-steps-2: on in 1v1 and 3v3 (it shipped off for a day)
     expect(def('hoops.defFeet1v1On')).toBe(DEF_FEET_1V1_ON); expect(DEF_FEET_1V1_ON).toBe(1);   // owner 2026-12-25: on in 1v1 only
     expect(def('hoops.hipSteerOn')).toBe(P5S.HIP_STEER_ON);
     expect(def('hoops.hipSteerAllLoopsOn')).toBe(P5S.HIP_STEER_ALL_LOOPS_ON);   // hoops-p05b

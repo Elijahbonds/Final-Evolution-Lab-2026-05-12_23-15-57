@@ -1495,9 +1495,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Owner 2026-12-25: on in 1v1 only. While a 1v1 runs, the stepping-defence clips and the travel route (AI defenders) are on for that game, whatever the two knobs below say. Measured in 1v1 play: the rival\'s planted foot 2.08 → 1.14 cm a frame. 3v3 measured no better, so it is not included. 0 = the 1v1 as before, exactly.',
   },
   {
-    id: 'hoops.slideStepsOne', label: 'Defence: rivals and teammates step the way they go, 1v1 and 3v3 (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    id: 'hoops.slideStepsOne', label: 'Defence: rivals and teammates step the way they go, 1v1 and 3v3 (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/basketballTree.ts SLIDE_STEPS_ONE',
-    hint: '1: in 1v1 and 3v3 a rival or a teammate on defence plays the stepping slides, takes the loop of his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. Your own defender gets the stepping slides in 3v3; in 1v1 he does not change. Feet only: no speed, range or timing. Read when a game loads. 0: as before.',
+    hint: '1: in 1v1 and 3v3 a rival or a teammate on defence plays the stepping slides, takes the loop of his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. In 3v3 the ones without the ball run the way they go too. Your own defender gets the stepping slides in 3v3; in 1v1 he does not change. Feet only: no speed, range or timing. Read when a game loads. 0: as before.',
   },
   {
     id: 'hoops.stepRouteOn', label: 'Defence: the loop follows the travel — slide only sideways, run forward, backpedal back (0 = off, 1 = AI defenders, 2 = you too)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · transitions',

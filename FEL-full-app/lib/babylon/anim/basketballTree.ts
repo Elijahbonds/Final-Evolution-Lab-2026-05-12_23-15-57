@@ -312,7 +312,7 @@ export function modeDefenceFeet(): boolean { return modeDefFeet; }
  *  `hoops.slideStepsOne` on, in the modes that ask for it (1v1, 3v3), every rival and every mate plays the stepping clips, takes the loop of his travel,
  *  turns his hips on every stepping loop and keeps stepping under a raised hand. The hero gets the stepping clips only (in 1v1 he has them): routed and
  *  turned on every loop HIS feet read no better in play (1v1, same path: frames over 3 cm 15 -> 17 %). Feet only: no speed, range or timing. 0 = as before. */
-export const SLIDE_STEPS_ONE = 0;
+export const SLIDE_STEPS_ONE = 1;   // on since lane/hoops-steps-2 (2026-12-31); it was 0
 /** …and a loop that steps further off his travel than the hips can turn is left after this long (s), not after the dwell's 0.22. New number. */
 export const WRONG_WAY_HOLD_SEC = 0.08;
 let modeSlideSteps = false;
