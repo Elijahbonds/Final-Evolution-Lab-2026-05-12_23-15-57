@@ -394,9 +394,10 @@ const rivalRefused = new WeakMap<Scene, Set<string>>();
 const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };
 /** playerBody.bodyFor, with everything this scene and device add to the question. */
 function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean; /** art.heroOne and art.ownerOne as this one body reads them */ on?: number; own?: number } = {}): BodyAnswer {
-  return bodyFor({ ...(o.on === undefined ? {} : { on: o.on }), ...(o.own === undefined ? {} : { own: o.own }),
+  return bodyFor({
     id, place: placeOf(scene), tier: heroTierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
     paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && id.body !== 'scan' && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
+    ...(o.on === undefined ? {} : { on: o.on }), ...(o.own === undefined ? {} : { own: o.own }),
   });
 }
 
