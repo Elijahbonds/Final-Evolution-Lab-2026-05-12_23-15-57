@@ -1,13 +1,11 @@
 'use client';
 
-import { installShipOn } from '@/lib/feel-panel/shipOn';   // first: what is switched on for everyone, before anything reads a switch
+import '@/lib/feel-panel/shipOn';   // first: what is switched on for everyone, before anything reads a switch
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { SessionContext, SessionProvider } from 'next-auth/react';
 import { agentEnabled } from '@/lib/babylon/core/AgentBridge';
 import { isQuickScreenPath } from '@/lib/screen/routes';
-
-installShipOn();   // (called, so no build step drops the import)
 
 /**
  * QA SESSIONS SURVIVE A NAVIGATION (2026-09-15).

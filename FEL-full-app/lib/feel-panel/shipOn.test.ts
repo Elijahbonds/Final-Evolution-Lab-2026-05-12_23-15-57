@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { feel, resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser, setShipped, shippedDef } from './feel';
 import { FEEL_KNOB_BY_ID } from './knobs';
-import { installShipOn, SHIP_ON } from './shipOn';
+import { SHIP_ON } from './shipOn';
 import { readFileSync } from 'node:fs';
 
-const install = installShipOn;
+const install = () => setShipped(new Map(SHIP_ON.map((id) => [id, 1])));
 afterEach(() => { resetFeelForTests(); setShipped(null); });
 describe('switched on for everyone', () => {
   it('every line is a real on/off switch that is 0 by itself, named once', () => {
