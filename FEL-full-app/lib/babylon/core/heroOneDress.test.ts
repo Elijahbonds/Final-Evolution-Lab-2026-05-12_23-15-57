@@ -151,6 +151,10 @@ describe('the numbers it paints with', () => {
       expect([...new Set(all.match(/\bfelHp\w+/g))].filter((n) => !has.has(n)), d.join(' ')).toEqual([]);
     }
   });
+  it('the colour hook uses nothing that only main has: the engine puts it in a function above main, and one such name took the clothes off everybody (2026-12-31)', () => {
+    const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO.replace(/\/\/.*$/gm, ''); s.dispose();
+    expect(code).toContain('surfaceAlbedo'); expect(code.match(/\b(?:viewDirectionW|normalW|geometricNormalW|uvOffset|aoOut|reflectivityOut|microSurface|roughness|final\w+)\b/g) ?? []).toEqual([]);
+  });
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
     const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();

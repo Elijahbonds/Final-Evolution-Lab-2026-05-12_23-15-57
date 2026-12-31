@@ -308,7 +308,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
             }
             #ifdef NORMAL
             // (an opponent's shirt is one layer of cloth: through the armhole one saw the back's number, bright yellow, on the inside of it. Inside, it is the shirt's own colour, in its own shade)
-            if (P.w > 1.5) surfaceAlbedo = mix(surfaceAlbedo, felHpKT.rgb * ${SHIRT_INSIDE.toFixed(2)}, smoothstep(0.05, 0.25, -dot(normalize(vNormalW), viewDirectionW)));
+            if (P.w > 1.5) surfaceAlbedo = mix(surfaceAlbedo, felHpKT.rgb * ${SHIRT_INSIDE.toFixed(2)}, smoothstep(0.05, 0.25, -dot(normalize(vNormalW), normalize(vEyePosition.xyz - vPositionW))));   // (this hook is a function above main: main's own viewDirectionW does not exist here)
             #endif
             if (D.w > 0.5) surfaceAlbedo = D.rgb * (surfaceAlbedo + vec3(${SIDE_ON_BLACK.toFixed(2)} * (1.0 - felHpLum(surfaceAlbedo))));   // (the side's colour is seen on a black shirt too)
             #ifdef FEL_HP_OVER
