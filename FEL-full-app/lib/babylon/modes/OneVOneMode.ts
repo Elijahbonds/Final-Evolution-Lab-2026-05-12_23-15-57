@@ -246,6 +246,7 @@ import { dunkStingers } from '../audio/mic/names';
 import { HOOPERS } from '../audio/mic/cast';
 import type { MicEvent } from '../audio/mic/MicDirector';
 import { EffectsKit, applyTrail, type TrailLevel } from '../visual/EffectsKit';
+import { steadyPass } from '../anim/steadyPass';
 import { retreatFor, closeoutFor, defendRunFor, approachFor, stepRouteOn, setModeDefenceFeet, DEF_FEET_1V1_ON, setModeSlideSteps, slideStepsOn } from '../anim/basketballTree';
 import { applyInertialBlend } from '../anim/inertialize';   // AF-1: inertial clip transitions, behind the anim.inertial knob (default off)
 /** H2c (dev log): the defender states the stepping pass added or re-routed. */
@@ -445,6 +446,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   };
   let meDribble: DribbleController;
   let meDribbleSM: DribbleStateMachine;
+  let steadyOff: (() => void) | null = null;   // lane/hoops-steps-2 (anim/steadyPass)
   let meAnimTree: BasketballAnimTree, foeAnimTree: BasketballAnimTree;
   let meFootPlant: FootPlant;
   let foeFootPlant: FootPlant | null = null; let foeWasPlanting = false;   // HOOPS MOTION phase 3b: the rival's plant-and-cut pins a foot too
@@ -1454,6 +1456,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       meAnimTree.attachSteer(HipSteer.for(ctx.scene, me.skeleton, me.root));   // hoops-p05 (owner 2026-11-10, the hero's slide): insert-first and BEFORE MoveLegs is built, so the pass runs moveLegs (the loop's pelvis under a reach) → the steer → the dip
       meAnimTree.attachLegs(MoveLegs.for(ctx.scene, me.skeleton, (n) => me.animator.groupFor(n), (n) => variantFor(n, me.animator.clipNames)));   // H2: the legs keep running under a handle move (hoops-p05: + the name the animator really plays, for the defensive beats' loop)
       foeAnimTree = new BasketballAnimTree(foe.animator);
+      steadyOff?.(); steadyOff = steadyPass(ctx.scene);   // lane/hoops-steps-2: a clip that ends on one body no longer freezes the other for a frame (anim.steadyPassOn)
       setModeSlideSteps(true); if (slideStepsOn()) { foeAnimTree.attachAiSteer(HipSteer.for(ctx.scene, foe.skeleton, foe.root)); foeAnimTree.attachAiLegs(MoveLegs.for(ctx.scene, foe.skeleton, (n) => foe.animator.groupFor(n), (n) => variantFor(n, foe.animator.clipNames))); }   // lane/hoops-steps: the rival's hips turn with his travel too, and his legs step under a raised hand (built in the hero's order)
       meFootPlant = new FootPlant(me.skeleton, me.meshes[0] as never);
       foeFootPlant = new FootPlant(foe.skeleton, foe.meshes[0] as never);   // HOOPS MOTION phase 3b: every body plants
@@ -2938,6 +2941,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     },
 
     dispose() {
+      steadyOff?.(); steadyOff = null;
       setModeSlideSteps(false); setModeDefenceFeet(false);   // the 1v1's own defence feet end with it (hoops.defFeet1v1On)
       if (keyBus) keyBus.keyRStick = false;
       perfDrop?.(); perfDrop = null;   // lane/perf-grade

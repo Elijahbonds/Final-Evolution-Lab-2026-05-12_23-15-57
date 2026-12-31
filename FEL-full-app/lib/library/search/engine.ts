@@ -20,6 +20,7 @@
 // Pure: no Prisma, no DOM, no clock except the optional `now` used for tookMs. Server-side in the app (the library
 // is ~2 MB of JSON); the test and the bench build it directly.
 
+import { LONG_BAND_KIT, takesLongBand } from '../longBand';
 import { CATEGORIES, EQUIPMENT, GOALS, LEVELS, MUSCLES, NO_EQUIPMENT, PATTERNS, SPORT_TAGS, levelRank } from '../vocab';
 import { PATTERN_INFO } from '@/lib/coach/catalogue';
 import { SKILL_LAYERS } from '@/lib/coach/taxonomy';
@@ -146,7 +147,7 @@ const AMBIENT = new Set(['wall', 'mat', 'towel']);
 
 const labelMaps = {
   pattern: new Map<string, string>(PATTERNS.map((p) => [p, PATTERN_INFO[p].label])),
-  equipment: new Map<string, string>([[NO_EQUIPMENT, 'No equipment'], ...EQUIPMENT.map((e) => [e.id, e.label] as [string, string])]),
+  equipment: new Map<string, string>([[NO_EQUIPMENT, 'No equipment'], [LONG_BAND_KIT.id, LONG_BAND_KIT.label], ...EQUIPMENT.map((e) => [e.id, e.label] as [string, string])]),
   muscle: new Map(MUSCLES.map((m) => [m.id, m.label] as [string, string])),
   level: new Map(LEVELS.map((l) => [l.id, l.label] as [string, string])),
   sport: new Map(SPORT_TAGS.map((s) => [s.id, s.label] as [string, string])),
@@ -160,7 +161,7 @@ export const facetLabel = (key: FacetKey, value: string): string => labelMaps[ke
 function facetValues(e: LibraryExercise, key: FacetKey): string[] {
   switch (key) {
     case 'pattern': return [e.pattern];
-    case 'equipment': return e.equipment.length ? e.equipment : [NO_EQUIPMENT];
+    case 'equipment': { const own = e.equipment.length ? e.equipment : [NO_EQUIPMENT]; return takesLongBand(e) ? [...own, LONG_BAND_KIT.id] : own; }   // (a way of doing it, not kit it needs: longBand.ts)
     case 'muscle': return [...e.primaryMuscles, ...e.secondaryMuscles];
     case 'level': return [e.level];
     case 'sport': return e.sportTags;

@@ -1495,9 +1495,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Owner 2026-12-25: on in 1v1 only. While a 1v1 runs, the stepping-defence clips and the travel route (AI defenders) are on for that game, whatever the two knobs below say. Measured in 1v1 play: the rival\'s planted foot 2.08 → 1.14 cm a frame. 3v3 measured no better, so it is not included. 0 = the 1v1 as before, exactly.',
   },
   {
-    id: 'hoops.slideStepsOne', label: 'Defence: rivals and teammates step the way they go, 1v1 and 3v3 (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    id: 'hoops.slideStepsOne', label: 'Defence: rivals and teammates step the way they go, 1v1 and 3v3 (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/basketballTree.ts SLIDE_STEPS_ONE',
-    hint: '1: in 1v1 and 3v3 a rival or a teammate on defence plays the stepping slides, takes the loop of his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. Your own defender gets the stepping slides in 3v3; in 1v1 he does not change. Feet only: no speed, range or timing. Read when a game loads. 0: as before.',
+    hint: '1: in 1v1 and 3v3 a rival or a teammate on defence plays the stepping slides, takes the loop of his travel, turns his hips into it (his chest stays on the man) and keeps stepping with a hand up. In 3v3 the ones without the ball run the way they go too. Your own defender gets the stepping slides in 3v3; in 1v1 he does not change. Feet only: no speed, range or timing. Read when a game loads. 0: as before.',
   },
   {
     id: 'hoops.stepRouteOn', label: 'Defence: the loop follows the travel — slide only sideways, run forward, backpedal back (0 = off, 1 = AI defenders, 2 = you too)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · transitions',
@@ -3832,6 +3832,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'At 1 a foot that is held or planted takes the knee of the move with it, and what is left of a knee that jumps comes round over about a sixth of a second. Before, the knee turned to the wrong side for a frame or two in a closeout, a spin or a cut. Drawn only: the foot, the body and every press stay as they were. The second part needs the carry on. Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena: they move as they did.',
   },
   {
+    id: 'anim.steadyPassOn', label: 'A move ending on one player no longer freezes another for a frame, 1v1 and 3v3 (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/steadyPass.ts STEADY_PASS_ON',
+    hint: 'When a move ended on one player, the others could stand still for that one frame and blend on from the wrong pose. At 1 everybody moves on every frame. No clip, speed, timing or rule changes. 1v1 and 3v3 only.',
+  },
+  {
     id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
     hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
@@ -5331,6 +5336,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.streetOne', label: 'Street: the code-made lamps, benches, bins, bollards, planters, fences, bike racks, bus shelter, signposts and hydrants, where a scene asks for them (1) / not built (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/visual/street/streetOne.ts ART_STREET_ONE',
     hint: 'The street set: ten kinds of street furniture in painted metal, steel, wood and concrete, each with a near and a far shape. Metal shines in the late sun and the lamps glow. It shares the nature set light, so trees and furniture sit in one picture. Every shape and picture is made in code; nothing is downloaded. One draw per kind per distance. Nothing in the city, the Coast or Venice reads it yet: 1 changes only its test scene.',
+  },
+  // ── lane/hub-yard (2026-12-30; the owner on the agent hub: "Make it look good too"). Owner-only page; no player route draws it. ──
+  {
+    id: 'art.yardDressed', label: 'Agent yard: the nature and street sets laid over it, paving, grass, palms, lamps and benches (1) / three flat rectangles, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/agents/yardDress.ts ART_YARD_DRESSED',
+    hint: 'Phase 1 of the agent hub plan. The owner-only agent yard gets the code-made ground (paving under the ranks and the path, grass and sand round it), palms down both sides, cypresses along the back, flowering trees at the gate, and street furniture: lamps, benches, bins, bollards at the gate, a fence at the back, a bus shelter on the path. Nothing planted stands where a body, a desk or the walk in is. The first place the nature and street sets are used outside their test scene.',
   },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {

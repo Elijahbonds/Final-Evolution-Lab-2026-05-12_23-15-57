@@ -1,11 +1,18 @@
 // lane/workout-moves (2026-12-28): SEE A LOOP WITH WHAT IT STANDS ON AND WHAT IT HOLDS, without a browser. The library's kit body, the prop the
 // stage draws (demo.ts PROP_SHAPES), the hands closed and the gear carried (lib/babylon/library/heldGear.ts), a row a loop.
 //   npx tsx scripts/probes/library-audit/form-sheet.ts <out.bin> [male|female] "<clip>[:frames][@gear]" …     gear: bar handle dumbbells kettlebells
+// Or an exercise by its id, with the machine, cable or sled it is joined to (rigs.ts): "#tire-flip:4"; "#squat:4!partner" or "!anchor" shows its long-band way.
 //   python3 scripts/probes/library-audit/form-raster.py <out.bin> <out.jpg> [yaw=60] [pitch=8] [cell=300] [cols=5] [height=2.2] [y=0]
 import fs from 'node:fs';
 import path from 'node:path';
 import { Mesh, MeshBuilder, Quaternion, Vector3, VertexBuffer, type AbstractMesh } from '@babylonjs/core';
 import { DEMO_PROPS, PROP_SHAPES } from '../../../lib/library/demo';
+import { demoClipFor } from '../../../lib/library/demo';
+import { handGear } from '../../../lib/library/heldGearKnob';
+import { bandClip, rigFor } from '../../../lib/library/rigs';
+import { gearFor } from '../../../lib/babylon/library/heldGear';
+import { mountRig } from '../../../lib/babylon/library/rigDraw';
+import { loadLibraryFiles } from '../../../lib/library/files';
 import { bindFrame } from '../../../lib/babylon/anim/bindFrame';
 import { loadRig, type Body } from './rig';
 
@@ -27,8 +34,15 @@ const SHOW = /^(Body|Hair_buzz|Hair_ponytail|Kit_shoes_shoes_evo|Kit_shorts_shor
     }
     chunks.push(Buffer.from(Uint32Array.from(ix).buffer), Buffer.from(o.buffer)); return { name, verts: pos.length / 3, tris: ix.length / 3 };
   };
+  const rigs = mountRig(scene, sk), lib = rest.some((x) => x[0] === '#') ? loadLibraryFiles() : [];
   for (const spec of rest) {
-    const [, clip, n = '5', gear] = /^([a-z0-9_]+)(?::(\d+))?(?:@(\w+))?$/.exec(spec)!, g = build(clip); if (!g) { console.error('no clip', clip); continue; }
+    let clip: string, n = '5', gear: string | undefined, rig: ReturnType<typeof rigFor> = null;
+    if (spec[0] === '#') {
+      const [, id, k = '5', band] = /^#([a-z0-9-]+)(?::(\d+))?(?:!(anchor|partner))?$/.exec(spec)!, e = lib.find((x) => x.id === id); if (!e) { console.error('no entry', id); continue; }
+      const own = demoClipFor(e), c = band ? bandClip(e, own) : own; if (!c) { console.error('no demo', id); continue; } clip = c; n = k; rig = rigFor(e, c, (band as never) ?? null); gear = band ? undefined : gearFor(c, handGear(e)) ?? undefined; console.error(id, clip, gear ?? '-', rig?.key ?? '-');
+    } else { const m = /^([a-z0-9_]+)(?::(\d+))?(?:@(\w+))?$/.exec(spec)!; clip = m[1]; n = m[2] ?? '5'; gear = m[3]; }
+    const g = build(clip); if (!g) { console.error('no clip', clip); continue; }
+    rigs?.show(rig);
     held?.show(clip, (gear as never) ?? null);
     const box = DEMO_PROPS[clip] ? PROP_SHAPES[DEMO_PROPS[clip]].map((b, i) => { const m = b.ball ? MeshBuilder.CreateSphere(`prop${i}`, { diameter: b.h, segments: 12 }, scene) : b.cyl ? MeshBuilder.CreateCylinder(`prop${i}`, { height: b.w, diameter: b.h, tessellation: 20 }, scene) : MeshBuilder.CreateBox(`prop${i}`, { width: b.w, height: b.h, depth: b.d }, scene); m.position.set((b.x ?? 0), b.y, b.z); m.rotation.x = b.rx ?? 0; if (b.cyl) m.rotation.z = Math.PI / 2; return m; }) : [];
     for (let k = 0; k < +n; k++) {
@@ -38,7 +52,7 @@ const SHOW = /^(Body|Hair_buzz|Hair_ponytail|Kit_shoes_shoes_evo|Kit_shorts_shor
       scene.render(); sk.prepare(true);
       const mesh = parts.map((m) => put(m, true, SHOW.test(m.name) ? m.name : m.parent!.name));
       for (const m of box) mesh.push(put(m, false, 'prop'));
-      for (const m of scene.meshes) if (/^held/.test(m.name) && m.getTotalVertices()) mesh.push(put(m, false, m.name));
+      for (const m of scene.meshes) if (/^(held|rig_)/.test(m.name) && m.isEnabled() && m.getTotalVertices()) mesh.push(put(m, false, m.name.startsWith('rig_') ? m.material!.name : m.name));
       cells.push({ clip, t: (f - g.from) / 30, mesh });
     }
     for (const m of box) m.dispose(); g.dispose();

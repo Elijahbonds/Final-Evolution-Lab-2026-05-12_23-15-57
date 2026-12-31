@@ -75,6 +75,18 @@ One minute, same seed, same presses, the four switches off and on, with everythi
   down in both, it slides the same or less. In football a rival's feet were 3 cm in the grass and are out of it. The batter and the batter's stance are unchanged.
 - **A small step back:** at the top of a bounce the palm is 4 to 12 mm off the ball; it was 0 to 3.
 
+## 1c. One body's clip ending froze another body for a frame (2026-12-30)
+
+- **What was wrong:** the engine moves all bodies in one pass over one list. When a clip ended in the middle of that pass, its tracks left the list at once, and the pass stepped over
+  whatever came next: another body, or half of one, stood still for that frame. A finished crossfade did the same to the next body's crossfade. In the 1v1 your jog lost a frame because
+  the rival's lunge ended, and the ball in your hand went up to 11 cm elsewhere.
+- **Mended in 1v1 and 3v3 only** (`anim.steadyPassOn`, 1; 0 = as it was). The shared animator is untouched.
+- **The same skipping is in every other mode with two or more animated bodies.** Read from the code, not measured, so it can go there later, one mode at a time with its own count:
+  - *A rival, partner or team:* Duel, Mixed Combat, Karate VS, Showdown, Tiebreak, Court Carnival (host and guest, the bag, the keeper, the rival), Tennis, the net sports (volleyball too),
+    Football Rush, Baseball Innings, Sprint, Free Run, Snowboard Slalom (the yeti), Adventure (the trainer), Adventure Battle Royale.
+  - *Only through the people watching or walking by* (`visual/Onlookers.ts`): Skate Run, Surf Break, Air Session, Dance, Velocity Kart, Brain Brawl, the aiming games, the Venice boardwalk.
+  - *Never, by the owner's word:* Dunk Contest, Dunk Duel, Karate Endless, Physics Arena.
+
 ## 2. By eye, 0 to 10, ranked by what a player notices first
 
 My own eye on strips from the same moments, so a guess until you have looked. 10 is the best basketball game you can buy today.

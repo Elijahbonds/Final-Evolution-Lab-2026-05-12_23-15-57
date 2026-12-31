@@ -75,6 +75,9 @@ export interface AnimTreeInput {
    * Optional: a mode that does not pass it behaves exactly as before.
    */
   travelOffRad?: number;
+  /** lane/hoops-steps-2: a rival or a mate WITHOUT the ball while his side attacks (`hoops.slideStepsOne`): he watches the ball and runs to his spot, so at
+   *  a run his travel picks the loop as a defender's does; slower than a crossover step he is as before. Only with travelOffRad. */
+  offBall?: boolean;
   /** DEFENSE-LOOK (2026-09-17): moving AWAY from the man while facing him (beaten, dropping back) — the backpedal. */
   retreat?: boolean;
   /** Closing the last two metres on a catch — chop steps under a high hand. */
@@ -309,7 +312,7 @@ export function modeDefenceFeet(): boolean { return modeDefFeet; }
  *  `hoops.slideStepsOne` on, in the modes that ask for it (1v1, 3v3), every rival and every mate plays the stepping clips, takes the loop of his travel,
  *  turns his hips on every stepping loop and keeps stepping under a raised hand. The hero gets the stepping clips only (in 1v1 he has them): routed and
  *  turned on every loop HIS feet read no better in play (1v1, same path: frames over 3 cm 15 -> 17 %). Feet only: no speed, range or timing. 0 = as before. */
-export const SLIDE_STEPS_ONE = 0;
+export const SLIDE_STEPS_ONE = 1;   // on since lane/hoops-steps-2 (2026-12-31); it was 0
 /** …and a loop that steps further off his travel than the hips can turn is left after this long (s), not after the dwell's 0.22. New number. */
 export const WRONG_WAY_HOLD_SEC = 0.08;
 let modeSlideSteps = false;
@@ -373,18 +376,22 @@ const travelDeg = (offRad: number): number => ((offRad * 180 / Math.PI) % 360 + 
 /** The defence loop for this travel, or null = the choice as before. Pure; `from` is the loop he is in (the hysteresis). */
 export function routeDefence(i: AnimTreeInput, from: BasketballAnimState | null, retreatRun = false): BasketballAnimState | null {
   const off = i.travelOffRad, sp = i.speedMps;
-  if (!i.defending || off === undefined || sp === undefined || !Number.isFinite(off) || !(i.speed01 > 0.2)) return null;
+  const away = !i.defending && !!i.offBall && !i.hasBall;   // lane/hoops-steps-2
+  if (!(i.defending || away) || off === undefined || sp === undefined || !Number.isFinite(off) || !(i.speed01 > 0.2)) return null;
   // a box-out is a stance: it holds only while he is not really travelling (in play the AI's `boxing` stays up through a 3–5 m/s chase
   // to the board: the seal stance, feet still, at 4 cm a frame and more). Into a loop above the run's ENTER, back to the stance below EXIT.
   if (i.bracing && !(sp > (from && from !== 'box_out' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS))) return null;
   const signed = travelDeg(off), deg = Math.abs(signed);
   const wasFwd = from === 'run' || from === 'closeout', wasBack = from === 'defend_backpedal', wasSide = !!from && ROUTE_SIDE.has(from);
   if (deg < ROUTE_FWD_DEG + (wasFwd ? ROUTE_HYST_DEG : wasSide ? -ROUTE_HYST_DEG : 0)) {
+    if (away) return 'run';
     if (i.closeout) return 'closeout';
     // lane/hoops-steps: setting off forward he is under the run's speed for a few frames; null there gave him the lateral slide, and the dwell kept him
     // in it at 2.4 m/s (3v3, seeds 7 and 11: the slide's own planted frames travel 20–23 deg off the chest). With the switch on, forward is the run.
     return (slideStepsOn() && !i.bracing) || sp > (from === 'run' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS) ? 'run' : null;
   }
+  // lane/hoops-steps-2: he ran forwards on the spot of his travel, whatever its way (3v3: 90 to 170 deg off his chest at 3.5–4 m/s, 61 % of the planted frames over 3 cm)
+  if (away && !(sp > (from && (ROUTE_SIDE.has(from) || from === 'defend_backpedal') ? DEF_RUN_EXIT_MPS : DEF_RUN_ENTER_MPS))) return 'run';
   // the backward line: the turn-and-run pair travels 135 deg off the chest, so where the rig plays it (and he is at its speed) the
   // line comes forward to ROUTE_RETREAT_DEG
   const backDeg = retreatRun && sp > (wasBack ? STEP_RETREAT_EXIT_MPS : STEP_RETREAT_ENTER_MPS) ? ROUTE_RETREAT_DEG : ROUTE_BACK_DEG;
@@ -395,7 +402,7 @@ export function routeDefence(i: AnimTreeInput, from: BasketballAnimState | null,
   // mode's flag would leave the slide stepping at 1.7x its stride). In play, the AI defenders with it / without it: 1v1 planted-foot
   // p50 / p90 1.25 / 8.42 against 1.45 / 9.31 cm a frame, 3v3 1.60 / 9.40 against 2.00 / 10.31.
   const wasRun = from === 'defend_run' || from === 'defend_run_right';
-  if (i.defendRun || sp > (wasRun ? DEF_RUN_EXIT_MPS : DEF_RUN_ENTER_MPS)) return right ? 'defend_run_right' : 'defend_run';
+  if (away || i.defendRun || sp > (wasRun ? DEF_RUN_EXIT_MPS : DEF_RUN_ENTER_MPS)) return right ? 'defend_run_right' : 'defend_run';
   if (i.intense) return right ? 'defend_slide_hard_right' : 'defend_slide_hard';
   return right ? 'defend_slide_right' : 'defend_slide';
 }
@@ -483,9 +490,10 @@ export class BasketballAnimTree {
   private stepSteer(input: AnimTreeInput): void {
     const s = this.steer; if (!s) return;
     // the loop the legs are in: the tree's own; under a defensive beat, the legs layer's; under any other beat or off the floor, none
-    const st = !input.defending || input.airborne || !this.steered ? null : this.override ? (this.legsFree && this.legsLoop && this.legs?.live ? this.legsLoop.state : null) : this.current;
+    const guarding = input.defending || (!!input.offBall && !input.hasBall && slideStepsOn());
+    const st = !guarding || input.airborne || !this.steered ? null : this.override ? (this.legsFree && this.legsLoop && this.legs?.live ? this.legsLoop.state : null) : this.current;
     // a beat with its own legs on defence (not a defensive beat stepping a loop): the turn holds, never unwinds under it (hipSteer.hold)
-    const hold = input.defending && !input.airborne && !!this.override && !(this.legsFree && this.legs?.live);
+    const hold = guarding && !input.airborne && !!this.override && !(this.legsFree && this.legs?.live);
     const retreatDeg = st === 'defend_backpedal' ? this.stepRetreatDeg : null;   // hoops-gap: the turn-and-run's own travel
     s.drive({ state: st, hold: hold && this.steered, ...(this.steerAi && slideStepsOn() ? { all: true } : {}), ...(retreatDeg !== null ? { loopDeg: retreatDeg } : st === 'defend_backpedal' && this.strideSign(st) < 0 ? { loopDeg: BACKPEDAL_REVERSED_TRAVEL_DEG } : {}), travelOffRad: input.travelOffRad, speedMps: input.speedMps ?? 0, dtSec: input.dtSec ?? 1 / 60 });
   }
@@ -593,7 +601,7 @@ export class BasketballAnimTree {
   }
   /** lane/hoops-steps: is the loop he is in stepping further off his travel than the hips can turn? Then the dwell only keeps his feet skating. */
   private wrongWay(i: AnimTreeInput): boolean {
-    if (!this.steerAi || !slideStepsOn() || !i.defending || i.travelOffRad === undefined || !this.current) return false;
+    if (!this.steerAi || !slideStepsOn() || !(i.defending || i.offBall) || i.travelOffRad === undefined || !this.current) return false;
     const loop = this.current === 'defend_backpedal' ? this.stepRetreatDeg ?? 180 : LOOP_TRAVEL_DEG[this.current]; if (loop === undefined) return false;
     return Math.abs(travelDeg(i.travelOffRad - loop * Math.PI / 180)) > HIP_STEER_MAX_DEG;
   }

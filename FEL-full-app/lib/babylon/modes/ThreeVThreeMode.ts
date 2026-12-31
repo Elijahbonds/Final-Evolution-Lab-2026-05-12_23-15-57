@@ -212,6 +212,7 @@ import { mountPopGuard, type PopGuardHandle } from '../anim/hoopsAnimFix';   // 
 import { SoundKit } from '../audio/SoundKit';
 import { glassKissSound, driftSound, passThrowClick } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { EffectsKit, applyTrail, type TrailLevel, type AmbientHandle } from '../visual/EffectsKit';
+import { steadyPass } from '../anim/steadyPass';
 import { retreatFor, closeoutFor, defendRunFor, approachFor, stepRouteOn, setModeSlideSteps, slideStepsOn } from '../anim/basketballTree';
 import { TeamOffense3v3, teamOffenseOn, crossesHand } from '../hoops/teamOffense3v3';   // hoops-p03 (1v1/3v3 phase 3): their team offence on bodies
 import { KIT_RENDER, type KitMove } from '../hoops/rivalOffense';   // hoops-p03: the handler's kit moves
@@ -349,6 +350,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // hoops-p01 (measured): a flat 400 ms died inside a spin (a tap 0.1 s in waits ~0.55 s) — the buffer now lives through the lock, then
   // 220 ms after it clears (BUFFER_AFTER_CLEAR_MS, the right stick's rule; hoops/response/pressBuffer)
   const shotBuffer = new PressBuffer();
+  let steadyOff: (() => void) | null = null;   // lane/hoops-steps-2 (anim/steadyPass)
   let threeVenue: VenueHandle | null = null;  // M74
   let farBeach: ReturnType<typeof mountFarBeachTrim> | null = null;   // lane/switch-on-2
   let ctx0: ModeContext | null = null;        // O2: the HUD from the box-out helper
@@ -1312,6 +1314,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     async load(ctx: ModeContext) {
+      steadyOff?.(); steadyOff = steadyPass(ctx.scene);   // lane/hoops-steps-2: a clip that ends on one body no longer freezes another for a frame (anim.steadyPassOn)
       setModeSlideSteps(true);   // lane/hoops-steps: hoops.slideStepsOne may act here (dispose clears it)
       // ONE BUS PER MOUNT, OWNED BY THE HARNESS. This mode built its own, which worked and was
       // INAUDIBLE: the crowd swell and the tier sting are bound to the harness's bus, and there was
@@ -2533,7 +2536,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           defending: carrierId === 'foeTeam', bracing: !!mb?.boxing, staggered: false, slideDir: slideDirFor(body.char.root.rotation.y, vel),
           retreat: retreatFor(body.char.root.position, vel, driver?.char.root.position ?? null),   // DEFENSE-LOOK
           defendRun: carrierId === 'foeTeam' && defendRunFor(body.char.root.rotation.y, vel, body.tree.state), approach: carrierId === 'foeTeam' && approachFor(body.char.root.position, vel, driver?.char.root.position ?? null, body.tree.state),   // H2c
-          ...(stepRouteOn() && carrierId === 'foeTeam' ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel) } : {}),   // hoops-step-route: a mate's travel against his chest, on defence only (knob off: not passed, as before)
+          ...(stepRouteOn() && carrierId === 'foeTeam' ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel) } : slideStepsOn() && carrierId !== mateId ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel), offBall: true } : {}),   // hoops-step-route: a mate's travel against his chest, on defence only (knob off: not passed, as before)
         });
         bioTick(body, dt, carrierId === 'foeTeam' ? 'defense' : 'offense', carrierId === mateId && !passFlight.active, Infinity, false);
         if (!mateReadOn() && carrierId === (i === 0 ? 'mate0' : 'mate1') && Vector3.Distance(body.char.root.position, RIM) < RELEASE_ROLL_RIM_M && Math.random() < RELEASE_ROLL_PER_FRAME) {   // release's roll: the read's A/B off
@@ -2618,7 +2621,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           retreat: retreatFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null), closeout: (db?.job === 'closeout' && distXZ(f.char.root.position, carrierBody()?.char.root.position ?? f.char.root.position) < 2.4) || closeoutFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null, f.speed01),   // H2c: the chop wherever he runs the last 2.6 m at the ball
           defendRun: carrierId !== 'foeTeam' && defendRunFor(f.char.root.rotation.y, vel, f.tree.state), approach: carrierId !== 'foeTeam' && approachFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null, f.tree.state),   // H2c
           intense: db?.job === 'onball' && distXZ(f.char.root.position, carrierBody()?.char.root.position ?? f.char.root.position) < 2.0,   // DEFENSE-LOOK
-          ...(stepRouteOn() && carrierId !== 'foeTeam' ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel) } : {}),   // hoops-step-route: a foe's travel against his chest, on defence only (knob off: not passed, as before)
+          ...(stepRouteOn() && carrierId !== 'foeTeam' ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel) } : slideStepsOn() && f !== driver ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel), offBall: true } : {}),   // hoops-step-route: a foe's travel against his chest, on defence only (knob off: not passed, as before)
         });
         if (process.env.NODE_ENV === 'development' && carrierId !== 'foeTeam') { const st = f.tree.state ?? '', was = lastFoeStepStates.get(f) ?? ''; if (st !== was && (H2C_STEP_STATES.has(st) || H2C_STEP_STATES.has(was))) console.info(`[3V3-DEF] foe${fi} steps ${was || '-'} → ${st} at ${vel.length().toFixed(1)} m/s`); lastFoeStepStates.set(f, st); }   // H2c (dev log)
         bioTick(f, dt, carrierId === 'foeTeam' ? 'offense' : 'defense', false, Infinity, false);
@@ -2995,6 +2998,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     dispose() {
+      steadyOff?.(); steadyOff = null;
       setModeSlideSteps(false);
       if (keyBus) keyBus.keyRStick = false;
       perfDrop?.(); perfDrop = null;   // lane/perf-grade

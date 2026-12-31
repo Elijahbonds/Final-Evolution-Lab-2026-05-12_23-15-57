@@ -16,6 +16,8 @@ import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Check, ChevronDown, Loader2, Plus, X } from 'lucide-react';
 import { LibraryDemo, type DemoTab } from '@/components/library/library-demo';
+import { BandWays } from '@/components/library/band-ways';
+import type { BandHold } from '@/lib/library/longBand';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import { Layer } from '@/components/session-player/layer';
 import { fromLibrary } from '@/lib/session-player/fromLibrary';
@@ -55,6 +57,7 @@ export function ExerciseSheet({ e, tab, onClose, onUse, canAdd = false, onAdded,
   const [added, setAdded] = useState(false);
   const [more, setMore] = useState(false);
   const [trying, setTrying] = useState(false);
+  const [way, setWay] = useState<{ id: string; band: BandHold | null } | null>(null), band = way?.id === e.id ? way.band : null;   // (another exercise starts as shown)
   const add = async () => {
     setBusy('add');
     try {
@@ -84,7 +87,7 @@ export function ExerciseSheet({ e, tab, onClose, onUse, canAdd = false, onAdded,
           <button type="button" onClick={onClose} aria-label={SHEET_COPY.close} className={L.close}><X className="h-5 w-5" /></button>
         </div>
 
-        <LibraryDemo entry={e} initialTab={tab} cuesShown />
+        <LibraryDemo entry={e} initialTab={tab} cuesShown {...(band ? { band } : {})} />
 
         <div className={L.body}>
           {e.primaryMuscles.length > 0 && (
@@ -95,6 +98,7 @@ export function ExerciseSheet({ e, tab, onClose, onUse, canAdd = false, onAdded,
           <ul className={L.cues} data-sheet-cues>
             {e.cues.slice(0, 3).map((c) => <li key={c} className={L.cue}><span aria-hidden className="text-fel-cyan">•</span><span>{c}</span></li>)}
           </ul>
+          <BandWays entry={e} band={band} onBand={(b) => setWay({ id: e.id, band: b })} />
 
           <div className={L.cta} data-sheet-try><PrimaryCta onClick={() => { setMore(false); setTrying(true); }} testId="try-it">{SHEET_COPY.tryIt}</PrimaryCta></div>
           {onUse && (
