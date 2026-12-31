@@ -21,5 +21,6 @@ const OTHER_GEAR: readonly { bases: RegExp; gear?: string; why: string }[] = [
 export function handGear(e: { variation: string; equipment: readonly string[] }): readonly string[] {
   const [base, ...mods] = e.variation.split('+');
   if (mods.some((m) => m === 'offset' || (m === 'neutral-grip' && e.equipment.includes('cable')))) return [];
+  if (e.equipment.includes('machine') && /(^|-)smith-|^lung-sprint$/.test(base)) return [...e.equipment, 'barbell'];   // a guided bar is a bar
   return OTHER_GEAR.some((o) => o.bases.test(base) && (!o.gear || e.equipment.includes(o.gear))) ? [] : e.equipment;
 }

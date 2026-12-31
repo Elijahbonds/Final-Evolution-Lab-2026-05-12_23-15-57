@@ -50,6 +50,7 @@ import { STRENGTH_BUILDERS } from './exerciseStrength';
 import { STRENGTH_MORE_BUILDERS } from './exerciseStrengthMore';
 import { GYM_MORE_BUILDERS } from './exerciseGymMore';
 import { GYM_REST_BUILDERS } from './exerciseGymRest';
+import { MACHINE_BUILDERS } from './exerciseMachines';
 import { lunge } from './exerciseLunge';
 import { FAMILY12_BUILDERS } from './exerciseFamilies12';
 
@@ -426,7 +427,7 @@ export const EXERCISE_BUILDERS: readonly [string, (scene: Scene, sk: Skeleton) =
   ...FAMILY11_BUILDERS,
   ...FAMILY12_BUILDERS,
   // lane/workout-moves (2026-12-28): the lifts that were shown with another lift's loop (exerciseStrength.ts)
-  ...STRENGTH_BUILDERS, ...STRENGTH_MORE_BUILDERS, ...GYM_MORE_BUILDERS, ...GYM_REST_BUILDERS,
+  ...STRENGTH_BUILDERS, ...STRENGTH_MORE_BUILDERS, ...GYM_MORE_BUILDERS, ...GYM_REST_BUILDERS, ...MACHINE_BUILDERS,
 ];
 /** Build one exercise loop by name (authored/index.ts registers each name through this). */
 export function buildExerciseClip(name: string, scene: Scene, sk: Skeleton): AnimationGroup | null {

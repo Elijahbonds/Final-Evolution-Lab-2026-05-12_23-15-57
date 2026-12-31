@@ -4090,3 +4090,10 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
 - **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
 - `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.
+
+## Exercise library: machines and the long band (2026-12-31)
+
+- **Conan's Wheel: "Yes it's a loaded carry".** **Barbell Hack Squat: "No it's a machine".** Both entries, their words and their demos follow.
+- **"Make all the movements accurate to the type of machines they'd use."** Every exercise shown with a machine, cable, sled or strongman's implement is drawn joined to it, and moves the way it makes the body move.
+- **"A pjf band with an anchor point or partner should be most of our database."** Each exercise a long band suits says how to do it with an anchor or a partner, and the demo shows it. `assumption:` a way of doing the
+  exercise, not thousands of copied entries; no brand named in player copy (as on 2026-12-26). Details: `docs/handoff/workout-moves.md`.

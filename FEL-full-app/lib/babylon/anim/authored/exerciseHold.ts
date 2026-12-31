@@ -86,6 +86,10 @@ const ROWS: [string, Hold][] = [
   ...T('row_long_bar', { kind: 'bell', thumb: 'up', hands: 'Left', pivot: [-0.30, -1.55, 2.25, 2.10] }),
   ...T('jammer', { kind: 'bells', thumb: 'up', asKeyed: true, pivot: [0, 2.1, 2.34, 2.02] }), ...T('jammer_one', { kind: 'bell', thumb: 'up', hands: 'Right', asKeyed: true, pivot: [0.13, 2.1, 2.34, 2.02] }),
   ...T('car_driver', { kind: 'bells', thumb: 'up', one: true, asKeyed: true, plate: true }),
+  // the machine's own movement (exerciseMachines.ts, 2026-12-31): the guided bar; a machine's handles, a stepper's rails, a sled's straps are drawn by rigs.ts
+  ...T('smith_bench smith_bench_close smith_incline smith_decline smith_press smith_row smith_rdl smith_clean', { kind: 'bar', thumb: 'in', big: true }), ...T('smith_squat smith_pistol smith_lunge_jump smith_calf', { kind: 'bar', thumb: 'in', back: 40, big: true }),
+  ...T('smith_upright_one', { kind: 'bell', thumb: 'in', hands: 'Right', bar: true }), ...T('carry_zercher', { kind: 'bar', thumb: 'in', rest: 'elbows', asKeyed: true }), ...T('circus_bell', { kind: 'bell', thumb: 'in', hands: 'Right', asKeyed: true }),
+  ...T('stair_climber step_mill', { kind: 'bells', thumb: 'front' }), ...T('elliptical air_bike ab_machine machine_calf sled_press_walk sled_harness', { kind: 'bells', thumb: 'up' }),
 ];
 const HOLDS: ReadonlyMap<string, Hold> = new Map(ROWS);
 export const holdOf = (clip: string): Hold | null => HOLDS.get(clip) ?? null;
