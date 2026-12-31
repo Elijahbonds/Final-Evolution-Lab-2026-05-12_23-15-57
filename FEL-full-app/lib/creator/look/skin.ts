@@ -23,7 +23,7 @@ export function nearestTone(hex: string): { under: Undertone; i: number; exact: 
   return best;
 }
 
-export const SKIN_AMOUNT_LABELS: Record<SkinAmount, string> = { freckles: 'Freckles', moles: 'Moles', patches: 'Vitiligo', lines: 'Lines of age', stubble: 'Stubble', flush: 'Natural colour' };
+export const SKIN_AMOUNT_LABELS: Record<SkinAmount, string> = { freckles: 'Freckles', moles: 'Moles', patches: 'Vitiligo', lines: 'Lines of age', stubble: 'Stubble', flush: 'Natural color' };
 export const SCAR_LABELS: Record<SkinScar, string> = { brow: 'Brow', cheek: 'Cheek', forehead: 'Forehead', chin: 'Chin', lip: 'Lip' };
 
 /** Change the skin block through the sanitiser; an empty block leaves the doc. */

@@ -85,6 +85,26 @@ div[data-fel-v2-glass-page]:not(.fel-bar) { background-image: var(--fel-page-glo
   .fel-bar[data-fel-v2-glass-page] { background-color: var(--fel-bg); }
 }
 
+/* lane/pause-glass: the paused game's card in the same smoked glass ([data-fel-v2-pause-glass], v2PauseGlassProps): the kit's sheet, and the
+   controls card of the tap-to-resume pause. The scrim behind it keeps its darkness and gains the pages' cyan light above and gold below, so the
+   game's own words never read through. A phone draws no blur. Nothing else about the card changes. */
+[data-fel-v2-pause-glass] {
+  --v2-pause-face: linear-gradient(180deg, rgba(19, 32, 48, 0.94) 0%, rgba(8, 12, 19, 0.95) 100%);
+  background-image: radial-gradient(70% 55% at 50% 0%, rgba(0, 229, 255, 0.16) 0%, transparent 70%), radial-gradient(70% 45% at 50% 100%, rgba(255, 215, 0, 0.09) 0%, transparent 70%);
+}
+:is([data-fel-v2-pause-glass] > [role="dialog"], button[data-fel-v2-pause-glass] [data-controls-panel]) {
+  background: var(--v2-pause-face) !important;
+  border-color: rgba(0, 229, 255, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(180, 244, 255, 0.22), 0 0 44px -14px rgba(0, 229, 255, 0.38), 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-fel-v2-pause-glass] > [role="dialog"], button[data-fel-v2-pause-glass] [data-controls-panel]) { -webkit-backdrop-filter: blur(16px) saturate(135%); backdrop-filter: blur(16px) saturate(135%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-fel-v2-pause-glass] { --v2-pause-face: #0d1320; }
+  :is([data-fel-v2-pause-glass] > [role="dialog"], button[data-fel-v2-pause-glass] [data-controls-panel]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 /* Unified HUD Type & Top-HUD safe zone (<= 14.3% viewport height) */
 [data-fel-v2-hud="1"] {
   font-size: max(15px, 0.9375rem);

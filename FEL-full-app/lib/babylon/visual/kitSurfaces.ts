@@ -9,6 +9,7 @@ import { PBRMaterial, RawTexture, Texture, VertexBuffer } from '@babylonjs/core'
 import type { AbstractMesh, Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { encodeDetail } from './groundTextures';
+import { modeIsLocked } from './lockedMode';
 
 /** venue.kitSurfaceV1: 1 = the kit models carry a surface; 0 = flat colour, as before. */
 export const KIT_SURFACE_V1 = 1;
@@ -168,7 +169,8 @@ export function surfaceKitMesh(scene: Scene, mesh: AbstractMesh, kit: string, mo
   // lane/magic-fx repair (2026-12-28): Babylon's fragment shader takes the tangent frame (vTBN) for a detail map, its vertex shader sends one only for a bump map.
   // A model with tangents and no bump map (the mini-arena's walls, columns, banners, statue, tree) so had a shader that never compiled: it was not drawn at
   // all, and the scene was never ready. Nothing reads those tangents, so they go, and the shader works the frame out itself.
-  if (!mat.bumpTexture && mesh.isVerticesDataPresent(VertexBuffer.TangentKind)) (mesh as { removeVerticesData?: (kind: string) => void }).removeVerticesData?.(VertexBuffer.TangentKind);
+  // Karate Endless is locked and stays as it was (lockedMode.ts).
+  if (!mat.bumpTexture && !modeIsLocked(mesh.getScene()) && mesh.isVerticesDataPresent(VertexBuffer.TangentKind)) (mesh as { removeVerticesData?: (kind: string) => void }).removeVerticesData?.(VertexBuffer.TangentKind);
   return kind;
 }
 

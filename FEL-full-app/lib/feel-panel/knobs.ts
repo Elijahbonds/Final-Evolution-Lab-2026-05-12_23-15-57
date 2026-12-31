@@ -6795,7 +6795,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
-    hint: 'Visual upgrade, first pass. Ships off (0). Readable text, easy-to-tap buttons, short animations, no purple.',
+    hint: 'Visual upgrade, first pass. The menus and the pause card (not in the dunk contest, the dunk duel, the endless karate run or the physics arena). Readable text, easy-to-tap buttons, short animations, no purple.',
   },
   {
     id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',

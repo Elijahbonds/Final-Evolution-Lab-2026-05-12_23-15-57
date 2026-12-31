@@ -49,9 +49,15 @@ const wristRoller: Builder = (scene, sk) => {
   return run(scene, sk, 'ex_wrist_roller', 2.0, [at(p(1), 0, true), at(p(-1), 0.5, true), at(p(1), 1.0, true), at(p(-1), 1.5, true)], true);
 };
 
+/** ex_wrist_rotation_bar — a straight bar held out in front at arm's length: both wrists roll it up and down together (lane/workout-moves, 2026-12-29). */
+const wristRotationBar: Builder = (scene, sk) => {
+  const p = (s: number): Pose => ({ bones: { ...STAND, LeftHand: [0, 0, 34 * s], RightHand: [0, 0, -34 * s] }, feet: both(0.14, ANKLE, 0.06), rel: { Left: [0.02, -0.04, 0.545], Right: [-0.02, -0.04, 0.545] }, poles: bothDir(0.6, -1, 0), hipsY: 0 });
+  return run(scene, sk, 'ex_wrist_rotation_bar', 2.0, [at(p(1), 0, true), at(p(-1), 0.8, true), at(p(-1), 1.0, true)], true);
+};
+
 export const GRIP_BUILDERS: readonly [string, Builder][] = [
   ['ex_wrist_curl', wristCurl('ex_wrist_curl', 'seat', true)], ['ex_wrist_curl_down', wristCurl('ex_wrist_curl_down', 'seat', false)],
   ['ex_wrist_curl_one', wristCurl('ex_wrist_curl_one', 'seat', true, true)], ['ex_wrist_curl_one_down', wristCurl('ex_wrist_curl_one_down', 'seat', false, true)],
   ['ex_wrist_curl_bench', wristCurl('ex_wrist_curl_bench', 'bench', true)], ['ex_wrist_curl_bench_down', wristCurl('ex_wrist_curl_bench_down', 'bench', false)],
-  ['ex_wrist_curl_behind', wristCurl('ex_wrist_curl_behind', 'behind', false)], ['ex_wrist_roller', wristRoller],
+  ['ex_wrist_curl_behind', wristCurl('ex_wrist_curl_behind', 'behind', false)], ['ex_wrist_roller', wristRoller], ['ex_wrist_rotation_bar', wristRotationBar],
 ];

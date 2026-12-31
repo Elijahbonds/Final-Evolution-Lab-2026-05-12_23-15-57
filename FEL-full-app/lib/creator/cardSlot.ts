@@ -60,15 +60,16 @@ const SYSTEM_ROWS: Record<string, ButtonRow[]> = {
   karate: [{ input: 'HOLD X', action: 'GUARD', group: 'system' }],
   karate_vs: [{ input: 'HOLD X', action: 'GUARD', group: 'system' }],
   mixedcombat: [{ input: 'HOLD X', action: 'GUARD', group: 'system' }],
+  // lane/touch-words: on touch they are the slices of the ◎ ring (adventure/host/touchRadial)
   // ADVENTURE A4 (2026-10-06): the shoulders, triggers and d-pad the plan's control table puts beside the face verbs
   adventure: [
     { input: 'HOLD B', action: 'SPRINT · CRUISE', group: 'system' },
-    { input: 'R1', action: 'LOCK ON', group: 'system' },
-    { input: 'L1', action: 'GUARD · PARRY', group: 'system' },
-    { input: 'R2', action: 'CAST', group: 'system' },
-    { input: 'L2', action: 'SLOW-TIME', group: 'system' },
-    { input: 'D-PAD ▲', action: 'PARTNER', group: 'system' },
-    { input: 'D-PAD ▼', action: 'FUSE · RIDE', group: 'system' },
+    { input: 'R1', action: 'LOCK ON', group: 'system', touch: '◎ LOCK' },
+    { input: 'L1', action: 'GUARD · PARRY', group: 'system', touch: '◎ GUARD' },
+    { input: 'R2', action: 'CAST', group: 'system', touch: '◎ CAST' },
+    { input: 'L2', action: 'SLOW-TIME', group: 'system', touch: '◎ SLOW' },
+    { input: 'D-PAD ▲', action: 'PARTNER', group: 'system', touch: '◎ PARTNER' },
+    { input: 'D-PAD ▼', action: 'FUSE · RIDE', group: 'system', touch: '◎ FUSE · RIDE' },
     { input: 'D-PAD ◀ ▶', action: 'SPELL SLOT', group: 'system' },
   ],
   // CONTROLLER-TRY-FIX item 4 (C5): the dunk's buttons the face verbs cannot say — on a pad the panel listed SLAM / STYLE / RUN / PROP and

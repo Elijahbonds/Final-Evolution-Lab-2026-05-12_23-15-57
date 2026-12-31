@@ -4115,3 +4115,10 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
    the rest. The locked modes stay as they are. `art.showcaseCourt` therefore ships at 1.
 2. **"Day, then pink."** The new court keeps its clear late-afternoon sky, which turns pink as the match runs down.
 3. **"FEL logo in the sun."** The painted sun stays and the round FEL logo goes in the middle of it, the right way up from the play camera.
+
+## Exercise library: machines and the long band (2026-12-31)
+
+- **Conan's Wheel: "Yes it's a loaded carry".** **Barbell Hack Squat: "No it's a machine".** Both entries, their words and their demos follow.
+- **"Make all the movements accurate to the type of machines they'd use."** Every exercise shown with a machine, cable, sled or strongman's implement is drawn joined to it, and moves the way it makes the body move.
+- **"A pjf band with an anchor point or partner should be most of our database."** Each exercise a long band suits says how to do it with an anchor or a partner, and the demo shows it. `assumption:` a way of doing the
+  exercise, not thousands of copied entries; no brand named in player copy (as on 2026-12-26). Details: `docs/handoff/workout-moves.md`.

@@ -2,6 +2,24 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-eighth entry: the barbell lifts, a long bar on the floor, and a plate
+
+**What a player notices.** Eleven more approved exercises show what they are done with; of 335 done with a weight, 9 are still empty-handed (20 before). Jefferson squats straddle a real bar; the one-arm side deadlift and the one-arm floor press balance one in the
+fist; the barbell glute bridge has it across the hips; the two one-arm long bar rows and the two landmine presses hold the end of a long bar that stands on the floor; Car Drivers turns a plate; wrist rotations roll a bar at arm's length.
+**New loops (3):** `ex_bridge_bar`, `ex_row_long_bar`, `ex_wrist_rotation_bar` (it played the wrist roller, a different exercise). **New drawn gear:** `longbar`, `plate`. New words on a row of `exerciseHold.ts`: `bar`, `pivot`, `plate`.
+Same switch as before (`library.heldGear`), not touched; no new one.
+**`assumption:`** Barbell Curls Lying Against An Incline is done chest down on the bench (its name says against it), so it plays the spider curl; it played the seated incline curl, where a bar would go through the hips.
+**Numbers changed.** Landmine presses: hands 7 cm lower and 5 cm further out at the top, on the circle the bar allows; the two-arm dip is shallower (hips -0.12 -> -0.11, lean 14 -> 9 degrees). One-arm floor press: hand 9 cm wider at the bottom, over the elbow.
+Jefferson squat: hands 7 to 9 cm lower and closer in, shoulders 10 degrees down, so the bar clears the hips.
+**Lists:** form 297, contact pass 196, motion 57: unchanged; none of the eleven is on them.
+**New test file:** `lib/library/barbellInHand.test.ts` (14). No existing test file edited. The probe `gear.ts` reads a long bar and a one-fist bar too; its limits are unchanged.
+**Seen on the real library screen (phone size):** nine of the eleven; the bent-over long bar row plays the same loop as the other row, the incline curl in stills only. The long bar's foot is past the edge of the round floor, and the landmine's runs out of the picture.
+**Checks here:** types clean; near tests 2,143 passed; all 241 headless suites green (11 more need a database and were skipped here), form 9, motion 14, gear 4 and library 30/30 among them. Full unit tests: 39,152 passed, none failed, 72 skipped and 1 to do.
+**Sha:** a477e38c8. **CI:** not pushed (the owner asked for commits only).
+
+**Left of the 9:** bar rows lying on a bench (2: the bar meets the bench), Clean from Blocks, the kneeling jump (plates through the floor), the renegade row and the close push-up (hands on handles on the floor), the one-leg seated calf raise (weight on the knee),
+the lunge pass-through, the weighted sissy squat.
+
 ## 2026-12-29, twenty-seventh entry: nine lifts whose weight used to pass through the body
 
 **What a player notices.** The kettlebell jerks (one and two), the double kettlebell snatch, the one-arm upright row, the one-arm kettlebell Arnold press, the one-arm preacher curl, the lying one-arm raise, the muscle snatch and the front raise with pullover
@@ -239,7 +257,7 @@ medicine-ball full twist), the lying quad stretch, the bench sprint. 8 new loops
 **The 82 left** are, by what they lack: a partner (seated and lying glute, groin, hamstring and shoulder stretches); a machine or ball that has to move with the body (elliptical, stairs, ball pull-in, ball leg curl,
 suspension straps, sled harness, tire, rope); one bell passed or held in ways no loop has yet (figure 8, get-ups, windmill variants, open-palm cleans); running and jumping drills over a distance (carioca, starts, bounds).
 The cue card is the honest answer for the first two until the stage can move what it draws.
-**Found, not touched:** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
+**Found (settled by the owner 2026-12-31: a loaded carry; a machine):** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
 
 **Sha:** d2a73eb53. **CI:** all green on 64e7b966a, the build included.
 
@@ -635,3 +653,24 @@ The probes need `public/models/fel-hero.glb` and `public/models/candidates/fel-k
 ## Open questions for the owner
 
 None blocks the work. When a film exists: should the bar and dumbbells be drawn by default (`library.heldGear` to 1)?
+
+## 2026-12-31, the machine's own movement, and the long band
+
+**The owner's words.** "Yes it's a loaded carry" (Conan's Wheel). "No it's a machine" (Barbell Hack Squat). "Make all the movements accurate to the type of machines they'd use." "A pjf band with an anchor point or
+partner should be most of our database."
+
+**What a player notices.** The 171 exercises shown with a machine, a cable, a sled or a strongman's implement are now joined to it: the guided bar runs on its rails, the cable comes from its pulley (low, chest or high), the
+pads and handles move with the body, the sled follows its straps, the tire tips. 24 new loops (`exerciseMachines.ts`). 14 entries say what their machine is, not another movement (`scripts/library/machineEntries.ts`).
+The exercise sheet has "Band + anchor" and "Band + partner" where a long band suits the exercise, with a line on how to set it up, and the demo plays that way. The library's equipment filter has "Long band + anchor or partner".
+
+**Where it lives.** `lib/library/rigs.ts` (what is drawn: data), `lib/babylon/library/rigDraw.ts` (draws it and carries it with the body), `lib/library/longBand.ts` (the band ways, by family), `components/library/band-ways.tsx`.
+Drawn by the same knob as the weights (`library.heldGear`, 1). No new switch.
+
+**How much a band does.** 57% of the 873 exercises shown and 71% of all 5,026 (`scripts/probes/workout-moves/band-cover.ts`). Not offered: stretches, foam rolling, box and depth jumps, the Olympic lifts, wrist and neck work, cardio machines.
+
+**assumption:** the library was not copied out again as 3,500 band entries; each exercise carries its band way. No brand is named in what a player reads. The Barbell Hack Squat's barbell is the plates the machine is loaded with (equipment: machine, plate).
+Drag Curl was tagged a sled: it is a barbell curl. The tire is let down again so the loop closes. Pulley heights, handle places and all new wording are first values, for the owner's eye.
+
+**Left.** Five cable exercises still have no demo: the Bosu ball crunch with side bends, the incline pushdown, the judo flip, the Russian twist, the one-arm high-pulley side bend. The partner is a plain figure that stands still.
+
+**See it.** `scripts/probes/workout-moves/sheet.sh out.jpg 6 55 '#leg-press:3' '#barbell-squat:3!partner'`; `machines.ts` lists every machine exercise with its loop and rig; `form-one.ts <clip>` reads one loop against the form guard.

@@ -120,6 +120,22 @@ function stanceClip(base: string, re: RegExp, actions: Readonly<Record<string, s
 /** Every rule (first match wins). DEMO_CLIPS (below) is the set of loops these name; demo.test.ts holds the hoops ones
  *  equal to the stage scope's borrow list (clipScope LIBRARY_HOOPS_BORROW). */
 export const DEMO_RULES: readonly DemoRule[] = [
+  // THE MACHINE'S OWN MOVEMENT (lane/workout-moves, owner 2026-12-31; exerciseMachines.ts, drawn by rigs.ts): the guided bar goes straight up and down; the
+  // seated machines are sat in; the cardio machines, the sled and the strongman's implements have loops of their own
+  { clip: (b) => ({ 'smith-bench-press': 'ex_smith_bench', 'smith-clos-grip-bench-press': 'ex_smith_bench_close', 'smith-inclin-bench-press': 'ex_smith_incline', 'declin-smith-press': 'ex_smith_decline' } as Record<string, string>)[b] ?? null, families: ['bench-press'], bases: /^(smith-bench-press|smith-clos-grip-bench-press|smith-inclin-bench-press|declin-smith-press)$/, emits: ['ex_smith_bench', 'ex_smith_bench_close', 'ex_smith_incline', 'ex_smith_decline'] },
+  { clip: 'ex_smith_press', families: ['overhead-press'], bases: /^smith-overhead-shoulder-press$/ },
+  { clip: 'ex_smith_squat', families: ['leg-press-hack'], bases: /^smith-squat$/ },
+  { clip: 'ex_smith_pistol', families: ['single-leg-squat'], bases: /^smith-pistol-squat$/ },
+  { clip: 'ex_smith_row', families: ['row'], bases: /^smith-bent-over-row$/ },
+  { clip: 'ex_smith_rdl', families: ['rdl'], bases: /^smith-stiff-leg-deadlift$/ },
+  { clip: 'ex_smith_upright_one', families: ['upright-row-shrug'], bases: /^smith-singl-arm-upright-row$/ },
+  { clip: 'ex_smith_clean', families: ['clean'], bases: /^smith-hang-power-clean$/ },
+  { clip: 'ex_smith_lunge_jump', families: ['sprint-drill'], bases: /^lung-sprint$/ },   // (its source is a split jump under a guided bar)
+  { clip: 'ex_smith_calf', families: ['calf-raise'], bases: /^smith-calf-rais$/ },
+  { clip: 'ex_ab_machine', families: ['flexion'], bases: /^ab-crunch$/ },
+  { clip: (b) => ({ 'elliptical-trainer': 'ex_elliptical', stairmaster: 'ex_stair_climber', 'step-mill': 'ex_step_mill', 'air-bik': 'ex_air_bike' } as Record<string, string>)[b] ?? null, families: ['cardio'], bases: /^(elliptical-trainer|stairmaster|step-mill|air-bik)$/, emits: ['ex_elliptical', 'ex_stair_climber', 'ex_step_mill', 'ex_air_bike'] },
+  { clip: (b) => ({ 'conan-wheel': 'ex_carry_zercher', 'sled-drag-harness': 'ex_sled_harness', 'forward-drag-press': 'ex_sled_press_walk', 'tir-flip': 'ex_tire_flip', 'circus-bell': 'ex_circus_bell' } as Record<string, string>)[b] ?? null, families: ['carry'], bases: /^(conan-wheel|sled-drag-harness|forward-drag-press|tir-flip|circus-bell)$/, emits: ['ex_carry_zercher', 'ex_sled_harness', 'ex_sled_press_walk', 'ex_tire_flip', 'ex_circus_bell'] },
+  { clip: 'ex_pull_apart', families: ['rear-delt-face-pull'], bases: /^sled-revers-fly$/ },
   // ── lane/workout-moves (2026-12-29, the fourth batch): exerciseGymRest.ts, and five that are a loop already here ──
   { clip: 'ex_supine_butterfly', families: ['stretch-hip'], bases: /^lying-bent-leg-groin$/ },
   { clip: 'ex_side_floor_reach', families: ['stretch-upper'], bases: /^sid-lying-floor-stretch$/ },
@@ -285,17 +301,17 @@ export const DEMO_RULES: readonly DemoRule[] = [
   // PROGRAM-ASK-2 (2026-11-02): + 'band' — the Band Split Squat (data/library/authored/b5-program-ask.json) is the same movement
   { clip: 'ex_split_squat', families: ['split-squat'], bases: /^(bw|offset-kb|landmine|band)$/ },
   { clip: 'ex_bridge', families: ['bridge'], bases: /^(bw|mini-band)$/ },
-  { clip: 'ex_bridge', families: ['bridge-thrust'], bases: /^(glut-bridg|hip-lift)$/ },
+  { clip: (_, eq) => (eq.includes('barbell') ? 'ex_bridge_bar' : 'ex_bridge'), families: ['bridge-thrust'], bases: /^(glut-bridg|hip-lift)$/, emits: ['ex_bridge', 'ex_bridge_bar'] },
   { clip: 'ex_bridge', families: ['db-hinge'], bases: /^bridge$/ },
   // (with a barbell it is across the upper back, and a shrug's hangs in front of the thighs: lane/workout-moves, 2026-12-29)
-  { clip: (_, eq) => (eq.includes('barbell') ? 'ex_calf_raise_bar' : 'ex_calf_raise'), families: ['calf-raise'], bases: /^(stand-calf-rais|calf-rais|smith-calf-rais|rock-stand-calf-rais)$/, emits: ['ex_calf_raise', 'ex_calf_raise_bar'] },
+  { clip: (b, eq) => (eq.includes('barbell') ? 'ex_calf_raise_bar' : eq.includes('machine') && b === 'stand-calf-rais' ? 'ex_machine_calf' : 'ex_calf_raise'), families: ['calf-raise'], bases: /^(stand-calf-rais|calf-rais|rock-stand-calf-rais)$/, emits: ['ex_calf_raise', 'ex_calf_raise_bar', 'ex_machine_calf'] },
   { clip: 'ex_calf_raise', families: ['calf-capacity'], bases: /^straight-double-slow$/ },
   // LIBRARY-ANATOMY-2: off a step, the heels drop below it (the first pass showed the flat raise)
   { clip: 'ex_calf_raise_step', families: ['calf-capacity'], bases: /^straight-double-step$/ },
   // ── upper body ──
   { clip: 'ex_press', families: ['overhead-press'], bases: /^(shoulder-press|stand-press|db-standing|stand-palm-press|two-arm-military-press|stand-military-press|bb|shoulder-military-press)$/ },
   { clip: 'ex_seated_press', families: ['overhead-press'], bases: /^(seat-press|db-seated|seat-shoulder-press|seat-military-press)$/ },
-  { clip: 'ex_curl', families: ['curl'], bases: /^(bicep-curl|stand-bicep-curl|hammer-curl|curl|ez-bar-curl|clos-grip-ez-bar-curl|clos-grip-stand-curl|stand-revers-curl|revers-curl|stand-inner-bicep-curl)$/ },
+  { clip: (_b, eq) => (eq.includes('machine') ? 'ex_preacher_curl' : 'ex_curl'), emits: ['ex_curl', 'ex_preacher_curl'], families: ['curl'], bases: /^(bicep-curl|stand-bicep-curl|hammer-curl|curl|ez-bar-curl|clos-grip-ez-bar-curl|clos-grip-stand-curl|stand-revers-curl|revers-curl|stand-inner-bicep-curl)$/ },
   { clip: 'ex_seated_curl', families: ['curl'], bases: /^(seat-curl|seat-inner-bicep-curl)$/ },
   { clip: 'ex_curl', families: ['arm-accessory'], bases: /^(band-curl|tempo-curl)$/ },
   { clip: 'ex_lateral_raise', families: ['raise'], bases: /^(sid-lateral-rais|lateral-rais)$/ },
@@ -310,7 +326,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_skull_crusher', families: ['triceps'], bases: /^(lying-tricep-extension|lying-tricep-press|skull-crusher|ez-bar-skull-crusher)$/ },
   { clip: 'ex_pushdown', families: ['triceps'], bases: /^(tricep-pushdown|revers-grip-tricep-pushdown)$/ },
   { clip: 'ex_pushdown', families: ['triceps-accessory'], bases: /^band-pushdown$/ },
-  { clip: 'ex_bench_press', families: ['bench-press'], bases: /^(bench-press|bench-press-medium-grip|bench-press-powerlift|bench-press-chain|bench-press-neutral-grip|clos-grip-bench-press|wid-grip-bench-press|technique)$/ },
+  { clip: (_b, eq) => (eq.includes('machine') ? 'ex_chest_press_seat' : 'ex_bench_press'), emits: ['ex_bench_press', 'ex_chest_press_seat'], families: ['bench-press'], bases: /^(bench-press|bench-press-medium-grip|bench-press-powerlift|bench-press-chain|bench-press-neutral-grip|clos-grip-bench-press|wid-grip-bench-press|technique)$/ },
   { clip: 'ex_floor_press', families: ['bench-press'], bases: /^floor-press$/ },
   { clip: 'ex_floor_press', families: ['db-press'], bases: /^kb-floor$/ },
   { clip: 'ex_incline_press', families: ['bench-press'], bases: /^(inclin-bench-press-medium-grip|hammer-grip-inclin-bench-press|inclin-bench-palm-fac)$/ },
@@ -825,7 +841,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_incline_t', families: ['raise'], bases: /^lying-rear-lateral-rais$/ },
   { clip: 'ex_seated_press', families: ['overhead-press'], bases: /^smith-overhead-shoulder-press$/ },
   { clip: 'ex_press_alt', families: ['overhead-press'], bases: /^seesaw-press$/ },
-  { clip: 'ex_row_one', families: ['row'], bases: /^(bent-over-singl-arm-long-bar-row|singl-arm-long-bar-row)$/ },
+  { clip: 'ex_row_long_bar', families: ['row'], bases: /^(bent-over-singl-arm-long-bar-row|singl-arm-long-bar-row)$/ },
   { clip: 'ex_seated_row', families: ['row'], bases: /^leverag-iso-row$/ },
   { clip: 'ex_cable_row_one', families: ['row'], bases: /^shotgun-row$/ },
   // DEMO-LOOPS-6: the grip family's wrist curls (anim/authored/exerciseGrip.ts), each against its source: sitting with the
@@ -907,7 +923,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   // way the preacher pad does (flag); the lying high-pulley curl folds the forearms down to the chin from upper arms
   // straight up — the skull crusher's arm path, palms up (flag)
   { clip: 'ex_curl', families: ['curl'], bases: /^hammer-curl-rop-attachment$/ },
-  { clip: 'ex_incline_curl', families: ['curl'], bases: /^curl-lying-against-inclin$/ },
+  { clip: 'ex_spider_curl', families: ['curl'], bases: /^curl-lying-against-inclin$/ },
   { clip: 'ex_preacher_curl_one', families: ['curl'], bases: /^stand-singl-arm-curl-over-inclin-bench$/ },
   { clip: 'ex_skull_crusher', families: ['curl'], bases: /^lying-clos-grip-bar-curl-high-pulley$/ },
   { clip: 'ex_cross_hammer', families: ['curl'], bases: /^cross-body-hammer-curl$/ },
@@ -1016,7 +1032,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_chest_row', families: ['row'], bases: /^lying-camber-row$/ },
   { clip: 'ex_row', families: ['row'], bases: /^straight-bar-bench-mid-row$/ },
   { clip: 'ex_inverted_row', families: ['row'], bases: /^suspend-row$/ },
-  { clip: 'ex_wrist_roller', families: ['row'], bases: /^wrist-rotation-straight-bar$/ },
+  { clip: 'ex_wrist_rotation_bar', families: ['row'], bases: /^wrist-rotation-straight-bar$/ },
   // DEMO-LOOPS-10 (anim/authored/exerciseFamilies10.ts), each read against the entry's free-exercise-db source
   // (scripts/probes/demo-loops/source-text.mjs). The hamstrings: the 90/90, the chair stretch, the leg-up stretch, the runner's
   // stretch, the leg grab; the belt stretches play their position (flag: the belt is not drawn — the lying hamstring stretch
@@ -1263,7 +1279,7 @@ const RULES_BY_FAMILY: ReadonlyMap<string, readonly DemoRule[]> = (() => {
 export const ISO_HOLD_SEC: Readonly<Record<string, number>> = {
   ex_squat: 1.2, ex_squat_bar: 1.2, ex_hinge: 1.15, ex_good_morning: 1.15, ex_split_squat: 1.05, ex_lunge: 1.3, ex_reverse_lunge: 1.3,
   ex_press: 0.38, ex_curl: 0.4, ex_lateral_raise: 0.85, ex_front_raise: 0.85, ex_row: 0.85, ex_upright_row: 0.85, ex_shrug: 0.65,
-  ex_triceps_overhead: 0.4, ex_pushdown: 0.75, ex_pushup: 0.95, ex_bridge: 1.0, ex_calf_raise: 0.8, ex_crunch: 0.85,
+  ex_triceps_overhead: 0.4, ex_pushdown: 0.75, ex_pushup: 0.95, ex_bridge: 1.0, ex_bridge_bar: 1.0, ex_calf_raise: 0.8, ex_crunch: 0.85,
   ex_seated_press: 0.38, ex_seated_curl: 0.4, ex_seated_lateral_raise: 0.85, ex_seated_triceps: 0.4, ex_bench_press: 1.1, ex_floor_press: 1.0,
   ex_skull_crusher: 1.0, ex_incline_press: 1.1,
   // LIBRARY-ANATOMY-2: a one-arm or kneeling loop holds where its two-arm lift does (the same two poses, the same timing)
@@ -1377,7 +1393,7 @@ export const DEMO_CLIPS: readonly string[] = (() => {
 })();
 
 /** Floor loops: the stage frames these from the side, low (a push-up seen from the front is a head). */
-export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_supine_butterfly', 'ex_side_floor_reach', 'ex_ball_chest_stretch', 'ex_shin_smr', 'ex_neck_smr', 'ex_supine_throw', 'ex_seat_biceps_stretch', 'ex_leg_raise_floor', 'ex_crunch_ball_legs', 'ex_bridge_ball', 'ex_pushup_ball', 'ex_press_situp', 'ex_hip_raise_bar', 'ex_leg_press_bar', 'ex_wipers', 'ex_side_lying_raise', 'ex_plank_pike', 'ex_plank_press_up', 'ex_oblique_crunch', 'ex_rollout_knees', 'ex_lat_smr', 'ex_copenhagen_long', 'ex_side_plank_short', 'ex_side_plank_dip', 'ex_side_plank_reach_through', 'ex_side_plank_arm_reach', 'ex_couch_liftoff', 'ex_pigeon_liftoff', 'ex_ninety_liftoff', 'ex_snow_angel_floor', 'ex_bridge_sl_hug', 'ex_bridge_sl_load', 'ex_frog_pump', 'ex_plank_long', 'ex_plank_long_leg', 'ex_plank_long_reach', 'ex_plank_long_knee', 'ex_plank_bird_dog', 'ex_bird_dog_hover', 'ex_reverse_plank_leg', 'ex_dead_bug_legs', 'ex_dead_bug_wall', 'ex_dead_bug_press', 'ex_pushup_staggered', 'ex_pushup_one_arm', 'ex_pushup_eccentric', 'ex_prone_y', 'ex_prone_w', 'ex_prone_yt', 'ex_ham_9090', 'ex_ham_leg_up', 'ex_lying_leg_out', 'ex_lying_leg_across', 'ex_runner_stretch', 'ex_leg_grab', 'ex_quad_allfours', 'ex_prone_quad', 'ex_half_locust', 'ex_side_quad', 'ex_seat_calf_stretch', 'ex_butterfly_curl', 'ex_side_crunch', 'ex_side_jackknife', 'ex_donkey_kick', 'ex_prone_back_curl', 'ex_it_band_smr', 'ex_peroneal_smr', 'ex_supine_windmill', 'ex_iron_cross_stretch', 'ex_hamstring_smr', 'ex_quad_smr', 'ex_upper_back_smr', 'ex_lower_back_smr', 'ex_supine_chest_throw', 'ex_supine_throw_one', 'ex_renegade_row', 'ex_quad_t_rot', 'ex_ninety_turn', 'ex_knee_across', 'ex_lying_cable_curl', 'ex_dancer_stretch', 'ex_floor_press_one', 'ex_floor_press_alt', 'ex_groiner', 'ex_hip_circle_quad', 'ex_stepin_climber', 'ex_leg_pull_in', 'ex_crunch_weight', 'ex_frog_situp', 'ex_cocoon', 'ex_bottoms_up', 'ex_butterfly_side_reach', 'ex_crunch_overhead', 'ex_crunch_tuck', 'ex_russian_twist', 'ex_leg_raise_back', 'ex_pushup', 'ex_plank', 'ex_plank_high', 'ex_mountain_climber', 'ex_bridge', 'ex_dead_bug', 'ex_bird_dog', 'ex_crunch', 'ex_floor_press', 'ex_spiderman_pushup', 'ex_archer_pushup', 'ex_prone_t', 'ex_adductor_squeeze', 'ex_copenhagen_knee', 'ex_copenhagen_raise_knee', 'ex_calf_smr', 'ex_piriformis_smr'].concat(
+export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_bridge_bar', 'ex_supine_butterfly', 'ex_side_floor_reach', 'ex_ball_chest_stretch', 'ex_shin_smr', 'ex_neck_smr', 'ex_supine_throw', 'ex_seat_biceps_stretch', 'ex_leg_raise_floor', 'ex_crunch_ball_legs', 'ex_bridge_ball', 'ex_pushup_ball', 'ex_press_situp', 'ex_hip_raise_bar', 'ex_leg_press_bar', 'ex_wipers', 'ex_side_lying_raise', 'ex_plank_pike', 'ex_plank_press_up', 'ex_oblique_crunch', 'ex_rollout_knees', 'ex_lat_smr', 'ex_copenhagen_long', 'ex_side_plank_short', 'ex_side_plank_dip', 'ex_side_plank_reach_through', 'ex_side_plank_arm_reach', 'ex_couch_liftoff', 'ex_pigeon_liftoff', 'ex_ninety_liftoff', 'ex_snow_angel_floor', 'ex_bridge_sl_hug', 'ex_bridge_sl_load', 'ex_frog_pump', 'ex_plank_long', 'ex_plank_long_leg', 'ex_plank_long_reach', 'ex_plank_long_knee', 'ex_plank_bird_dog', 'ex_bird_dog_hover', 'ex_reverse_plank_leg', 'ex_dead_bug_legs', 'ex_dead_bug_wall', 'ex_dead_bug_press', 'ex_pushup_staggered', 'ex_pushup_one_arm', 'ex_pushup_eccentric', 'ex_prone_y', 'ex_prone_w', 'ex_prone_yt', 'ex_ham_9090', 'ex_ham_leg_up', 'ex_lying_leg_out', 'ex_lying_leg_across', 'ex_runner_stretch', 'ex_leg_grab', 'ex_quad_allfours', 'ex_prone_quad', 'ex_half_locust', 'ex_side_quad', 'ex_seat_calf_stretch', 'ex_butterfly_curl', 'ex_side_crunch', 'ex_side_jackknife', 'ex_donkey_kick', 'ex_prone_back_curl', 'ex_it_band_smr', 'ex_peroneal_smr', 'ex_supine_windmill', 'ex_iron_cross_stretch', 'ex_hamstring_smr', 'ex_quad_smr', 'ex_upper_back_smr', 'ex_lower_back_smr', 'ex_supine_chest_throw', 'ex_supine_throw_one', 'ex_renegade_row', 'ex_quad_t_rot', 'ex_ninety_turn', 'ex_knee_across', 'ex_lying_cable_curl', 'ex_dancer_stretch', 'ex_floor_press_one', 'ex_floor_press_alt', 'ex_groiner', 'ex_hip_circle_quad', 'ex_stepin_climber', 'ex_leg_pull_in', 'ex_crunch_weight', 'ex_frog_situp', 'ex_cocoon', 'ex_bottoms_up', 'ex_butterfly_side_reach', 'ex_crunch_overhead', 'ex_crunch_tuck', 'ex_russian_twist', 'ex_leg_raise_back', 'ex_pushup', 'ex_plank', 'ex_plank_high', 'ex_mountain_climber', 'ex_bridge', 'ex_dead_bug', 'ex_bird_dog', 'ex_crunch', 'ex_floor_press', 'ex_spiderman_pushup', 'ex_archer_pushup', 'ex_prone_t', 'ex_adductor_squeeze', 'ex_copenhagen_knee', 'ex_copenhagen_raise_knee', 'ex_calf_smr', 'ex_piriformis_smr'].concat(
   // LIBRARY-ANATOMY-2: the floor positions and every flow (a flow spends most of its time on the floor)
   ['dog', 'child', 'pigeon', 'halfsplit', 'lowlunge', 'kneel', 'ninety', 'shinbox', 'catcamel', 'thread', 'bear', 'cobra', 'lizard', 'butterfly', 'couch', 'frog', 'spider', 'inchworm',
     'supine', 'supine9090', 'legsup', 'kneehug', 'oneknee', 'happybaby', 'kneerock', 'figure4', 'lyinghams', 'prone', 'pike', 'straddle', 'switch', 'rockback', 'childside', 'dogpedal',
@@ -1397,7 +1413,7 @@ export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_supine_butterfly', 
 export const TRAVEL_CLIPS: Readonly<Record<string, 'forward' | 'lateral' | 'both'>> = {
   // DEMOS-FIX: the walking lunges (two steps forward and the walk back); the lateral bear crawl
   // (the loaded carries: four steps forward and four back)
-  ex_carry: 'forward', ex_carry_rack: 'forward', ex_carry_overhead: 'forward', ex_carry_suitcase: 'forward', ex_carry_goblet: 'forward', ex_carry_hug: 'forward', ex_carry_yoke: 'forward', ex_sled_drag_back: 'forward', ex_sled_overhead_back: 'forward', ex_bear_crawl: 'forward', ex_leopard_crawl: 'forward', ex_crab_walk: 'forward',
+  ex_carry: 'forward', ex_carry_rack: 'forward', ex_carry_overhead: 'forward', ex_carry_suitcase: 'forward', ex_carry_goblet: 'forward', ex_carry_hug: 'forward', ex_carry_yoke: 'forward', ex_carry_zercher: 'forward', ex_sled_harness: 'forward', ex_sled_press_walk: 'forward', ex_tire_flip: 'forward', ex_sled_drag_back: 'forward', ex_sled_overhead_back: 'forward', ex_bear_crawl: 'forward', ex_leopard_crawl: 'forward', ex_crab_walk: 'forward',
   ex_walking_lunge: 'forward', ex_walking_lunge_bar: 'forward', ex_walking_lunge_bw: 'forward', ex_bear_lateral: 'lateral', ex_knee_hug_walk: 'forward',
   ex_approach_one: 'forward', ex_approach_two: 'forward', ex_approach_jump_one_step: 'forward', ex_approach_jump_two_step: 'forward', ex_approach_jump_three_step: 'forward', ex_approach_jump_one_foot: 'forward',
   ex_decel_stick: 'forward', ex_jump_stop: 'forward', ex_broad_jump_stick: 'forward', ex_two_point_start: 'forward', ex_power_layup: 'forward', ex_catch_shoot_hop: 'forward',
@@ -1411,7 +1427,7 @@ export const TRAVEL_CLIPS: Readonly<Record<string, 'forward' | 'lateral' | 'both
   // DEMO-LOOPS-9: three hurdle hops forward and the walk back; the long jump to the side and back
   ex_hurdle_hops: 'forward', ex_side_long_jump: 'lateral',
 };
-export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_ball_float', 'ex_sledge_swing', 'ex_glute_ham_raise', 'ex_bar_triceps', 'ex_foot_smr', 'ex_hug_ball', 'ex_ball_back_ext', 'ex_decline_pullover', 'ex_decline_press_skull', 'ex_high_bench_curl', 'ex_bb_jerk_balance', 'ex_ball_crunch', 'ex_bike', 'ex_bike_recumbent', 'ex_row_machine', 'ex_dip_machine', 'ex_jefferson_squat', 'ex_rear_delt_row', 'ex_reverse_crunch_decline', 'ex_neck_plate_up', 'ex_neck_plate_down', 'ex_neck_harness', 'ex_pistol_bar', 'ex_donkey_calf', 'ex_toe_raise_bar', 'ex_reverse_hyper', 'ex_wall_calf_forearms', 'ex_sissy_squat', 'ex_good_morning_seat', 'ex_bb_block_clean', 'ex_bb_block_power_clean', 'ex_bb_block_snatch', 'ex_bb_block_power_snatch', 'ex_bb_hang_power_clean', 'ex_db_clean', 'ex_jefferson_curl', 'ex_leg_press', 'ex_hack_squat', 'ex_lunge_pass', 'ex_spinal_wave', 'ex_kb_hike_pass', 'ex_ankling', 'ex_straight_leg_run', 'ex_fast_leg', 'ex_wall_hinge', 'ex_hip_airplane_free', 'ex_split_squat_supported', 'ex_gorilla_row', 'ex_landmine_press_hk', 'ex_pulldown_hk_one', 'ex_hinge', 'ex_good_morning', 'ex_row', 'ex_row_one', 'ex_row_alt', 'ex_kickback', 'ex_kickback_one', 'ex_press_hk', 'ex_press_hk_one', 'ex_press_hk_alt',
+export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_smith_rdl', 'ex_smith_pistol', 'ex_smith_row', 'ex_smith_lunge_jump', 'ex_smith_clean', 'ex_elliptical', 'ex_stair_climber', 'ex_step_mill', 'ex_air_bike', 'ex_ball_float', 'ex_sledge_swing', 'ex_glute_ham_raise', 'ex_bar_triceps', 'ex_foot_smr', 'ex_hug_ball', 'ex_ball_back_ext', 'ex_decline_pullover', 'ex_decline_press_skull', 'ex_high_bench_curl', 'ex_bb_jerk_balance', 'ex_ball_crunch', 'ex_bike', 'ex_bike_recumbent', 'ex_row_machine', 'ex_dip_machine', 'ex_jefferson_squat', 'ex_rear_delt_row', 'ex_reverse_crunch_decline', 'ex_neck_plate_up', 'ex_neck_plate_down', 'ex_neck_harness', 'ex_pistol_bar', 'ex_donkey_calf', 'ex_toe_raise_bar', 'ex_reverse_hyper', 'ex_wall_calf_forearms', 'ex_sissy_squat', 'ex_good_morning_seat', 'ex_bb_block_clean', 'ex_bb_block_power_clean', 'ex_bb_block_snatch', 'ex_bb_block_power_snatch', 'ex_bb_hang_power_clean', 'ex_db_clean', 'ex_jefferson_curl', 'ex_leg_press', 'ex_hack_squat', 'ex_lunge_pass', 'ex_spinal_wave', 'ex_kb_hike_pass', 'ex_ankling', 'ex_straight_leg_run', 'ex_fast_leg', 'ex_wall_hinge', 'ex_hip_airplane_free', 'ex_split_squat_supported', 'ex_gorilla_row', 'ex_landmine_press_hk', 'ex_pulldown_hk_one', 'ex_hinge', 'ex_good_morning', 'ex_row', 'ex_row_one', 'ex_row_long_bar', 'ex_row_alt', 'ex_kickback', 'ex_kickback_one', 'ex_press_hk', 'ex_press_hk_one', 'ex_press_hk_alt',
   'ex_sl_rdl', 'ex_kickstand_rdl', 'ex_nordic', 'ex_squat_thrust', 'ex_burpee', 'ex_high_knees', 'ex_butt_kicks', 'ex_a_skip', 'ex_b_skip', 'ex_power_skip', 'ex_seated_kickback', 'ex_seated_kickback_one', 'ex_seated_row', 'ex_seated_row_one',
   // DEMO-LOOPS: read from the side
   'ex_sl_squat_partial', 'ex_supported_sl_rdl', 'ex_hip_airplane', 'ex_two_point_start', 'ex_arm_swing', 'ex_broad_jump_stick', 'ex_sl_hop_stick', 'ex_snap_down', 'ex_cmj_dip', 'ex_decel_stick', 'ex_jump_stop',
@@ -1441,7 +1457,7 @@ export type DemoProp = 'seat' | 'bench' | 'incline' | 'box' | 'boxside' | 'stepb
   | 'pullbar' | 'lowbar' | 'dipbars' | 'dipbench' | 'legcurl' | 'proneincline' | 'decline' | 'preacher' | 'wall' | 'calfstep' | 'wallback' | 'rowseat' | 'dowel' | 'cphbench' | 'roller' | 'rollerseat'
   | 'doorpost' | 'doorway' | 'seatwall' | 'rollerthigh' | 'rollerquad' | 'rollerback' | 'rollerlow' | 'rollerit' | 'rollershin' | 'wallhinge' | 'wallhead' | 'lowbarfeet' | 'hyper45' | 'legpress' | 'hackpad' | 'rollerlat' | 'cphlong'
   | 'feetbox' | 'lowstep' | 'rowbench' | 'kneelbench' | 'rails' | 'ramp' | 'lyingpad'
-  | 'forearmbench' | 'rings' | 'ballside' | 'ballbelly' | 'hamraise' | 'waistbar' | 'rollershins' | 'seatroller' | 'rollerneck' | 'ballkneel' | 'ballhips' | 'highbench' | 'ballback' | 'ballcalves' | 'ballshoulders' | 'ballfeet' | 'bike' | 'recumbent' | 'rower' | 'headhigh' | 'neckbench' | 'neckbenchprone' | 'donkey' | 'heelblock' | 'hyperpad';
+  | 'forearmbench' | 'rings' | 'ballside' | 'ballbelly' | 'hamraise' | 'waistbar' | 'rollershins' | 'seatroller' | 'rollerneck' | 'ballkneel' | 'ballhips' | 'highbench' | 'ballback' | 'ballcalves' | 'ballshoulders' | 'ballfeet' | 'bike' | 'recumbent' | 'rower' | 'headhigh' | 'neckbench' | 'neckbenchprone' | 'donkey' | 'heelblock' | 'hyperpad' | 'elliptical' | 'stepper' | 'stepmill' | 'fanbike';
 /** A plain box (metres, the body's frame: +x its right, +y up, +z its front; rx tips it about x — NEGATIVE RAISES ITS +z (FRONT) END on the stage
  *  (measured 2026-12-26 on the preacher pad; this line said the −z end, and the pad was authored to it, backwards).
  *  (The stage puts the body's +x at its own −x: the spawned root carries the importer's mirror.) */
@@ -1567,6 +1583,11 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   donkey: [{ w: 0.50, h: 0.20, d: 0.30, y: 0.10, z: 0.33 }, { w: 0.95, h: 0.64, d: 0.30, y: 0.32, z: 0.78 }],
   heelblock: [{ w: 0.50, h: 0.05, d: 0.16, y: 0.025, z: 0.01 }],
   hyperpad: [{ w: 0.34, h: 0.08, d: 0.74, y: 0.83, z: 0.38 }, { w: 0.10, h: 0.79, d: 0.10, y: 0.395, z: 0.38 }],
+  // the cardio machines' frames (exerciseMachines.ts); what turns, sinks and swings with the feet and hands is lib/library/rigs.ts
+  elliptical: [{ w: 0.10, h: 0.30, d: 0.62, y: 0.25, z: 0.05 }, { w: 0.12, h: 0.10, d: 1.60, y: 0.05, z: 0.10 }, { w: 0.10, h: 0.52, d: 0.52, y: 0.34, z: -0.56, cyl: true }, { w: 0.10, h: 1.10, d: 0.08, y: 0.60, z: 0.62 }, { w: 0.32, h: 0.20, d: 0.05, y: 1.24, z: 0.62, rx: 0.3 }],
+  stepper: [{ w: 0.50, h: 0.12, d: 0.90, y: 0.06, z: 0.24 }, { w: 0.14, h: 1.30, d: 0.10, y: 0.65, z: 0.62 }, { w: 0.035, h: 0.035, d: 0.62, x: -0.30, y: 1.11, z: 0.34 }, { w: 0.035, h: 0.035, d: 0.62, x: 0.30, y: 1.11, z: 0.34 }, { w: 0.60, h: 0.04, d: 0.04, y: 1.11, z: 0.64 }, { w: 0.32, h: 0.20, d: 0.05, y: 1.36, z: 0.62, rx: 0.3 }],
+  stepmill: [{ w: 0.035, h: 0.035, d: 0.44, x: -0.32, y: 1.37, z: 0.46 }, { w: 0.035, h: 0.035, d: 0.44, x: 0.32, y: 1.37, z: 0.46 }, { w: 0.05, h: 0.05, d: 1.10, x: -0.36, y: 1.16, z: 0.30, rx: -0.35 }, { w: 0.05, h: 0.05, d: 1.10, x: 0.36, y: 1.16, z: 0.30, rx: -0.35 }, { w: 0.05, h: 1.50, d: 0.05, x: -0.34, y: 0.75, z: 0.78 }, { w: 0.05, h: 1.50, d: 0.05, x: 0.34, y: 0.75, z: 0.78 }, { w: 0.72, h: 0.22, d: 0.06, y: 1.60, z: 0.78, rx: 0.3 }],
+  fanbike: [{ w: 0.18, h: 0.06, d: 0.25, y: 0.84, z: -0.16 }, { w: 0.05, h: 0.80, d: 0.05, y: 0.42, z: -0.16 }, { w: 0.04, h: 0.24, d: 0.24, y: 0.41, z: 0.10, cyl: true }, { w: 0.10, h: 0.62, d: 0.62, y: 0.50, z: 0.66, cyl: true }, { w: 0.14, h: 0.05, d: 1.20, y: 0.025, z: 0.24 }, { w: 0.24, h: 0.16, d: 0.05, y: 1.12, z: 0.62, rx: 0.3 }],
   // the lying machine squat's pad, reclined 34° from upright behind the back
   lyingpad: [{ w: 0.44, h: 0.06, d: 1.20, y: 0.86, z: -0.58, rx: 0.98 }],
 };
