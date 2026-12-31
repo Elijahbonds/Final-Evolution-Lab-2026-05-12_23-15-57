@@ -4858,6 +4858,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/homes-cities (docs/HOMES-CITIES-PLAN.md; owner 2026-12-28 "Let's get the cities and homes built too"). Group "City · homes".
   // Every switch ships 0 = the city exactly as before: the owner decides them all in one review (2026-12-29). ──
   {
+    id: 'city.storeDoor', label: 'The Build Store: its door on Soundcheck Row, opening as you come (1) / the plain wall (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/adventure/city/storeDoor.ts CITY_STORE_DOOR',
+    hint: 'The shop is made here from a picture (storeShop.ts); a finished file can take its place (storeDoorModel.ts). The store itself has its own server switch; while that is off the door says Opens soon.',
+  },
+  {
     id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ON',
     hint: 'Opposite the Garden Gate in Stormside. Saved on this device only. The trophy wall shows real chapters, mastery tiers and garden ribbons. Reload the city after changing it. 0 = nothing of it is loaded.',

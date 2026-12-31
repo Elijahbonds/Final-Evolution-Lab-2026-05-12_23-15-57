@@ -1,0 +1,13 @@
+// lane/homes-cities (city.storeDoor): the Build Store's door on Soundcheck Row: from across the street, opening, its card with the store open and shut, and its cost.
+// FEEL='{"city.storeDoor":1}' node play.mjs <out> storedoor.steps.mjs phone        (OFF=1: the same wall with the switch at 0)
+export default async (P) => {
+  const X = 448, Z = -90.87, { page } = P, ev = (f, a) => page.evaluate(f, a), open = async (q) => { await page.goto(P.url(`spot=sr.buildstore&daypart=midday${q}`), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__CITY__, null, { timeout: 60000, polling: 300 }); await P.frames(50); };
+  const go = async (x, z, near = 0.6) => { for (let i = 0; i < 12; i++) { const c = await P.city(); if (Math.hypot(c.x - x, c.z - z) < near) return true; await ev(([a, b]) => window.__CITY__.walkToPoint(a, b), [x, z]); await P.frames(18); } return false; };
+  const cost = async (n) => P.log(n, JSON.stringify(await ev(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), p = window.__CITY__.state(), out = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, o = s.onBeforeActiveMeshesEvaluationObservable.add(() => { const c = s.activeCamera; c.position.set(p.x - Math.sin(a) * 6, p.y + 2.6, p.z - Math.cos(a) * 6); c.setTarget(new c.position.constructor(p.x, p.y + 1.4, p.z)); c.getViewMatrix(true); s.updateTransformMatrix(true); }); s.render(); const was = e._drawCalls.current; s.render(); out.push([e._drawCalls.current - was, s.getActiveMeshes().length]); s.onBeforeActiveMeshesEvaluationObservable.remove(o); } return out.reduce((a, q) => [Math.max(a[0], q[0]), Math.max(a[1], q[1])]); })));
+  await open('&store=1'); if (process.env.OFF) { await go(X, Z - 7.7); await cost('off'); await P.shot('0-off'); return; }
+  await P.shot('1-arrive'); P.log('at the ring', await go(X, Z - 2.6)); await P.frames(45); await P.shot('2-open'); await cost('at the door');
+  P.log('button', await page.getByTestId('store-door-enter').count()); await P.view([X + 2.6, 2.2, Z - 5.2], [X, 1.7, Z]); await P.frames(8); await P.shot('3-close'); await P.view(null);
+  await P.view([X + 9, 8, Z - 17], [X, 5.6, Z]); await P.shot('5-shop'); await P.view(null);
+  await page.getByTestId('store-door-enter').click(); await page.waitForTimeout(500); P.log('goes to', await ev(() => window.__nav), 'way back', await ev(() => location.search), await ev(() => sessionStorage.getItem('fel.city.return')));
+  if (process.env.QUICK) return; await open(''); await go(X, Z - 2.6); await P.frames(45); P.log('shut: button', await page.getByTestId('store-door-enter').count(), 'line', await page.getByTestId('store-door-soon').textContent()); await P.shot('4-soon');
+};

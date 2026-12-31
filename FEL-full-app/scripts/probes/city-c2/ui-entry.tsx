@@ -79,7 +79,7 @@ if (q.get('party') === '1') {
 const view = q.get('view') ?? 'city';
 const root = createRoot(document.getElementById('root')!);
 W.__view = view;
-if (view === 'city') root.render(createElement(CityLoader, { signedIn: true }));
+if (view === 'city') root.render(createElement(CityLoader, { signedIn: true, storeOpen: q.get('store') === '1' }));   // lane/homes-cities: &store=1, the Build Store would let you in
 else if (view === 'coast') root.render(createElement(CoastLoader, { signedIn: true }));
 else if (view === 'chips') root.render(createElement(Chips));
 else if (view === 'sanctuary') root.render(createElement(SanctuaryLoader, { signedIn: true } as never));

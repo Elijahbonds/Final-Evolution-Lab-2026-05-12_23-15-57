@@ -95,6 +95,8 @@ import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 // lane/homes-cities (homes.on, homes.build; ship 0): your home's cards and its build tool
 import { HomeVisitBar } from './homeVisits';
 import { HomeBuildLayer, HomeCardBody, HomeChip, HomeDoorNote, isHomeSpot, useHomes } from './homeLayer';
+import { StoreDoorCard } from './storeDoorCard';
+import { isStoreSpot } from '@/lib/adventure/city/storeDoor';   // city.storeDoor
 import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
 import { HOME_ID } from '@/lib/homes/uses';
 import { streetBuilding } from '@/lib/homes/cityStreet';
@@ -107,7 +109,7 @@ import { worldStage } from '@/lib/adventure/world/stage';
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
 
-export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: boolean; flags?: ServiceFlags }) {
+export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF, storeOpen = false }: { signedIn: boolean; flags?: ServiceFlags; storeOpen?: boolean }) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
@@ -354,6 +356,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
           <div className={homes.seated ? 'shrink-0' : 'mt-2 flex flex-col gap-2'}>
             {atHome && spot && <HomeCardBody inside={homes.indoors} build={homes.build} signedIn={signedIn} onOpen={openHome} />}{/* lane/homes-cities */}
+            {spot && isStoreSpot(spot.id) && <StoreDoorCard open={storeOpen} onEnter={(href) => openFrom(spot.id, href, false)} />}{/* lane/homes-cities: city.storeDoor */}
             {street && spot && <StreetCardBody spotId={spot.id} signedIn={signedIn} onOpen={openFrom} />}{/* lane/homes-cities */}
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
             {lamplit && <button type="button" data-testid="city-lamplit" onClick={enterLamplit} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
