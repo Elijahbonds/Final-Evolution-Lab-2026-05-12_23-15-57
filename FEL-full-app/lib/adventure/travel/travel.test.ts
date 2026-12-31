@@ -31,10 +31,10 @@ const RAMPS = cityRamps(PLAN.racks, clear, PLAN.spots.map((s) => s.at));
 
 describe('the switches', () => {
   it('the one motion and the plane are on (the owner saw the film, 2026-12-28), the whistle waits; a page nothing drives is told nothing', () => {
-    expect([TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_WHISTLE]).toEqual([1, 1, 0]);
-    expect(TRAVEL_POSES).toBe(0);   // both off until the owner's one review of the switch-ons
-    for (const id of ['travel.poses', 'travel.whistle']) expect(FEEL_KNOB_BY_ID.get(id)?.def, id).toBe(0);
-    expect([travelFlowOn(), travelPlaneOn(), travelWhistleOn()]).toEqual([true, true, false]);
+    expect([TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_WHISTLE]).toEqual([1, 1, 1]);
+    expect(TRAVEL_POSES).toBe(1);   // both on since the owner's review (2026-12-31)
+    for (const id of ['travel.poses', 'travel.whistle']) expect(FEEL_KNOB_BY_ID.get(id)?.def, id).toBe(1);
+    expect([travelFlowOn(), travelPlaneOn(), travelWhistleOn()]).toEqual([true, true, true]);
     setFeelUser(true); setFeelSession(null); setFeelOverride('travel.flow', 0);
     expect([travelFlowOn(), travelPlaneOn()]).toEqual([false, false]);   // the plane needs the motion
     expect(travelDeck(NO_TRAVEL)).toBeUndefined();

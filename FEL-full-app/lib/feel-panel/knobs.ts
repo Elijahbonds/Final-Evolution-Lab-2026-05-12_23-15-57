@@ -4590,7 +4590,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the one motion switch above. Walk up and press the travel button, roll down the strip, hold jump to lift and climb, L1 lets down, dash is power. It lands where the ground is flat, clear and 36 m long, never on the sea or the hills. Step out while it rolls and you run on; in the air you fly on. It slides off buildings. 0 = no plane. Applies on the next load.',
   },
   {
-    id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_COAST_STRIP',
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
@@ -4600,27 +4600,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs your party in the city (city.presence) and the one motion switch, and a party server with this build: an older one drops the height, and friends run below as before. Party only, never strangers; a height is passed on and never kept. A flyer lies along the flight, a plane and a partner are small toys in one more draw. Applies on the next load.',
   },
   {
-    id: 'travel.moves', label: 'Travel: the body shows the take-off, the landing flare, the whistle and the hop onto the board (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.moves', label: 'Travel: the body shows the take-off, the landing flare, the whistle and the hop onto the board (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_MOVES',
     hint: 'Needs the one motion switch. The city and the coast. Into the air: gathered, then long, the arms pressed down. Low and coming down: the chest up, the legs reaching for the floor. The whistle: a hand to the lips. The board rolls over once from your hip to under your feet as you hop. Looks only: nothing about how you move changes. Best seen with the flying poses on. 0 = none. Applies on the next load.',
   },
   {
-    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_FINDS',
     hint: 'Needs the one motion switch. Five lines of five gold rings to fly through, a lantern on a roof in every district, and a teal ring over the landing of every kicker (a jump, not a flight, takes it). Each counts once, on this device only; nothing is paid and no save is touched. The counts and the places with something left are on the city map. 0 = none. Applies on the next load.',
   },
   {
-    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_POSES',
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
   {
-    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/world/seam.ts WORLD_SEAMS',
     hint: 'Fly out over the western sea or the northern side of the city: the next place is built while you fly, the haze closes for a moment, and you come out over the Coast at the same height, pace and heading. The same the other way. Needs travel.flow. 0 = the boat and a loading line, as before. Applies on the next load.',
   },
   {
-    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_WHISTLE',
     hint: 'Needs the one motion switch above. Off the ground the travel button whistles: your creature partner (a loaned one if you have none) flies in from behind and takes your pace. Again and it is under you, in the air and on the ground; again and you are off. It leaves when you walk about. Nothing is written to your save, and nothing is drawn until you whistle. 0 = the button readies the board for a landing instead. Applies on the next load.',
   },

@@ -25,6 +25,7 @@ import { prewarmInSlices } from '../core/shaderPrewarm';
 import { MOODS } from '../scene/moods';
 import type { WorldSource } from '../adventure/host/hostWorld';
 import { drawOwnHeight } from '../core/ownHeight';   // lane/travel
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
 import { Mesh, MeshBuilder, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
@@ -758,7 +759,7 @@ export const SanctuaryMode: ModeDefinition = {
     const me = await CharacterPipeline.spawnPlayer(scene, DUNK_CONFIG.heroUrl, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: SANCTUARY_MODE_ID });
     installSafePlay(me.animator, SANCTUARY_MODE_ID);
     me.root.parent = pose; me.root.position.set(0, 0, 0); me.root.rotation.set(0, 0, 0);
-    void drawOwnHeight(scene, me);   // lane/travel (world.seams): your own height here too
+    void drawOwnHeight(scene, me, { on: worldSeamsOn });   // lane/travel (world.seams): your own height here too
     const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
     await breathe();
 

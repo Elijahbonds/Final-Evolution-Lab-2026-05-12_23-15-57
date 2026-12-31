@@ -1,6 +1,6 @@
 # Hand-off: lane/travel
 
-**For the owner's one review of the switch-ons. All are built and tested, and all are OFF:**
+**On since the owner's review, 2026-12-31** (`docs/OWNER-DECISIONS.md`), `world.seams` with them:
 | Switch | What it does at 1 | Film |
 |---|---|---|
 | `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
@@ -9,12 +9,25 @@
 | `travel.finds` | sky rings to fly through, a lantern on a roof in every district, a ring over every kicker | `travel-film/finds-phone.jpg` |
 | `travel.coastStrip` | a landing strip on the Coast with the plane on it; with `world.seams` too, you fly the plane there and back | `travel-film/strip-phone.jpg` |
 
-`travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`; `lane/join-16` has both commits. `travel.test.ts` holds both at 0. `world.seams` (below) is off too.
 **Tried at 1 on the merged code, phone:** both together no errors; the partner comes, keeps up at 40 m/s, carries you and lets you off; at the Commons, the fullest stop, 64 draws and 41 meshes
 at most against the row of 76 and 56.
 **Ready to merge:** `lane/join-16` is merged into this lane (four files had clashed, both sides kept), so it goes back without conflicts.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
+
+## 2026-12-31, the owner's four answers (`docs/OWNER-DECISIONS.md`), and what is done of them
+**1. Six switches are on:** `travel.poses`, `travel.whistle`, `travel.moves`, `travel.finds`, `travel.coastStrip`, `world.seams`. Only the lines that held them at 0 were changed, in five test files, with the
+owner's yes. `drawOwnHeight` now asks the place for its switch instead of reading one itself, so its test stands as it was.
+**The game as it now ships, no setting touched, phone profile:** the plane from Skyfield to the Coast and back: biggest loss of pace 0.27 m/s, at most 73 draws in the city (row 76) and 138 on the Coast (row 164),
+140 MB of textures. At the Commons, the fullest stop: 66 and 42 at most, with your partner carrying you (row 76 and 56).
+**Not checked: a real phone. Do that before a deploy.**
+**4. Friends in the air, slice 9 (`travel.friendsAir`, 0).** Your party's figures fly, sit in a plane or ride a partner where they really are. Two fields go along with a place, a way and a height
+(`server/netd/src/togetherRules.ts`); a party server from before them drops both and friends run below, as today. Relayed, never kept; party only. `lib/adventure/city/cityPresenceAir.ts`. One more draw, only while a friend is in a
+plane or on a partner. **It waits for:** the party server's redeploy (its own yes), `city.presence` on, and the two-phone test that switch asks for.
+**2. The story in the world, and 3. walking onto a court:** allowed now, not started.
+**Gate:** 39372 unit tests pass and one fails (next line); script suites green (`city-budget` was red once: the planes were drawn from the figures' file, which may hold one mesh; they have their own now, `cityPresenceCraft.ts`); types
+and lint clean; the party server's own 13 socket tests pass in a scratch copy.
+**Seen, not mine:** `tests/try-age-bands-fix-1/shell.test.tsx` fails on 31 December only: its "birthday tomorrow" is then in the next year, which the page blocks to be safe, as another test there asks.
 
 ## 2026-12-29, slice 10: the moments between the ways of moving (`travel.moves`, 0; nothing changes for a player)
 **What the body does with the switch on.** Into the air: gathered, then long with the arms pressed down, then the hover (0.55 s). Coming down on your own, under 3.2 m: the chest up, the legs reaching for the
@@ -36,8 +49,6 @@ the city's map. Nothing is paid, timed or priced.
 **Gate:** 39353 unit tests in 3117 files, none failing; script suites all green; types and lint clean.
 **Flags.** `assumption:` the places, sizes and counts, and that they are only in the city (not Venice's park, whose phone picture is full, and not the Coast, which has its sea glass). Nobody has flown them by hand.
 **No existing test was changed.** **Not checked:** a real phone; a pad.
-
-**Left of the travel plan after this:** slice 10, built next (above). Slice 9 (friends in the air) needs the party server redeployed, which is a deploy. The seams' leftovers are listed below under step 5.
 
 ## 2026-12-29, a landing strip on the Coast (`travel.coastStrip`, 0; the owner's yes the same morning; nothing changes for a player)
 **What it is.** A painted runway, 120 by 14 m, on the high grass east of the Coast's town, with a windsock. The ground there is level already, so no ground was changed. The plane stands at its south end.

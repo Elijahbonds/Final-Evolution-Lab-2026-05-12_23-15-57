@@ -20,7 +20,7 @@ import { TRAVEL_MOVES, travelMovesOn } from './travelTune';
 import { Wing } from './wing';
 
 afterEach(() => { resetFeelForTests(); rideUi.reset(); });
-it('ships off', () => { expect(TRAVEL_MOVES).toBe(0); expect(travelMovesOn()).toBe(false); });
+it('ships on (the owner, 2026-12-31)', () => { expect(TRAVEL_MOVES).toBe(1); expect(travelMovesOn()).toBe(true); });
 
 describe('the shapes', () => {
   let scene: Scene, sk: Skeleton, facing = 1; const clips = new Map<string, AnimationGroup>(), bind = new Map<TransformNode, { p: Vector3; q: Quaternion }>();

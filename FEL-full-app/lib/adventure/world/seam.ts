@@ -11,8 +11,8 @@ import { approach, comeOut, CROSS, heldBack, PLACES, type Exit, type Motion, typ
 import { basedApproach } from './cloudBase';
 import { PAST_M, Veil } from './veil';
 
-/** world.seams: 1 = the city and the Coast are one world to a flyer: no page change, no loading. Ships 0 until the owner has seen the film. */
-export const WORLD_SEAMS = 0;
+/** world.seams: 1 = the city and the Coast are one world to a flyer: no page change, no loading. On since the owner's review, 2026-12-31; 0 = a page each. */
+export const WORLD_SEAMS = 1;
 export const worldSeamsOn = (): boolean => feel('world.seams', WORLD_SEAMS) >= 0.5;
 
 /** What goes along. Everything else (clothes, save, settings) is read by each place from the same saves. */

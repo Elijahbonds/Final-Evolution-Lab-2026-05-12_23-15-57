@@ -3874,3 +3874,11 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
 - **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
   had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
 - **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.
+
+## The travel lane's four, owner 2026-12-31 (chat, each picked by name)
+
+1. **On:** `travel.poses`, `travel.whistle`, `travel.moves`, `travel.finds`, `travel.coastStrip` and `world.seams` ship 1. This answers the "one review" the notes above wait for, for these six; `homes.*` still waits.
+   The five test files that held them at 0 were changed in those lines only, with the owner's yes.
+2. **The story's save:** a signed-in adult's story save may be matched with their account's copy as soon as they enter the city, instead of only when they open the story.
+3. **The court and rim files** are open to `lane/travel`, for walking onto a court into the game, behind a switch that ships 0. The dunk contest and Karate Endless stay locked.
+4. **Friends in the air:** build it, behind a switch that ships 0. The party server's redeploy is not part of this yes and still needs its own.

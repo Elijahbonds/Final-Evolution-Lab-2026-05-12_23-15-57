@@ -36,7 +36,7 @@ const turn = (want: number, has: number): number => Math.max(-1, Math.min(1, Mat
 afterEach(() => findsUi.set(null));
 
 describe('what there is', () => {
-  it('ships off', () => { expect(TRAVEL_FINDS).toBe(0); expect(travelFindsOn()).toBe(false); });
+  it('ships on (the owner, 2026-12-31)', () => { expect(TRAVEL_FINDS).toBe(1); expect(travelFindsOn()).toBe(true); });
   it('25 sky rings, a lantern on 12 roofs, a ring for every kicker, no id twice', () => {
     expect([of('sky').length, of('roof').length, of('ramp').length]).toEqual([25, 12, RAMPS.length]); expect(RAMPS.length).toBeGreaterThan(4);
     expect(new Set(ALL.map((f) => f.id)).size).toBe(ALL.length);
