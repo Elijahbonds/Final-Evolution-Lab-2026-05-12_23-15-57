@@ -40,7 +40,12 @@ describe('the other meters in play — the football slingshot', () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(require.resolve('./football-babylon.tsx'), 'utf8');
     expect(src).not.toContain('DRAFT → SLINGSHOT (L1)');
-    expect(src).toContain(`'SLINGSHOT READY — L1' : 'SLINGSHOT'`);
+    // lane/touch-3v3: the call names the button the device has (it said L1 on a phone too, which has none)
+    expect(src).toMatch(/slingFull \? slingReadyLabel\(detectDevice\(\), detectPadFamily\(\)\) : 'SLINGSHOT';/);
+    const { slingReadyLabel } = await import('@/lib/babylon/ui/footballSling');
+    expect(slingReadyLabel('pad', 'playstation')).toBe('SLINGSHOT READY — L1');
+    expect(slingReadyLabel('keys')).toMatch(/^SLINGSHOT READY — \S/);
+    expect(slingReadyLabel('touch')).toBe('SLINGSHOT');   // no button for it on a phone while touch.footballSling is 0
     const { controlLines } = await import('@/lib/ui/controlsScreen');
     expect(controlLines('football').join(' ')).toMatch(/DRAFT .*SLINGSHOT \(L1\)/);
   });
