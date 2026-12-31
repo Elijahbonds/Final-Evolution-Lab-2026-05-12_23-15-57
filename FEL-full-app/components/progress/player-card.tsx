@@ -33,7 +33,7 @@ export function PlayerCardView({ card, figure = false }: { card: PlayerCardData;
       {figure ? <div className="flex items-start gap-4"><PlayerCardFigure spec={figureSpec(card)} /><div className="min-w-0">{head}</div></div> : head}
       <div className="mt-3 flex flex-wrap items-center gap-2" data-card-look>
         {look.skinTone && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.skinTone }} role="img" aria-label="Skin tone" />}
-        {look.hairColor && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.hairColor }} role="img" aria-label="Hair colour" />}
+        {look.hairColor && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.hairColor }} role="img" aria-label="Hair color" />}
         {look.hairStyle && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] text-fel-white-80">{look.hairStyle}</span>}
         {look.jerseyNumber !== null && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] font-bold text-fel-white-80">#{look.jerseyNumber}</span>}
         {look.worn.map((w) => (
