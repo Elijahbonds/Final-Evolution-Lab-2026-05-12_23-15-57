@@ -88,8 +88,24 @@ Take these from the court as they are; `S` = `lib/babylon/scene/showcaseCourt.ts
 ## Order of work (the owner, 2026-12-30: "Yes, whole game")
 
 1. **The open world:** ground and light first, then building fronts with depth repeated by instances, then things on the pavements.
-2. **The other Venice courts** (3v3, 21): this set nearly as it stands. Days, not weeks.
+2. **The other Venice courts:** 3v3 and 3-Point are built (below), behind `art.showcaseVenice`, ships 0. No other open mode is played on this court.
 3. **The other courts,** one at a time, each its own layout and bake with these scripts.
 4. **The people:** next to this court the players are the weakest thing in the frame.
 
 Locked modes (Karate Endless, Dunk Contest, Dunk Duel, Physics Arena) keep their pictures.
+
+## The other Venice courts: 3v3 and 3-Point (`lane/rich-venice`, 2026-12-31)
+
+One switch, **`art.showcaseVenice`, ships 0**; it needs `art.showcaseCourt` at 1 as well. Same mesh, pictures, sky and painted FEL sun as 1v1, no new file.
+Pictures, today beside new: `docs/handoff/rich-venice-film/`. In the evening pictures the light alone is moved on, so 3-Point's clock still reads 59.
+
+- **Where it stands:** `showcaseMode()` in `showcaseHook.ts`. It asks the running game, never the venue spec, and says no to every game that keeps its picture.
+- **Unchanged:** lines, arc, racks, rim, collision, cameras. The new floor is the same rectangle with the same painted metres as today's (a test holds both).
+- **3v3:** brings its team rings alone; the set has its own fence, benches and lamps. The people watching stand inside that fence, behind the benches. If the
+  set's file does not come, today's court and its cage go up.
+- **3-Point:** the evening is new to it. The practice rack stays day, the qualifying run goes to 0.6 of the evening, the final to the end. The scoreboard
+  stands inside the fence (a palm hid the score), and the onlooker who stood in the first rack's lens is gone.
+- **Both:** clear water without haze; the same haze turned the sea to sand in these wider views. 1v1 keeps its own water.
+- **A trap:** two materials whose settings read the same share one compiled shader, even when a plugin has added numbers to one of them. On a phone 3-Point's sky
+  took the hidden dome's shader and every draw of it was refused, without an error in the game. The sky is now marked opaque, which gives it a shader of its own.
+Costs: measured now, table to follow.

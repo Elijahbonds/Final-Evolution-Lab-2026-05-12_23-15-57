@@ -55,7 +55,7 @@ export function mountHoopsCourt(ctx: ModeContext, o: HoopsCourtOpts): HoopsCourt
   const rich = showcaseOf(ctx.scene); let cage: ReturnType<typeof mountStreetball> | null = null, gone = false;
   const set = o.kind === 'threevthree' ? mountStreetball(ctx.scene, { tier, rim: o.rim, teams: o.teams, ...(rich ? { part: 'rings' as const } : {}) }) : null;
   if (set && rich) void rich.ready.then((ok) => { if (!ok && !gone && !ctx.scene.isDisposed) cage = mountStreetball(ctx.scene, { tier, rim: o.rim, part: 'cage' }); });
-  const watchers = mountCourtWatchers(ctx, rich ? 'onevone' : o.kind);   // (inside that court's fence, where 1v1's stand)   // lane/watchers: null with the knob at 0 (nothing built)
+  const watchers = mountCourtWatchers(ctx, o.kind, rich && set ? -10.85 : undefined);   // (3v3's own spots, brought inside that court's fence, behind its benches)   // lane/watchers: null with the knob at 0 (nothing built)
   const bed = mountCourtBed(ctx.scene);   // the place under the crowd: null with court.ownSound 0 (nothing built)
   const court: HoopsCourt = {
     kind: o.kind,

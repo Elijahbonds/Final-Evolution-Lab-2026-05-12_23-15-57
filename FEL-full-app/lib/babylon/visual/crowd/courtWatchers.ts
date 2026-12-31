@@ -180,13 +180,14 @@ export interface CourtWatchers {
 
 /** Mount the watchers round a court (hoopsCourt, in the mode's load()). Null when the knobs, the tier or the location give none — and
  *  then nothing at all is built (the court exactly as before). A crowd that cannot build never takes the mode down. */
-export function mountCourtWatchers(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'phase'> & { location?: string }, kind: CourtKind): CourtWatchers | null {
+export function mountCourtWatchers(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'phase'> & { location?: string }, kind: CourtKind, minX = -Infinity): CourtWatchers | null {
   const scene: Scene = ctx.scene;
   const tier = (scene.metadata as { felTier?: string } | null)?.felTier;
   const n = watcherCount(tier, ctx.location, watcherKnobs());
   if (n <= 0) return null;
   const phone = tier === 'mobile';
   const seats = watcherSeats(kind, n, phone ? feel('art.courtWatchersPhoneBodies', COURT_WATCHERS_PHONE_BODIES) : undefined);
+  for (const st of seats) st.pos[0] = Math.max(st.pos[0], minX);   // lane/rich-venice: that court's fence stands at x -11.3 (absent: nobody moves)
   let crowd: CrowdHandle;
   // tier 'desktop' on every device: real baked bodies on a phone too (the owner's "not cut-outs"); a handful costs one draw each
   try { crowd = mountCrowd(scene, watcherVenue(), { seats, tier: 'desktop', bodies: Math.min(5, new Set(seats.map((x) => x.body)).size), reduced: () => motionPolicy().reduced, shareVat: crowdShareVatOn() }); }   // lane/perf-carry: crowd.shareVat

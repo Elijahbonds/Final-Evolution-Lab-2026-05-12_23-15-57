@@ -20,7 +20,7 @@ import { Onlookers } from '../visual/Onlookers';
 import { registerWatchers } from '../visual/crowd/crowdLife';
 import { captureVenueReflection, type VenueReflectionHandle } from './VenueReflection';
 import { mountSunShafts, type SunShaftsHandle } from './SunShafts';
-import type { ShowcaseHandle, ShowcaseLightCtx } from './showcaseHook';
+import { SHOWCASE_MODE, type ShowcaseHandle, type ShowcaseLightCtx } from './showcaseHook';
 import { sceneModeId } from './lookPolicy';
 import { fpsLevel, HEAVY_LEVELS, type HeavyState, startLevel, WAIT_S } from './showcaseLevel';
 void MESHY_DIR;
@@ -36,6 +36,11 @@ export const SHOWCASE_LIGHT = {
   sun: '#ffc795', sunIntensity: 6.2, sky: '#b4c6e6', ground: '#8a6a55', hemi: 0.42, env: 0.55, exposure: 1.18, contrast: 1.36, vignette: 1.6, shadow: 0.12,
   skyLevel: 1.18, duskSky: 0.3, duskGlow: '#6b2c4e', duskExposure: 0.2, duskLamps: 2.2, duskHaze: '#d98a80', rim: '#ffb070', rimGain: 1.9, bodyFill: 0.18, haze: '#e9bd98', hazeDensity: 0.0026, bloom: 0.18, bloomThreshold: 0.86,
 } as const;
+
+/** The water in 3v3 and 3-Point (a new look number, lane/rich-venice): 1v1 keeps its row in SHOWCASE_SKINS. */
+export const SHOWCASE_OPEN_SEA = [0.16, 0.42, 0.58] as const;
+/** 3-Point's evening sky (new look numbers, lane/rich-venice): its camera looks up into the bright part of it, where 1v1's pink washed out. */
+export const SHOWCASE_HIGH_DUSK = { sky: 0.48, glow: '#802e57' } as const;
 
 interface Skin { t?: string; n?: number; r?: boolean; rough: number; metal?: number; lm?: 'ground' | 'set'; alpha?: 'blend' | 'test'; two?: boolean; tint?: readonly [number, number, number]; glow?: number; env?: number; spec?: number }
 const C = (r: number, g = r, b = r): readonly [number, number, number] => [r, g, b];
@@ -86,6 +91,8 @@ function skyDome(scene: Scene, dir: string, root: TransformNode, owned: Texture[
   const m = new Mesh('vb_rl_sky', scene), v = new VertexData(); v.positions = P; v.uvs = U; v.indices = I; v.applyToMesh(m);
   const mat = new StandardMaterial('vb_rl_sky_m', scene), t = new Texture(`${dir}sky.webp`, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE); owned.push(t); t.wrapV = Texture.CLAMP_ADDRESSMODE;
   t.level = SHOWCASE_LIGHT.skyLevel; mat.disableLighting = true; mat.emissiveTexture = t; mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black(); mat.backFaceCulling = false; mat.fogEnabled = false; mat.disableDepthWrite = true;
+  // opaque by name, so it never shares a compiled shader with today's hidden domes: 3-Point's phone compiled theirs first, with the sky plugin's extra numbers in it, and every draw of this one was refused (a bare cream sky)
+  mat.transparencyMode = Material.MATERIAL_OPAQUE;
   m.material = mat; m.infiniteDistance = true; m.isPickable = false; m.applyFog = false; m.alwaysSelectAsActiveMesh = true; m.parent = root; m.renderingGroupId = 0; m.receiveShadows = false; return m;
 }
 
@@ -106,7 +113,7 @@ export function dropCasters(meshes: readonly AbstractMesh[], lights: ReadonlyArr
 export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: () => void): ShowcaseHandle {
   useSelfHostedKtx2();
   const tier = ((scene.metadata as { felTier?: QualityTier } | null)?.felTier ?? 'desktop') as QualityTier, phone = tier === 'mobile', dir = showcaseDir(tier);
-  const owned: Texture[] = [], mats: Material[] = [], undo: Array<() => void> = [], hold = new TransformNode('vb_rl_root', scene); hold.parent = root;
+  const ones = sceneModeId(scene) === SHOWCASE_MODE; const owned: Texture[] = [], mats: Material[] = [], undo: Array<() => void> = [], hold = new TransformNode('vb_rl_root', scene); hold.parent = root;
   let pin: ((n: number) => void) | null = null;
   let gone = false, level = 0, lit: ShowcaseLightCtx | null = null, up = false, probe: VenueReflectionHandle | null = null, shafts: SunShaftsHandle | null = null;
   const tex = new Map<string, Texture>();
@@ -132,6 +139,8 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
     if (name === 'court') { const d = map('detail', false); m.detailMap.texture = d; m.detailMap.isEnabled = true; m.detailMap.diffuseBlendLevel = 0.35; m.detailMap.bumpLevel = 0.7; m.detailMap.roughnessBlendLevel = 0.3; d.uScale = 22; d.vScale = 36; }
     if (name === 'drift' || name === 'foam') m.zOffset = -2;
     if (phone) m.maxSimultaneousLights = 2;
+    // lane/rich-venice: 3v3's high view and 3-Point's look out to sea far more than 1v1's, and the haze there turned the water to sand: theirs is clear water (1v1 as approved)
+    if (name === 'sea' && !ones) { m.albedoColor.set(...SHOWCASE_OPEN_SEA); mesh.applyFog = false; }
     mesh.material = m;
   };
 
@@ -197,10 +206,10 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
     if (fill) { const w = [fill.intensity, fill.diffuse, fill.groundColor] as const; fill.intensity = V.bodyFill; fill.diffuse = L.hemi.diffuse; fill.groundColor = L.hemi.groundColor; undo.push(() => { fill.intensity = w[0]; fill.diffuse = w[1]; fill.groundColor = w[2]; }); }
     // the game's own dusk (court/mount/hoopsDusk.ts) turns the sun down as a match goes on: this place's sky and air go with it, and its lamps come up
     const sky = mats.find((m) => m.name === 'vb_rl_sky_m') as StandardMaterial | undefined, bulb = mats.find((m) => m.name === 'vb_rl_bulb_m') as PBRMaterial | undefined, glow = bulb?.emissiveColor.clone(), day = scene.fogColor.clone(), dusk = Color3.FromHexString(V.duskHaze); let was01 = 0;
-    const pink = Color3.FromHexString(V.duskGlow);
+    const high = sceneModeId(scene) === 'threepoint', dim = high ? SHOWCASE_HIGH_DUSK.sky : V.duskSky, pink = Color3.FromHexString(high ? SHOWCASE_HIGH_DUSK.glow : V.duskGlow);
     const eve = scene.onBeforeRenderObservable.add(() => {
       const k = eveningOf(L.sun.intensity / V.sunIntensity); if (Math.abs(k - was01) < 0.004) return; was01 = k;
-      if (sky?.emissiveTexture) { (sky.emissiveTexture as Texture).level = V.skyLevel * (1 - V.duskSky * k); pink.scaleToRef(k, sky.emissiveColor); } Color3.LerpToRef(day, dusk, k, scene.fogColor); L.rest.exposure = ip.exposure = V.exposure * (1 - V.duskExposure * k); if (bulb && glow) glow.scaleToRef(1 + V.duskLamps * k, bulb.emissiveColor);
+      if (sky?.emissiveTexture) { (sky.emissiveTexture as Texture).level = V.skyLevel * (1 - dim * k); pink.scaleToRef(k, sky.emissiveColor); } Color3.LerpToRef(day, dusk, k, scene.fogColor); L.rest.exposure = ip.exposure = V.exposure * (1 - V.duskExposure * k); if (bulb && glow) glow.scaleToRef(1 + V.duskLamps * k, bulb.emissiveColor);
     });
     undo.push(() => scene.onBeforeRenderObservable.remove(eve));
     // the court is worn acrylic, not varnish: its own roughness map rules, the mirror (a computer's) only answers a low look across it

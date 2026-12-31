@@ -277,7 +277,7 @@ describe('presentation only: the game never meets the watchers', () => {
     expect(code).toMatch(/b\.mesh\.setEnabled\(!hide\)/);
   });
   it('mounted from the courts\' shared visual mount only; the 3v3 and 1v1 mode files are not touched', () => {
-    expect(read('../../court/mount/hoopsCourt.ts')).toMatch(/const watchers = mountCourtWatchers\(ctx, o\.kind\);/);
+    expect(read('../../court/mount/hoopsCourt.ts')).toMatch(/const watchers = mountCourtWatchers\(ctx, o\.kind, rich && set \? -10\.85 : undefined\);/);   // (the limit is lane/rich-venice's 3v3 alone; undefined moves nobody)
     for (const f of ['ThreeVThreeMode.ts', 'OneVOneMode.ts']) expect(read(`../../modes/${f}`), f).not.toMatch(/courtWatchers|felWatchers|__crowd_cw/);
   });
   it('the crowd it builds is never pickable, never a collider, never a shadow caster (crowdStands: the \'__\' name, the quarantine)', () => {

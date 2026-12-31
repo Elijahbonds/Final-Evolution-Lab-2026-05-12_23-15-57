@@ -66,6 +66,16 @@ describe('art.showcaseVenice', () => {
   });
 });
 
+describe('the other Venice courts: what 1v1 never gets', () => {
+  const src = readFileSync(path.join(__dirname, 'showcaseCourt.ts'), 'utf8');
+  it('the clear water, the shorter rail and the deeper evening pink are asked for by game, so 1v1 keeps the court the owner approved', () => {
+    expect(src).toMatch(/const ones = sceneModeId\(scene\) === SHOWCASE_MODE;/);
+    expect(src.match(/SHOWCASE_OPEN_SEA/g)).toHaveLength(2); expect(src).toMatch(/if \(name === 'sea' && !ones\) \{[^}]*SHOWCASE_OPEN_SEA/);
+    expect(src.match(/SHOWCASE_HIGH_DUSK/g)).toHaveLength(3); expect(src).toMatch(/const high = sceneModeId\(scene\) === 'threepoint', dim = high \? SHOWCASE_HIGH_DUSK\.sky : V\.duskSky/);
+  });
+  it('the sky never shares a shader with a hidden dome (3-Point on a phone drew none of it)', () => { expect(src).toMatch(/mat\.transparencyMode = Material\.MATERIAL_OPAQUE;/); });
+});
+
 describe('the set', () => {
   it('leaves every live shadow map it was put on under the file\'s own names', () => {
     const list = ['leaves', 'planks', 'hero'].map((name) => ({ name })), gen = { getShadowMap: () => ({ renderList: list }), removeShadowCaster: (m: { name: string }) => list.splice(list.indexOf(m), 1) };
