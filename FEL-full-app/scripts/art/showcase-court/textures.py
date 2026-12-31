@@ -63,7 +63,7 @@ if want('court'):
             for k, m in enumerate((1.75, 2.6, 3.45, 4.3)):   # the lane's hash marks
                 for c in (-1, 1): d.line([x(c * KW / 2), z(zb - e * m), x(c * (KW / 2 + .22)), z(zb - e * m)], fill=255, width=lw())
     Mk, Ml = layer(key), layer(lines)
-    asp = fit(src('asphalt_04_diff', 512), W, H); ag = grey(asp); ag = (ag - ag.mean()) / (ag.std() + 1e-6)          # the stone in the tar, ~2 m a tile
+    asp = fit(src('asphalt_04_diff', 512), W, H); ag = grey(asp); ag = np.maximum((ag - ag.mean()) / (ag.std() + 1e-6), -.7)          # the stone in the tar, ~2 m a tile
     asp2 = fit(src('asphalt_02_diff', 640), W, H); a2 = grey(asp2); a2 = (a2 - a2.mean()) / a2.std()
     big, mid, fine = noise(H, W, 620, 1), noise(H, W, 150, 2, 5), noise(H, W, 26, 3, 3)
     zm = (np.arange(H) / pz - LM / 2)[:, None]; xm = (np.arange(W) / px - WM / 2)[None]
