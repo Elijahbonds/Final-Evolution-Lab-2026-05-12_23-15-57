@@ -352,11 +352,12 @@ function braidDown(c: Ctx, knot: V3, n: V3): void {
 }
 
 export const FINE_STYLES: Readonly<Record<string, Recipe>> = R;
-/** Two ties only an opponent wears (rivalsOne.ts `cut`): nobody can pick them, so they are in no list. Kite is known by a big bun and Halo by a full tail hung low; the library's own are smaller and higher.
- *  `like` is the library's style they stand in for. assumption: the sizes, by eye against today's two bodies. */
+/** Three cuts only an opponent wears (rivalsOne.ts `cut`): nobody can pick them, so they are in no list. Kite is known by a big bun, Halo by a full tail hung low and Colt by locks to the ear, cut blunt; the library's own differ.
+ *  `like` is the library's style they stand in for. assumption: the sizes, by eye against today's three bodies. */
 export const OPPONENT_STYLES: Readonly<Record<string, { like: string; make: Recipe }>> = {
   'Full Bun': { like: 'Bun', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 32 * DEG, { knot: 0.006 }); strays(c, S, knot, at(c, 10, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.04, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.15, 0])), 0.05, 2.4); } },
   'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true }); } },
+  'Short Twists': { like: 'Twists', make: (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0055, to: [[0, mix(L.mouth.y, L.top, 0.36)], [90, mix(L.mouth.y, L.top, 0.1)], [180, L.neckTop + 0.012]], length: 0.15, uneven: 0.007, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 22, sides: 6, end: 0.85, messy: 0.12 }); } },
 };
 /** Held back (coordinator, 2026-12-26): a finished body wears these in today's hair, sheet, shading and beard until the library's own is as good as the rest. Take a name out to bring it in. */
 export const HELD_BACK: ReadonlySet<string> = new Set(['Curly']);

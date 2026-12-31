@@ -29,7 +29,7 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   ace: { sex: 'man', skin: '#5F3F2E', hair: 'Waves', hairColour: '#0B0B0B', wears: { items: ['headband', 'wristbands'], accent: '#e63946', side: 'Right' } },
   blaze: { sex: 'man', skin: '#F0B091', hair: 'Taper', hairColour: '#17110E', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
   bolt: { sex: 'man', skin: '#DBAE8F', hair: 'Drop Fade', hairColour: '#17110E', wears: { items: ['headband'], accent: '#111418', side: 'Right' } },
-  colt: { sex: 'man', skin: '#D9AC8E', hair: 'Twists', hairColour: '#AD9D88', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
+  colt: { sex: 'man', skin: '#D9AC8E', hair: 'Twists', cut: 'Short Twists', hairColour: '#E6D9C4', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
   dash: { sex: 'man', skin: '#6D442D', hair: 'Fade', hairColour: '#492F27', wears: { items: ['headband', 'armsleeve'], accent: '#8d5bd6', side: 'Right' } },
   echo: { sex: 'woman', skin: '#6F4230', hair: 'Box Braids', hairColour: '#0B0B0B', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
   grit: { sex: 'man', skin: '#7C503A', hair: 'Buzz', hairColour: '#0B0B0B', wears: { items: ['armsleeve', 'legsleeve'], accent: '#111418', side: 'Right' } },

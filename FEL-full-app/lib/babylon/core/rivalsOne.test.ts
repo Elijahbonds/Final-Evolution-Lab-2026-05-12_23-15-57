@@ -44,7 +44,7 @@ describe('art.rivalsOne', () => {
     expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('fitForName(String(opts.name ?? opts.tint)).accent : null)');
   });
   it('a cut of their own is one the hair library builds and nobody can pick', () => {
-    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(2); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
+    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.cut ? [[p.cut, p.hair]] : []); expect(cuts.length).toBe(3); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
   });
   it('everyone wears the very skin the roster names: none is deep enough to need the lift the four deepest swatches get, so eyes and brows read', () => {
     expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain("p.tone = 'signature' in id ? tone : ");
