@@ -59,7 +59,7 @@ const INIT = `(() => { const rn = performance.now.bind(performance); let vt = rn
   console.info = (...a) => { const s = String(a[0]), P = window.__P; if (/\\[JUICE-LOOK\\]|\\[DUNK-LAUNCH\\]|\\[3PT-SHOT\\]|\\[DUNK-IMPACT\\]/.test(s)) P.lines.push(P.frames + ' ' + s.slice(0, 140)); if (s.includes('[JUICE-LOOK] punch') && P.basket < 0) { P.basket = P.frames; P.draw && P.draw(); } if (s.includes('[DUNK-LAUNCH]')) P.launched = true; info(...a); };
 })()`;
 const PLAY = (mode: string): string => `(() => { const P = window.__P, H = window.__hud, bus = window.__bus, scene = window.__FEL_DEV__.scene, e = scene.getEngine(), md = () => scene.metadata || {};
-  e.setHardwareScalingLevel(8); P.tier = md().felTier || 'desktop'; P.knob = window.__feel('art.glassBackboard'); P.glass = scene.materials.some((m) => m.pluginManager && m.pluginManager.getPlugin('FELArtGlassCut')); let mask = 0, quiet = true, seen = null;
+  e.setHardwareScalingLevel(8); P.tier = md().felTier || 'desktop'; P.knob = window.__feel('art.glassBackboard'); P.glass = scene.materials.some((m) => m.pluginManager && m.pluginManager.getPlugin('FELArtGlassCut')) || scene.meshes.some((m) => m.name === 'vb_rl_ring_pane' && m.isEnabled() && m.material); let mask = 0, quiet = true, seen = null;
   P.draw = () => { quiet = false; if (seen) seen.layerMask = mask; seen = null; };   // nothing is drawn on the way to the basket (cheap); everything from the basket on
   const btn = (b, on) => bus.emit({ t: 'button', btn: b, pressed: on }), green = () => { const g = String(H.shotMeterGreen || '').split(',').map(Number); return g[0] > 0 ? g[0] : 0.62; };
   let f = 0, down = false, freed = false;
