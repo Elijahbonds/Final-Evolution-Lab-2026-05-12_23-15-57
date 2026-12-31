@@ -4122,3 +4122,25 @@ The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12
 - **"Make all the movements accurate to the type of machines they'd use."** Every exercise shown with a machine, cable, sled or strongman's implement is drawn joined to it, and moves the way it makes the body move.
 - **"A pjf band with an anchor point or partner should be most of our database."** Each exercise a long band suits says how to do it with an anchor or a partner, and the demo shows it. `assumption:` a way of doing the
   exercise, not thousands of copied entries; no brand named in player copy (as on 2026-12-26). Details: `docs/handoff/workout-moves.md`.
+
+## The agent hub: six answers (owner 2026-12-30, chat, on `docs/PLAN-AGENT-HUB-10PHASE.md`)
+
+The owner's words: "Yes they can, yes it can, yes you can, make the doors make sense and look good, yes to a database, let the
+test choose, ideally we are able to have the same high intelligence being streamlined to each agent."
+
+1. **Agents may start work without the owner's typed message.** This replaces the 2026-12-25 line "Only the owner's own typed
+   messages can start or steer a build" for hub agents. `assumption:` the limit recommended with the question still holds,
+   because the owner answered that question: agents take tasks that are on the board, every task ends in a PR the owner
+   merges, and an agent does not invent its own work. Everything else from 2026-12-25 stands: an agent can never publish,
+   never pushes `main`, never deploys.
+2. **Swarm code may live outside `/studio`.** `assumption:` as recommended with the question: tools that read and take
+   pictures anywhere; edits reach the repo only through PRs.
+3. **Access to `fel-agent-hub` is given** to the agent planning this work.
+4. **The door into the player's world: go.** "Make the doors make sense and look good." The place is the agent's pick, flagged.
+5. **A database table for the live feed and the board: yes.** The schema change is still applied by the owner (the standing
+   rule on live databases is unchanged); agents write it as a pending file.
+6. **Which local model first: the test set chooses.**
+7. **One strong brain for every agent.** The owner wants the same high intelligence streamed to each agent, many working at
+   once under one director, not a crowd of weak models. The plan's phase 9 is built to this: one director model splits a task,
+   runs many workers on the same model in parallel, checks and merges their work. Local models stay the fallback and do the
+   looking and the small jobs where the test set shows they are good enough.

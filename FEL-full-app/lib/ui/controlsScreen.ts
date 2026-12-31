@@ -23,7 +23,7 @@
 import { MODE_VERBS } from '../babylon/ui/modeVerbs';
 import { buttonMap, slotModeKey } from '../creator/cardSlot';
 import { staticControlsFor } from '../babylon/ui/staticControls';
-import { panelLinesFor, BODY_BOOST_LINE, PANEL_MAX_CHARS, PANEL_GROUPS } from '../babylon/ui/panelLines';
+import { panelLinesFor, BODY_BOOST_LINE, PANEL_ADDS, PANEL_MAX_CHARS, PANEL_GROUPS } from '../babylon/ui/panelLines';
 import { touchBoostLine, touchLinesFor } from '../babylon/ui/touchPanelLines';
 import { relabelInput, withButtons, type PadFamily } from '../input/padLabels';
 
@@ -67,6 +67,9 @@ const FACE = ['A', 'B', 'X', 'Y'] as const;
 
 /** A one-letter label is a quiz answer (who-scene-it, brain brawl): say so. */
 const actionOf = (label: string): string => (/^[A-Z]$/.test(label) ? `ANSWER ${label}` : label);
+/** lane/touch-3v3: the dance is no quiz. Its deck shows bare letters (MATCH asks for a letter), so the pad and the keys name what each
+ *  button does: B taps like A, and on the song screen X and Y switch the two ways to play. */
+const DANCE_ACTION: Record<string, string> = { B: 'TAP', X: 'FREE DANCE ON / OFF (SONG PICK)', Y: 'MATCH ON / OFF (SONG PICK)' };
 
 /** Each face button's name on the deck. lane/touch-words: only a slot that SENDS that button names it — the surf's CARVE sits on the Y slot
  *  and sends the right trigger, so on touch it is no name for the Y tricks. The pad and the keys never read these. */
@@ -108,7 +111,7 @@ export function controlRows(modeId: string, device: ControlsDevice, family?: Pad
     else if (e.t === 'trigger') input = device === 'pad' ? (e.side === 'R' ? 'R2' : 'L2') : device === 'keys' ? (e.side === 'R' ? 'SPACE' : null) : null;
     if (device === 'touch') input = b.hold ? 'HOLD' : 'TAP';
     else if (input) input = hold + input;
-    if (input) rows.push({ input, action: actionOf(b.label) });
+    if (input) rows.push({ input, action: (key === 'dance' && DANCE_ACTION[b.label]) || actionOf(b.label) });
   });
   for (const r of buttonMap(modeId)) {
     if (r.group === 'verb') continue;   // the verbs above, from what they emit
@@ -202,7 +205,7 @@ export function controlLines(modeId: string, opts: { body?: boolean; fallback?: 
  */
 export function titledGroups(modeKey: string, device?: ControlsDevice): ControlsGroup[] | null {
   const g = PANEL_GROUPS[modeKey];
-  return g ? g.map((x) => ({ title: x.title, color: x.color, lines: splitHint(device === 'touch' ? x.touch() : x.text) })) : null;
+  return g ? g.map((x) => ({ title: x.title, color: x.color, lines: splitHint(device === 'touch' ? x.touch() : [x.text, PANEL_ADDS[modeKey]?.[x.title]?.()].filter(Boolean).join(' · ')) })) : null;
 }
 
 /** The device's rows; then its trick lines (a board's table), then the mode's own lines — in its titled groups, if it has them. */
