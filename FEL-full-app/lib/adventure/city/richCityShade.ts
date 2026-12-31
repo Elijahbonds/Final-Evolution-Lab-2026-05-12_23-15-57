@@ -111,7 +111,7 @@ export class RichGroundPlugin extends MaterialPluginBase {
           if (road < 3.9) {
             c = vec3(0.075, 0.075, 0.082) * (0.55 + 0.95 * gt.a) * (0.78 + 0.5 * wear);
             c *= 1.0 + 0.22 * (1.0 - smoothstep(0.2, 0.75, abs(road - 1.75)));                      // where the wheels go
-            float patchy = step(0.8, rcHash(floor(vec2(across * 0.35, along * 0.12)))); c *= 1.0 - 0.2 * patchy * (1.0 - far);
+            float patchy = step(5.0, cross) * step(0.8, rcHash(floor(vec2(across * 0.35, along * 0.12)))); c *= 1.0 - 0.2 * patchy * (1.0 - far);
             float ink = smoothstep(0.12, 0.5, gt.a * 0.8 + wear * 0.5) * 0.8;
             float dash = cross > 8.0 ? rcLine(road, 0.07, fw) * step(fract(along / 5.0), 0.5) : 0.0;
             float zebra = (cross > 4.5 && cross < 7.0 && road < 3.3) ? 1.0 - smoothstep(0.26, 0.26 + min(fw, 0.2), abs(fract(across / 1.1) - 0.5)) : 0.0;
