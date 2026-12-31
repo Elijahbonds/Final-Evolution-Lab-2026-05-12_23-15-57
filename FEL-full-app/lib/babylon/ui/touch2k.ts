@@ -146,21 +146,22 @@ const live = (slot: 'A' | 'B' | 'X' | 'Y', label: string, emit: FelInput, o: { h
  * POST UP and SIT DOWN are toggles because both are held while the same right thumb works the shot stick or the steal: a held button
  * there would be a one-thumb chord (audit T4). GLASS is a toggle because the glass must be held at the shot's release, which is SHOOT
  * under the same thumb.
+ * `rev` goes up each time a drift used POST UP's press (OneVOneMode): the toggle switches itself off, as in the 3v3.
  */
-export function oneVOneDeckSlots(d: OneVOneDeck): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> {
+export function oneVOneDeckSlots(d: OneVOneDeck, rev = 0): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> {
   const mine = d.startsWith('ball'), board = d.endsWith('board');
   const X = mine ? live('X', 'SHOOT', B('X'), { hold: true }) : live('X', 'STEAL', B('X'), { hold: true, tag: 'HOLD UP' });
   const Y = mine ? HOLLOW : live('Y', 'BLOCK', B('Y'));
   if (board) return { X, Y, A: HOLLOW, B: live('B', 'BOX OUT', B('L1'), { hold: true }) };
   if (!mine) return { X, Y, A: live('A', 'SIT DOWN', L2, { latch: true }), B: live('B', 'CHARGE', B('B'), { hold: true }) };
-  return { X, Y, A: live('A', 'POST UP', L2, { latch: true }), B: d === 'ball-glass' ? live('B', 'GLASS', B('R1'), { latch: true }) : HOLLOW };
+  return { X, Y, A: { ...live('A', 'POST UP', L2, { latch: true }), rev }, B: d === 'ball-glass' ? live('B', 'GLASS', B('R1'), { latch: true }) : HOLLOW };
 }
 const DECKS: ReadonlySet<string> = new Set<OneVOneDeck>(['ball', 'ball-glass', 'def', 'ball-board', 'def-board']);
 /** The overrides the 1v1 host hands TouchOverlay for the mode's `deck` HUD value; undefined (the deck as modeVerbs has it) when the
  *  switch is off or the value is not a deck. */
-export function oneVOneDeckOverrides(deck: unknown): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> | undefined {
+export function oneVOneDeckOverrides(deck: unknown, rev: unknown = 0): Record<'A' | 'B' | 'X' | 'Y', DeckSlot> | undefined {
   if (!deckContextOn() || typeof deck !== 'string' || !DECKS.has(deck)) return undefined;
-  return oneVOneDeckSlots(deck as OneVOneDeck);
+  return oneVOneDeckSlots(deck as OneVOneDeck, Number(rev) || 0);
 }
 /** A slot's identity: when it changes under a thumb, the deck lets the old press go (a held or toggled button never sticks). */
 export function slotSig(s: { label: string; emit: FelInput | null; hold?: boolean; latch?: boolean; rev?: number }): string {

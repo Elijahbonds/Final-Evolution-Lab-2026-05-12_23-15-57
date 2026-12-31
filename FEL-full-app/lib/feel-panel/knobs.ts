@@ -3507,12 +3507,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 touch. 1 = SHOOT becomes STEAL on defence; the empty slot is POST UP with the ball and SIT DOWN on defence (tap on, tap off); GLASS shows inside the bank band; BOX OUT while the ball is off the rim. 0 = SHOOT, BLOCK, CHARGE and an empty slot, always.',
   },
   {
-    id: 'hoops.threesDeck', label: '3v3: phone buttons follow the play, and the pass fake (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    id: 'hoops.threesDeck', label: '3v3: phone buttons follow the play, and the pass fake (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/ui/threesDeck.ts HOOPS_THREES_DECK',
     hint: '3v3. 1 = on a phone the four buttons change as in 1v1: POST UP with the ball, GLASS within 4.5 m of the rim where the board can be used (SCREEN is hidden there), SIT DOWN, STEAL and CHARGE on defense, BOX OUT while a shot is up; a button never changes under a finger. On every device: TRIANGLE / Y (I on the keys) with the ball, or a sideways swipe of PASS, fakes a pass; a held pass stays a lob. A momentum drift keeps its speed while L2 stays down. 0 = the 3v3 as it was. The phone buttons also need touch.deckContext 1.',
   },
   {
-    id: 'touch.footballSling', label: 'Phone football: TRUCK becomes SLING when the slingshot is full (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Touch',
+    id: 'touch.footballSling', label: 'Phone football: TRUCK becomes SLING when the slingshot is full (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Touch',
     source: 'lib/babylon/ui/footballSling.ts FOOTBALL_SLING_BUTTON',
     hint: 'Kickoff return on a phone. The slingshot is L1 on a controller and had no button on a phone. 1 = while the meter is full the TRUCK button reads SLING and fires it; one press and it is TRUCK again. 0 = no button, and the phone\'s meter only says SLINGSHOT.',
   },
@@ -4808,6 +4808,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_COAST_STRIP',
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
+  },
+  {
+    id: 'travel.friendsAir', label: 'Lanternside: your party is seen flying, in the plane and on a partner (1) / running below (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/city/cityPresenceAir.ts TRAVEL_FRIENDS_AIR',
+    hint: 'Needs your party in the city (city.presence) and the one motion switch, and a party server with this build: an older one drops the height, and friends run below as before. Party only, never strangers; a height is passed on and never kept. A flyer lies along the flight, a plane and a partner are small toys in one more draw. Applies on the next load.',
+  },
+  {
+    id: 'travel.moves', label: 'Travel: the body shows the take-off, the landing flare, the whistle and the hop onto the board (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/travel/travelTune.ts TRAVEL_MOVES',
+    hint: 'Needs the one motion switch. The city and the coast. Into the air: gathered, then long, the arms pressed down. Low and coming down: the chest up, the legs reaching for the floor. The whistle: a hand to the lips. The board rolls over once from your hip to under your feet as you hop. Looks only: nothing about how you move changes. Best seen with the flying poses on. 0 = none. Applies on the next load.',
   },
   {
     id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',

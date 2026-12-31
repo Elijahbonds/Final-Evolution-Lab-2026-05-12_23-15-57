@@ -17,7 +17,9 @@ import { Color3, Matrix, Mesh, StandardMaterial, Vector3, VertexBuffer, VertexDa
 import { actOf, friendsDrawn, setCityPeopleReserve, togetherUi, lookToSend, type Chip } from './cityPresence';
 import { cityTogether } from './cityTogether';
 import type { Remote } from '@/lib/party/social/together';
-import type { CityAct, CityLook } from '@/server/netd/src/togetherRules';
+import type { AirWay, CityAct, CityLook } from '@/server/netd/src/togetherRules';
+import { bankOf, lieOf, SEAT_UP } from './cityPresenceAir';   // lane/travel (travel.friendsAir)
+import { mountCrafts, type Carried, type CraftView } from './cityPresenceCraft';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { cachedIdentity } from '@/lib/babylon/core/playerIdentity';
 import { partyClient } from '@/lib/party/social/client';
@@ -74,10 +76,16 @@ export function swingOf(act: CityAct, phase: number, group: Part['swing']): numb
 }
 
 const MAX_FIGURES = 5;
+/** lane/travel: a limb's still angle in the air: arms back along a flyer, legs forward in a seat and hands on the stick. Pure. [TUNE] */
+export function airSwing(air: AirWay, group: Part['swing']): number {
+  if (!group) return 0;
+  const leg = group === 'legL' || group === 'legR';
+  return air === 'fly' ? (leg ? 0 : 0.35) : leg ? -1.35 : -0.8;
+}
 /** How often the name chips are re-placed (s). */
 const CHIP_EVERY_S = 0.1;
 
-interface Shown { peer: string; name: string; x: number; z: number; yaw: number; act: CityAct; phase: number; look: string }
+interface Shown { peer: string; name: string; x: number; z: number; yaw: number; act: CityAct; phase: number; look: string; /** lane/travel: off the ground: how, how high, lying and banked how far */ air?: AirWay; y: number; lie: number; bank: number }
 
 export interface TogetherView {
   frame(dt: number): void;
@@ -87,7 +95,7 @@ export interface TogetherView {
 
 export interface TogetherViewOpts {
   tier: string;
-  player: { pos: { x: number; z: number }; facingYaw: number };
+  player: { pos: { x: number; y?: number; z: number }; facingYaw: number };
   groundY(x: number, z: number): number;
   /** Inside a room (at the bay): say you left, draw nobody. */
   inRoom(): boolean;
@@ -95,6 +103,8 @@ export interface TogetherViewOpts {
   quiet(): boolean;
   /** The ride ('none', 'bike', 'board'). */
   ride(): string;
+  /** lane/travel (travel.friendsAir): how you are off the ground, or null; and it says that friends who are, are drawn there. Absent = as before. */
+  air?: () => { air: AirWay; y: number } | null;
 }
 
 /** PROBES ONLY (dev, or an agent run on a loopback host): friends handed in by the rig, drawn as if they were in the party. */
@@ -104,6 +114,7 @@ export function setProbeFriends(list: Remote[]): void { if (devOrAgentHooks()) p
 export function mountCityTogether(scene: Scene, parent: TransformNode, o: TogetherViewOpts): TogetherView {
   const phone = o.tier === 'mobile';
   const geo = figureGeometry();
+  let crafts: CraftView | null = null;
   let mesh: Mesh | null = null, mat: StandardMaterial | null = null;
   let pos = new Float32Array(0), nrm = new Float32Array(0), col = new Float32Array(0);
   let shown: Shown[] = [], drawnN = 0, sent = 0, chipSec = 0, last = { x: o.player.pos.x, z: o.player.pos.z }, wasInRoom = false;
@@ -138,18 +149,25 @@ export function mountCityTogether(scene: Scene, parent: TransformNode, o: Togeth
   };
 
   const pose = (slot: number, s: Shown): void => {
-    const V = geo.pos.length / 3, y = o.groundY(s.x, s.z);
+    const V = geo.pos.length / 3, y = s.air ? s.y + SEAT_UP[s.air] : o.groundY(s.x, s.z);
+    const cl = Math.cos(s.lie), sl = Math.sin(s.lie), cb = Math.cos(s.bank), sb = Math.sin(s.bank);
     const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw);
     for (let v = 0; v < V; v++) {
       const k = geo.part[v], part = FIGURE[k];
       let lx = geo.pos[v * 3], ly = geo.pos[v * 3 + 1], lz = geo.pos[v * 3 + 2];
       let nx = geo.nrm[v * 3], ny = geo.nrm[v * 3 + 1], nz = geo.nrm[v * 3 + 2];
-      const a = swingOf(s.act, s.phase, part.swing);
+      const a = s.air ? airSwing(s.air, part.swing) : swingOf(s.act, s.phase, part.swing);
       if (a) {
         const py = part.swing === 'legL' || part.swing === 'legR' ? HIP_Y : SHOULDER_Y;
         const ca = Math.cos(a), sa = Math.sin(a), dy = ly - py;
         ly = py + dy * ca - lz * sa; lz = dy * sa + lz * ca;
         const ny2 = ny * ca - nz * sa; nz = ny * sa + nz * ca; ny = ny2;
+      }
+      if (s.lie || s.bank) {   // lying along the flight and banked, about the hips
+        const dy = ly - HIP_Y, py = dy * cl - lz * sl; lz = dy * sl + lz * cl;
+        const ny1 = ny * cl - nz * sl; nz = ny * sl + nz * cl;
+        const qx = lx * cb + py * sb; ly = HIP_Y + py * cb - lx * sb; lx = qx;
+        const nqx = nx * cb + ny1 * sb; ny = ny1 * cb - nx * sb; nx = nqx;
       }
       // facing: local +z turns to (sin yaw, cos yaw), the city's yaw rule
       const i = (slot * V + v) * 3;
@@ -166,14 +184,16 @@ export function mountCityTogether(scene: Scene, parent: TransformNode, o: Togeth
     const vp = cam.viewport.toGlobal(w, h), tm = scene.getTransformMatrix();
     const out: Chip[] = [];
     for (const s of shown) {
-      const p = Vector3.Project(new Vector3(s.x, o.groundY(s.x, s.z) + 2.05, s.z), Matrix.Identity(), tm, vp);
+      const p = Vector3.Project(new Vector3(s.x, (s.air ? s.y : o.groundY(s.x, s.z)) + 2.05, s.z), Matrix.Identity(), tm, vp);
       if (p.z < 0 || p.z > 1 || p.x < 0 || p.y < 0 || p.x > w || p.y > h) continue;
       out.push({ peer: s.peer, name: s.name, x: Math.round(p.x * css), y: Math.round(p.y * css) });
     }
     togetherUi.set(out);
   };
 
-  const hide = (): void => { if (mesh) mesh.setEnabled(false); shown = []; drawnN = 0; setCityPeopleReserve(0); togetherUi.set([]); };
+  /** Where a friend says they are, off the ground; on it (or with the switch off) nothing. */
+  const airAt = (r: Remote): { air?: AirWay; y: number } => (o.air && r.air ? { air: r.air, y: Math.max(r.y ?? 0, o.groundY(r.x, r.z)) } : { air: undefined, y: 0 });
+  const hide = (): void => { if (mesh) mesh.setEnabled(false); crafts?.hide(); shown = []; drawnN = 0; setCityPeopleReserve(0); togetherUi.set([]); };
 
   return {
     frame(dt) {
@@ -187,7 +207,8 @@ export function mountCityTogether(scene: Scene, parent: TransformNode, o: Togeth
       if (t) {
         const ps = partyClient().getState();
         const look = lookToSend(cachedIdentity(), ps.rights.text);
-        if (t.publish({ x: p.x, z: p.z, yaw: o.player.facingYaw, act: actOf(speed, o.ride()) }, look)) sent++;
+        const up = o.air?.() ?? null;   // a server from before heights keeps `act`: a run
+        if (t.publish({ x: p.x, z: p.z, yaw: o.player.facingYaw, act: up ? 'run' : actOf(speed, o.ride()), ...(up ?? {}) }, look)) sent++;
       }
       const remotes = [...(t?.list() ?? []), ...(devOrAgentHooks() ? probeFriends : [])];
       const want = o.quiet() ? [] : friendsDrawn(remotes, p.x, p.z, phone);
@@ -201,11 +222,12 @@ export function mountCityTogether(scene: Scene, parent: TransformNode, o: Togeth
         const prev = smooth.get(r.peer);
         const lookKey = JSON.stringify(r.look ?? {});
         let s: Shown;
-        if (!prev || Math.hypot(prev.x - r.x, prev.z - r.z) > 25) s = { peer: r.peer, name: r.name, x: r.x, z: r.z, yaw: r.yaw, act: r.act, phase: 0, look: lookKey };
+        if (!prev || Math.hypot(prev.x - r.x, prev.z - r.z) > 25) s = { ...airAt(r), lie: 0, bank: 0, peer: r.peer, name: r.name, x: r.x, z: r.z, yaw: r.yaw, act: r.act, phase: 0, look: lookKey };
         else {
           const nx = prev.x + (r.x - prev.x) * k, nz = prev.z + (r.z - prev.z) * k;
           let dy = r.yaw - prev.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-          s = { ...prev, name: r.name, x: nx, z: nz, yaw: prev.yaw + dy * k, act: r.act, phase: prev.phase + Math.hypot(nx - prev.x, nz - prev.z) * 2.6, look: lookKey };
+          const a = airAt(r), mps = dt > 0 ? Math.hypot(nx - prev.x, nz - prev.z) / dt : 0, e = 1 - Math.exp(-dt * 5);
+          s = { ...prev, air: a.air, y: a.air && prev.air ? prev.y + (a.y - prev.y) * k : a.y, lie: a.air ? prev.lie + (lieOf(a.air, mps) - prev.lie) * e : 0, bank: a.air && dt > 0 ? prev.bank + (bankOf((dy * k) / dt) - prev.bank) * e : 0, name: r.name, x: nx, z: nz, yaw: prev.yaw + dy * k, act: r.act, phase: prev.phase + Math.hypot(nx - prev.x, nz - prev.z) * 2.6, look: lookKey };
         }
         if (shown[slot]?.peer !== s.peer || shown[slot]?.look !== lookKey) { repaint = true; }
         smooth.set(r.peer, s);
@@ -229,6 +251,8 @@ export function mountCityTogether(scene: Scene, parent: TransformNode, o: Togeth
       m.refreshBoundingInfo();
       m.setEnabled(true);
       shown = next;
+      const carried = next.filter((q): q is Shown & Carried => q.air === 'plane' || q.air === 'partner');
+      if (carried.length || crafts) (crafts ??= mountCrafts(scene, parent, mat!)).draw(carried);
       chipSec += dt;
       if (chipSec >= CHIP_EVERY_S) { chipSec = 0; chips(); }
     },
@@ -236,7 +260,7 @@ export function mountCityTogether(scene: Scene, parent: TransformNode, o: Togeth
     dispose() {
       cityTogether()?.leaveCity();
       hide();
-      mesh?.dispose(); mat?.dispose(); mesh = null; mat = null;
+      mesh?.dispose(); crafts?.dispose(); mat?.dispose(); mesh = null; crafts = null; mat = null;
       smooth.clear();
     },
   };

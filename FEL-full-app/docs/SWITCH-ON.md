@@ -30,6 +30,7 @@ looks or measures worse moves to C or D with its reason.
 | `hoops.apexRecheckOn` | 1v1: a defender who gets under the rim after your take-off is dunked on. |
 | `hoops.camFlipOn` | 1v1: the camera goes round to the new offence instead of cutting. Pair with the next one and with `hoops.cam2kHigh`. |
 | `hoops.camDunkHoldOn` | 1v1 and 3v3: the camera holds one framing through a dunk. |
+| `hoops.threesDeck` | 3v3: the phone's four buttons change with the play, as in 1v1 (POST UP, SIT DOWN, STEAL, CHARGE, BOX OUT; GLASS in SCREEN's place within 4.5 m of the rim), and the pass fake on every device. The owner's click, 2026-12-31. |
 | `hoops.cam2kHigh` | The high camera stands behind the play instead of swung to the sideline. Pair with the upright one. In 3v3 a phone held upright keeps the swing: from behind, six players were drawn 41 % smaller. |
 | `hoops.highCamUprightPreset` | A closer, lower 1v1 camera on an upright phone. The owner asked for it "to try side by side". |
 | `hud.strayIconFix` | No basketball badge outside hoops, none without its ring. |
@@ -169,8 +170,8 @@ changed in one place.
 | Outfits | Tip-Off Set, Wayfarer Coat, First Form, After Hours, Starter Kit | `lib/outfits/registry.ts` |
 | 1v1 and 3v3, the pause and start card on a touch screen | the OFFENSE and DEFENSE lists in the touch deck's own button names, such as "SPRINT: push the LEFT PAD past its edge", "STEAL: tap it as the ball crosses over (hold it for a HAND UP)", "PASS: lean the LEFT PAD at a teammate and tap (swipe up = LOB, swipe down = BOUNCE)" | `lib/babylon/ui/touchHoopsLines.ts` |
 | Every other unlocked mode, the pause and start card on a touch screen | the mode's lines in the touch deck's own button names, such as "DRIFT to fill BOOST · hold BOOST to burn it", "SWING starts it · SWING at the top for POWER", "tap BLOCK to step, double-tap to close in"; a move with no button is left out | `lib/babylon/ui/touchPanelLines.ts` |
-| 3v3 on a phone (`hoops.threesDeck`, off until the owner has seen it) | the buttons POST UP, GLASS, SIT DOWN, STEAL, CHARGE, BOX OUT, "↔ FAKE" on PASS; in the lists "swipe sideways = FAKE", "TRIANGLE (I) with the ball: PASS FAKE", "POST UP away from the block plants your foot: swing the LEFT PAD to PIVOT", "POST UP in the middle of a hard cut at a sprint = DRIFT, no speed lost" | `lib/babylon/ui/threesDeck.ts`, `touchHoopsLines.ts` |
-| Football, the full slingshot meter | "SLINGSHOT READY" with the device's own button (L1 / LB, Q); on a phone only "SLINGSHOT", or "SLINGSHOT READY — SLING" and a SLING button with `touch.footballSling` (off) | `lib/babylon/ui/footballSling.ts` |
+| 3v3 on a phone (`hoops.threesDeck`, on since the owner's answer of 2026-12-31) | the buttons POST UP, GLASS, SIT DOWN, STEAL, CHARGE, BOX OUT, "↔ FAKE" on PASS; in the lists "swipe sideways = FAKE", "TRIANGLE (I) with the ball: PASS FAKE", "POST UP away from the block plants your foot: swing the LEFT PAD to PIVOT", "POST UP in the middle of a hard cut at a sprint = DRIFT, no speed lost" | `lib/babylon/ui/threesDeck.ts`, `touchHoopsLines.ts` |
+| Football, the full slingshot meter | "SLINGSHOT READY" with the device's own button (L1 / LB, Q); on a phone "SLINGSHOT READY — SLING" and TRUCK becomes a SLING button till it is used (`touch.footballSling`, on since 2026-12-31, played by touch in the real mode) | `lib/babylon/ui/footballSling.ts` |
 | Dance, the pad and keyboard list | "TAP", "FREE DANCE ON / OFF (SONG PICK)", "MATCH ON / OFF (SONG PICK)" where it said "ANSWER B / X / Y" | `lib/ui/controlsScreen.ts` |
 | 1v1 on an upright phone | "STAY IN FRONT · STEAL ON THE CROSSOVER · HOLD TO TAKE CHARGE" | `lib/ui/defenceHint.ts` |
 

@@ -298,6 +298,8 @@ import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round
 import type { AmbientHandle } from '../visual/EffectsKit';
 import { StickFrame } from '../core/StickFrame';   // lane/move-feel-2: a held stick keeps its court frame
 import { retreatScreenOn } from '../core/HoopsStick';   // lane/touch-2k: "right runs right" (the backpedal read by screen direction)
+import { uprightCalloutSpot } from '../ui/uprightCallout';
+import { DriftPress } from '../ui/threesDeck';   // lane/touch-fix-1: the L2 press a drift used does not plant (the 3v3's own rule)
 import { oneVOneDeckFor, deckContextOn } from '../ui/touch2k';   // lane/touch-2k: the touch deck's labels follow the play
 import { feel } from '../../feel-panel/feel';   // lane/hoops-cam: the camera knob
 import { ONEVONE_CAM, cam2kHighOn, HIGH_OWN_REACH_M, HIGH_OWN_BALL_M, type CourtFrame, type HighFrame, type P3 as HighP3, type P2 } from '../core/HighSidelineCam';   // lane/hoops-cam: the high sideline view
@@ -675,6 +677,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   let ltHeld = false, driftCool = 0, footstoolUntil = 0, vault: { from: Vector3; dir: Vector3; t: number } | null = null;
   const mePrevPos = new Vector3(), meVelEst = new Vector3();
   const kin = { drifts: 0, ankles: 0, parries: 0, footstools: 0, driveBys: 0 };
+  const driftPress = new DriftPress();   // lane/touch-fix-1
   const turnDegLog = (v: Vector3, mx: number, my: number): string => { const a = Math.hypot(v.x, v.z), b = Math.hypot(mx, my); return a < 1e-3 || b < 1e-3 ? '0' : ((Math.acos(Math.max(-1, Math.min(1, (v.x * mx + v.z * my) / (a * b)))) * 180) / Math.PI).toFixed(0); };
   function parryVault(ctx: ModeContext): void {
     reachCooldown = REACH_COOLDOWN_SEC; myJumpAge = 0;
@@ -1118,7 +1121,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  state went out every frame, and the host merges every write into React state (a re-render a frame for an unchanged number) —
    *  3v3 already compares its synergy first. Every write of these keys goes through here, a reset's `shotMeterT: 0` included, so the
    *  memo can never disagree with what the host was last told; any other key passes straight through. */
-  const HUD_ON_CHANGE = new Set(['turbo', 'shotMeterT', 'shotMeterGreen', 'playerState', 'hint', 'shotPips', 'deck']);   // lane/touch-2k: + the deck's context
+  const HUD_ON_CHANGE = new Set(['turbo', 'shotMeterT', 'shotMeterGreen', 'playerState', 'hint', 'shotPips', 'deck', 'deckRev']);   // lane/touch-2k: + the deck's context
   function putHud(ctx: ModeContext, u: Record<string, HudValue>): void {
     let out: Record<string, HudValue> | null = null;
     for (const k in u) {
@@ -1521,6 +1524,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       highDir = ctx.camDirector;
       ctx.camDirector.setHighView({ court: ONEVONE_CAM_COURT, on: () => feel('hoops.oneVOneCam', ONEVONE_CAM) >= 0.5, frame: highFrame });
       ctx.camDirector.snapTo(me.root.position, RIM);
+      ctx.juice.calloutSpot = () => uprightCalloutSpot(ctx.scene.getEngine().getRenderingCanvas());   // lane/touch-fix-1: on an upright phone the message lay over the top button
       assertSpawned(ctx.scene, { hero: me.root, minWorldMeshes: 6, modeId: 'onevone' });
       lm.mark('rigs');
       resetPositions();
@@ -1624,7 +1628,9 @@ export const OneVOneMode: ModeDefinition = (() => {
       tickClock(ctx, dt);
       chargeBody(meAnimTree, takingCharge && possession === 'defense' && !!meSlot.intent.takeCharge);   // ANIM-WIRING: planted for the charge, and it shows
       // lane/touch-2k (owner card v14 #7): the touch deck's context — its labels follow the play (basketball-babylon maps it, touch2k.ts)
-      if (deckContextOn()) putHud(ctx, { deck: oneVOneDeckFor({ mine: possession === 'mine', board: !!board || loose, glass: possession === 'mine' && carrying && !shooting && !dunking && inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
+      // lane/touch-fix-1: GLASS stays through the shot, because the glass is read when the shot is let go (a pad holds R1 there). A drift
+      // used POST UP's press: `deckRev` lets the toggle go.
+      if (deckContextOn()) putHud(ctx, { deckRev: kin.drifts, deck: oneVOneDeckFor({ mine: possession === 'mine', board: !!board || loose, glass: possession === 'mine' && carrying && !dunking && inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       // IMPROVE (2026-10-06) #5: the dunk flights, on real ms since the last update (a pause is a gap: one frame of dt, not a landing)
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;
         const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000) * slowScale(nowMs);   // lane/cam-impact: 1 unless a big play's slow beat runs
@@ -1637,6 +1643,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       // this exact curve is now MomentumFx.crowdLevel, applied by the harness for every mode --
       // it was extracted FROM here because this is the mode people have actually played
       meSlot.poll(dt);
+      driftPress.mayPlant(!!meSlot.intent.brace, true);   // lane/touch-fix-1: read every frame, so a press let go off the ball is forgotten
       // hoops-p09: THE CLOSEOUT ON THE GATHER — once his tier's reaction has passed inside my jump-shot meter, the on-ball brain steps up
       if (foeBrain) foeBrain.closeOnGather = gatherCloseoutOn() && possession === 'mine' && meterJump && shotMeter.active && shotMeter.t * shotMeter.durationSec >= aiReactMs(runTier()) / 1000;
       // lane/ai-defender: the rival's recovery path and cut-off lead (hoops/aiDefender), read each frame (the knobs can move); null = today
@@ -1917,7 +1924,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // camRel hands back [x, −z] (the controller's stick space), so the world wish is { x: mx, z: −my } — read against the velocity as such
         if (driftCool <= 0 && carrying && !shooting && !dunking && !finish && !gather && !spin && !posting && driftRead(ltHeld, sprintOk, meDribble.vel, { x: mx, z: -my })) {
           const before = meDribble.vel.clone();
-          meDribble.drift(mx, -my); driftCool = DRIFT.cooldownSec; kin.drifts++;   // the cut takes WORLD z (the stick hands −z)
+          meDribble.drift(mx, -my); driftCool = DRIFT.cooldownSec; kin.drifts++; driftPress.drifted();   // the cut takes WORLD z (the stick hands −z)
           ctx.juice.callout('DRIFT', '#22d3ee', 380); { const ds = driftSound(); SoundKit.play(ds.name, ds.opts); }   /* hoops-items: a squeak (hoops.driftSqueakOn) */ EffectsKit.burst(ctx.scene, me.root.position.clone(), 'dust');
           console.info(`[1V1-KIN] drift ${turnDegLog(before, mx, -my)}° at ${before.length().toFixed(1)} m/s`);
           if (foeStunSec === 0 && !foeFloored && ankleBreak(me.root.position, before, foe.root.position)) {
@@ -3759,7 +3766,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     // THE 2K PRO STICK: L2 over a step-back dribble is the MODIFIER, not the plant — the plant zeroed the hop every frame and
     // read the left stick as a pivot (measured: "stepback" then "reverse pivot" on the same L2 hold)
     if (stepbackWindow > 0) return false;
-    const plant = !!meSlot.intent.brace && carrying && !shooting && !dunking && !finish && !gather;
+    const mayPlant = driftPress.mayPlant(!!meSlot.intent.brace, true);   // lane/touch-fix-1: the plant zeroed a drift's speed on its own frame
+    const plant = mayPlant && !!meSlot.intent.brace && carrying && !shooting && !dunking && !finish && !gather;
     // HOOPS-MOVE-KIT-B M9: L1 is PLANT YOUR FOOT. With a body to back down inside the band it is the post seal (M4–M6);
     // anywhere else it is TRIPLE THREAT — the feet stop and the stick swung across turns you on the planted foot (a front
     // pivot opens to the stick; swung across AND back it is a reverse pivot, through your own back). No travel either way.

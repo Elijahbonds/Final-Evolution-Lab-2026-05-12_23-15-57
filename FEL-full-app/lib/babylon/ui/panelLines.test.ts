@@ -2,6 +2,7 @@
 // proposed fixes for texts and impeding gameplay view" — the 1v1 list (~25 lines) and the 3v3's made short and readable,
 // on one screen a pad player never has to scroll.
 import { describe, it, expect } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PANEL_LINES, PANEL_MAX_LINES, PANEL_MAX_CHARS, BODY_BOOST_LINE, PANEL_GROUPS, panelLinesFor } from './panelLines';
@@ -34,6 +35,11 @@ describe('panel lines — a curated list per long mode', () => {
     expect(PANEL_GROUPS.onevone.map((g) => [g.title, g.text])).toEqual([['OFFENSE', ONES_OFFENCE], ['DEFENSE', ONES_DEFENCE]]);
     // the 3v3's lists come through threevthreeControls (no Babylon under the panel); the rules file still exports the same strings
     expect(PANEL_GROUPS.threevthree.map((g) => [g.title, g.text])).toEqual([['OFFENSE', threesRules.CONTROLS_OFFENCE], ['DEFENSE', threesRules.CONTROLS_DEFENCE]]);
+    // test changed (lane/touch-fix-1): hoops.threesDeck ships at 1 and adds one line to the 3v3's list, the pass fake's; the rest is still word for word
+    const now = controlLines('threevthree');
+    expect(now.filter((l) => /FAKE/.test(l))).toEqual(['TRIANGLE (I) with the ball: PASS FAKE']);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.threesDeck', 0);
+    expect(now.filter((l) => !/FAKE/.test(l))).toEqual(controlLines('threevthree'));
     for (const mode of ['onevone', 'threevthree']) {
       const groups = PANEL_GROUPS[mode];
       // nothing reworded: the panel's lines are the lists split at their dots, every word of them, offence then defence
@@ -52,6 +58,7 @@ describe('panel lines — a curated list per long mode', () => {
     // the hoops modes write no static map (one live line per state, owner picks 1v1 #1 / 3v3 #7)
     expect(staticControlsFor('onevone')).toEqual([]);
     expect(staticControlsFor('threevthree')).toEqual([]);
+    resetFeelForTests();
   });
 
   it('the 3v3\'s lists reach the panel without Babylon: threevthreeControls imports nothing, the panel never the rules file', () => {

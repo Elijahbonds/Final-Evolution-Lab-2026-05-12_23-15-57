@@ -7,7 +7,7 @@ import type { ControlsDevice } from '@/lib/ui/controlsScreen';
 import type { VerbButton } from './modeVerbs';
 
 /** touch.footballSling: 1 = TRUCK reads SLING while the meter is full; 0 = no button for it on a phone, as before. */
-export const FOOTBALL_SLING_BUTTON = 0;
+export const FOOTBALL_SLING_BUTTON = 1;   // 1 since 2026-12-31: played with real touches in the real mode (scripts/probes/touch-3v3/sling.mjs)
 export const footballSlingOn = (): boolean => feel('touch.footballSling', FOOTBALL_SLING_BUTTON) >= 0.5;
 const FULL = 100;
 

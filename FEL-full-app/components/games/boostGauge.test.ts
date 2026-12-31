@@ -45,7 +45,7 @@ describe('the other meters in play — the football slingshot', () => {
     const { slingReadyLabel } = await import('@/lib/babylon/ui/footballSling');
     expect(slingReadyLabel('pad', 'playstation')).toBe('SLINGSHOT READY — L1');
     expect(slingReadyLabel('keys')).toMatch(/^SLINGSHOT READY — \S/);
-    expect(slingReadyLabel('touch')).toBe('SLINGSHOT');   // no button for it on a phone while touch.footballSling is 0
+    expect(slingReadyLabel('touch')).toBe('SLINGSHOT READY — SLING');   // test changed: touch.footballSling ships at 1, TRUCK is SLING while the meter is full
     const { controlLines } = await import('@/lib/ui/controlsScreen');
     expect(controlLines('football').join(' ')).toMatch(/DRAFT .*SLINGSHOT \(L1\)/);
   });

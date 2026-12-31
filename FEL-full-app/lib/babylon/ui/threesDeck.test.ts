@@ -1,4 +1,4 @@
-// lane/touch-3v3: the 3v3 deck follows the play and the pass fake has a button of its own (hoops.threesDeck, 0 until the owner has seen it).
+// lane/touch-3v3: the 3v3 deck follows the play and the pass fake has a button of its own (hoops.threesDeck, 1 since the owner's answer of 2026-12-31).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -94,8 +94,12 @@ describe('the 3v3 deck, by the play', () => {
 });
 
 describe('the switch at 0: nothing changes', () => {
-  it('ships 0', () => { expect(HOOPS_THREES_DECK).toBe(0); expect(FEEL_KNOB_BY_ID.get('hoops.threesDeck')?.def).toBe(0); });
+  it('ships 1 (the owner, 2026-12-31: "Turn them on"); the panel still has the way back to 0', () => {
+    expect(HOOPS_THREES_DECK).toBe(1); expect(FEEL_KNOB_BY_ID.get('hoops.threesDeck')).toMatchObject({ def: 1, min: 0, max: 1 });
+    expect(threesDeckProps({ deck: 'def' }).overrides?.A.label).toBe('SIT DOWN');
+  });
   it('no deck, whatever the mode names: the host keeps its own BALL! retitle, word for word', () => {
+    on('hoops.threesDeck', 0);
     for (const deck of [undefined, 'ball', 'def']) expect(threesDeckProps({ deck })).toEqual({});
     expect(src('components/games/three-v-three-babylon.tsx')).toMatch(/overrides=\{hud\.onBall === false \? \{ A: \{ label: 'BALL!', color: '#fbbf24', swipe: false \} \} : undefined\}\n\s*\{\.\.\.threesDeckProps\(hud\)\}/);
     on(); expect(threesDeckProps({ deck: 'def' }).overrides?.A.label).toBe('SIT DOWN');
@@ -115,6 +119,7 @@ describe('the switch at 0: nothing changes', () => {
   });
   it('the lists and the live hints: the words of the deck that is drawn', () => {
     const t = (d: 'pad' | 'keys' | 'touch'): string => controlsSheet('threevthree', d).lines.join('\n');
+    on('hoops.threesDeck', 0);
     const off = { pad: t('pad'), keys: t('keys'), touch: t('touch') };
     for (const d of ['pad', 'keys', 'touch'] as const) expect(off[d], d).not.toMatch(/FAKE(?! ·|,|\))/);
     expect(off.touch).not.toMatch(/POST UP|SIT DOWN|BOX OUT|GLASS|STEAL|CHARGE:/);
@@ -160,10 +165,10 @@ describe('the drift keeps its speed while L2 is down', () => {
 
 describe('football\'s slingshot and the dance list', () => {
   it('the full meter names the device\'s own button; a phone is never told to press L1', () => {
-    expect(FOOTBALL_SLING_BUTTON).toBe(0);
+    expect(FOOTBALL_SLING_BUTTON).toBe(1); expect(FEEL_KNOB_BY_ID.get('touch.footballSling')?.def).toBe(1);
     expect(slingReadyLabel('pad')).toBe('SLINGSHOT READY — L1'); expect(slingReadyLabel('pad', 'xbox')).toBe('SLINGSHOT READY — LB'); expect(slingReadyLabel('keys')).toBe('SLINGSHOT READY — Q');
-    expect(slingReadyLabel('touch')).toBe('SLINGSHOT'); expect(footballSlingOverrides(100)).toBeUndefined();
-    on('touch.footballSling');
+    on('touch.footballSling', 0); expect(slingReadyLabel('touch')).toBe('SLINGSHOT'); expect(footballSlingOverrides(100)).toBeUndefined();
+    resetFeelForTests();   // as it ships
     expect(slingReadyLabel('touch')).toBe('SLINGSHOT READY — SLING');
     expect(footballSlingOverrides(100)?.B).toMatchObject({ label: 'SLING', emit: { t: 'button', btn: 'L1', pressed: true }, hold: false });
     expect(footballSlingOverrides(99)).toEqual({ B: { keep: true } }); expect(footballSlingOverrides(undefined)).toBeUndefined();
