@@ -6,8 +6,8 @@ import {
 } from './plan';
 
 describe('env-weather plan', () => {
-  it('ships today: every weather and the hour at 0, the beds and the gathering storm off; the rain and wet-ground switches only act in rain', () => {
-    expect([ENV_WEATHER_WORLD1, ENV_WEATHER_VENICE, ENV_WEATHER_SANCTUARY, ENV_TIME_OF_DAY, ENV_STORY_STORM]).toEqual([0, 0, 0, 0, 0]);
+  it('ships today: every weather and the hour at 0, the beds off, the gathering storm on (2026-12-30); the rain and wet-ground switches only act in rain', () => {
+    expect([ENV_WEATHER_WORLD1, ENV_WEATHER_VENICE, ENV_WEATHER_SANCTUARY, ENV_TIME_OF_DAY, ENV_STORY_STORM]).toEqual([0, 0, 0, 0, 1]);
     expect(ENV_AMBIENT_BEDS).toBeGreaterThanOrEqual(0);
     expect([ENV_RAIN_FX, ENV_WET_GROUND].every((v) => v >= 0 && v <= 2)).toBe(true);
     // a clear sky at the world's own hour is today's look, exactly

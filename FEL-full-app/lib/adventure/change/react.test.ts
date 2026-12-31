@@ -18,7 +18,7 @@ const kinds = (f: ChangeField) => f.list.map((s) => s.k).sort();
 const ends: (() => void)[] = []; afterEach(() => { for (const f of ends.splice(0)) f(); });
 
 describe('world.changeReact', () => {
-  it('ships 0', () => { expect(WORLD_CHANGE_REACT).toBe(0); expect(FEEL_KNOB_BY_ID.get('world.changeReact')!.def).toBe(0); expect(worldChangeReactOn()).toBe(false); });
+  it('ships 1 (2026-12-30)', () => { expect(WORLD_CHANGE_REACT).toBe(1); expect(FEEL_KNOB_BY_ID.get('world.changeReact')!.def).toBe(1); expect(worldChangeReactOn()).toBe(true); });
   it('water puts out scorch, fire dries a puddle, wind sweeps loose marks, and only close by', () => {
     const f = new ChangeField(); for (const [k, x] of [['scorch', 0], ['scorch', 30], ['puddle', 60], ['glaze', 90], ['chalk', 91], ['bloom', 92]] as const) f.add(mark(k, x, 0));
     expect(react(f, 'water', 1, 0, ['puddle']).gone).toBe(1); expect(kinds(f)).toEqual(['bloom', 'chalk', 'glaze', 'puddle', 'scorch']);

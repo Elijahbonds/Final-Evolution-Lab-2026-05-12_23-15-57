@@ -24,7 +24,8 @@ import { twoGrounds } from './twoGrounds';
 
 afterEach(() => resetFeelForTests());
 /** lane/world-on: the owner's switches are 1 now (2026-12-29); what world.one adds by itself is asked with them put back to 0. */
-const APART = { 'world.seams': 0, 'homes.on': 0, 'homes.city': 0, 'homes.doors': 0, 'homes.coast': 0, 'homes.unlocks': 0, 'homes.night': 0, 'travel.coastStrip': 0, 'world.restore': 0 };
+const APART = { 'world.seams': 0, 'homes.on': 0, 'homes.city': 0, 'homes.doors': 0, 'homes.coast': 0, 'homes.unlocks': 0, 'homes.night': 0, 'travel.coastStrip': 0, 'world.restore': 0,
+  'world.changeStory': 0, 'world.changeReact': 0, 'world.changeSoft': 0 };   // these three ship on by themselves since 2026-12-30 (the owner's pick)
 const set = (o: Record<string, number>) => { setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) expect(setFeelOverride(k, v), k).not.toBeNull(); };
 const parts = () => ({ seams: worldSeamsOn(), home: homesOn(), street: homesCityOn(), doors: homesDoorsOn(), coastHome: homesCoastOn(), moves: showMovesOn(), soft: worldChangeSoftOn(false), react: worldChangeReactOn(), story: worldChangeStoryOn(), strip: travelCoastStripOn() });
 
@@ -37,7 +38,7 @@ describe('world.one', () => {
   it('at 1 the parts of the open world count as on; what the owner keeps apart does not', () => {
     set({ ...APART, 'world.one': 1 }); expect(Object.entries(parts()).filter(([, v]) => !v)).toEqual([]);
     expect(worldRestoreOn()).toBe(false); expect(worldChangeSharedOn()).toBe(false); expect(homesUnlocksOn()).toBe(false); expect(homesNight('night')).toBe(0);
-    expect(worldChangeSoftOn(true), 'a phone in the city has no draw to spare for marks').toBe(false);
+    expect(worldChangeSoftOn(true), 'world.one alone brings no marks to a phone; world.changeSoft 2 does').toBe(false);
   });
   it('the plane\'s strip on the Coast is clear of the ring and of your home', () => {
     expect(onCoastStrip(RING.x, RING.z, RING.r + 6)).toBe(false);

@@ -2,7 +2,8 @@
 
 // /play/coast, open-world pass phase 3 (finding your way), behind coast.wayfinding (0 = none of this): the mini-map — the land
 // and the shallows as they are, the dock and the bridge, the boat, the sports spots, the townsfolk with a quest to give, your
-// quest's goal in gold with a line to it, and you — north up, top centre between the way back and the log. It draws nothing
+// quest's goal in gold with a line to it, and you — north up, top centre between the way back and the log; on an
+// upright phone (2026-12-30, pictured: it lay under the Map and Quests buttons) smaller, under the way back. It draws nothing
 // until the mode says where you are (lib/adventure/coast/zoneWayfinding.ts zonePos: null with the knob off).
 
 import { useMemo, useSyncExternalStore } from 'react';
@@ -22,9 +23,9 @@ export function CoastMiniMap({ quests }: { quests: readonly QuestEntry[] }) {
   const deg = (Math.atan2(Math.sin(me.yaw), -Math.cos(me.yaw)) * 180) / Math.PI;
   const g = goal ? toZoneMap(goal.x, goal.z) : null;
   return (
-    <div data-testid="coast-minimap" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-xl border border-fel-wire-15 bg-black/55 p-1.5 backdrop-blur">
+    <div data-testid="coast-minimap" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 max-[479px]:left-3 max-[479px]:top-[10rem] max-[479px]:translate-x-0 rounded-xl border border-fel-wire-15 bg-black/55 p-1.5 backdrop-blur">
       <p data-testid="coast-minimap-status" className="sr-only" aria-live="polite">{wayStatus(goal, me)}</p>
-      <svg aria-hidden="true" width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
+      <svg aria-hidden="true" className="max-[479px]:h-auto max-[479px]:w-[84px]" width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
         <rect x={0} y={0} width={MAP_W} height={MAP_H} rx={4} fill="#1B4F72" opacity={0.55} />
         {runs.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.kind === 'land' ? '#E8D3A8' : '#6FB7C9'} opacity={r.kind === 'land' ? 0.95 : 0.7} />)}
         {decks.map((d, i) => <line key={i} x1={d[0]} y1={d[1]} x2={d[2]} y2={d[3]} stroke="#8B5E3C" strokeWidth={1.5} />)}

@@ -25,7 +25,7 @@ import { MOVE_LEGS_BEAT, type MoveLegs } from './moveLegs';   // H2: the legs ke
 import { feel } from '../../feel-panel/feel';   // AF-11: the anim.holdLast knob (default off); hoops-p04: the plant lock's release fade
 import { protectClip, protectDribbles, restTempoFor } from './RestDribble';   // lane/h3-handler (#312 port): the dribble at rest
 import { setsOff, transitionFor, transitionRuleOn } from './hoopsTransitions';   // hoops-p04: one blend + minimum-hold rule for every clip change
-import { BACKPEDAL_REVERSED_TRAVEL_DEG, type HipSteer } from './hipSteer';   // hoops-p05: the pelvis turns toward the travel
+import { BACKPEDAL_REVERSED_TRAVEL_DEG, HIP_STEER_MAX_DEG, LOOP_TRAVEL_DEG, type HipSteer } from './hipSteer';   // hoops-p05: the pelvis turns toward the travel
 
 // ── Blend tree ─────────────────────────────────────────────────────────────
 export type BasketballAnimState =
@@ -303,7 +303,20 @@ export const DEF_FEET_1V1_ON = 1;
 let modeDefFeet = false;
 export function setModeDefenceFeet(on: boolean): void { modeDefFeet = on; }
 export function modeDefenceFeet(): boolean { return modeDefFeet; }
-export function steppingDefenceOn(): boolean { return modeDefFeet || feel('hoops.steppingDefenceOn', STEPPING_DEFENCE_ON) >= 0.5; }
+/** EVERY DEFENDER STEPS THE WAY HE GOES (lane/hoops-steps, 2026-12-30). The stepping clips and the route pick the nearest loop; what is left between
+ *  that loop's travel and the body's is the hips' to turn (anim/hipSteer), and only the hero wore that, on two loops. Without it the closeout's
+ *  chop slides 6–17 cm a frame from 35 deg off the chest, the crossover step 11 at 65 (slide-bench, NOSTEER); with it 0.1–0.2. So with
+ *  `hoops.slideStepsOne` on, in the modes that ask for it (1v1, 3v3), every rival and every mate plays the stepping clips, takes the loop of his travel,
+ *  turns his hips on every stepping loop and keeps stepping under a raised hand. The hero gets the stepping clips only (in 1v1 he has them): routed and
+ *  turned on every loop HIS feet read no better in play (1v1, same path: frames over 3 cm 15 -> 17 %). Feet only: no speed, range or timing. 0 = as before. */
+export const SLIDE_STEPS_ONE = 0;
+/** …and a loop that steps further off his travel than the hips can turn is left after this long (s), not after the dwell's 0.22. New number. */
+export const WRONG_WAY_HOLD_SEC = 0.08;
+let modeSlideSteps = false;
+/** The mode's word (1v1 and 3v3 set it when they load and clear it when they end); no other mode can be reached by the knob. */
+export function setModeSlideSteps(on: boolean): void { modeSlideSteps = on; }
+export function slideStepsOn(): boolean { return modeSlideSteps && feel('hoops.slideStepsOne', SLIDE_STEPS_ONE) >= 0.5; }
+export function steppingDefenceOn(): boolean { return modeDefFeet || slideStepsOn() || feel('hoops.steppingDefenceOn', STEPPING_DEFENCE_ON) >= 0.5; }
 /** The §6b names (without the `bball_` / `bball_mc_` prefix), by the state they replace, and the stride (m/s at rate 1) each is made at. */
 export const STEP_CLIPS: Readonly<Partial<Record<BasketballAnimState, { name: string; strideMps: number }>>> = {
   defend_slide: { name: 'defend_slide_left_v2', strideMps: 2.4 },
@@ -348,7 +361,7 @@ export const STEP_ROUTE_ON = 0;
  *  at 1 because in play the route made HIS feet worse (the bot hero on defence, 5 seeds of 1v1: planted-foot p50 / p90 0.30 / 5.72 cm a
  *  frame before, 0.67–0.96 / 7.1–7.8 routed): his pelvis already turns toward his travel (anim/hipSteer), his closeout's chop steps
  *  forgive a diagonal, and a person's stick changes the travel faster than a loop can change. `steered` = this body wears the steer. */
-export function stepRouteOn(steered = false): boolean { const v = Math.max(modeDefFeet ? 1 : 0, feel('hoops.stepRouteOn', STEP_ROUTE_ON)); return v >= 1.5 || (v >= 0.5 && !steered); }
+export function stepRouteOn(steered = false): boolean { const v = Math.max(slideStepsOn() || modeDefFeet ? 1 : 0, feel('hoops.stepRouteOn', STEP_ROUTE_ON)); return v >= 1.5 || (v >= 0.5 && !steered); }
 export const ROUTE_FWD_DEG = 38, ROUTE_BACK_DEG = 128, ROUTE_HYST_DEG = 6;
 /** …and the backward line where the turn-and-run pair plays (the rig owns it, `hoops.steppingDefenceOn`, at its speed). The same bench,
  *  3 / 4 m/s: the pair reads 0.0 / 0.0–1.1 from 112 to 150 deg and 0.0 / 7.5–19 at 105 (the crossover step there: 0.0 / 0.2–0.3). */
@@ -368,7 +381,9 @@ export function routeDefence(i: AnimTreeInput, from: BasketballAnimState | null,
   const wasFwd = from === 'run' || from === 'closeout', wasBack = from === 'defend_backpedal', wasSide = !!from && ROUTE_SIDE.has(from);
   if (deg < ROUTE_FWD_DEG + (wasFwd ? ROUTE_HYST_DEG : wasSide ? -ROUTE_HYST_DEG : 0)) {
     if (i.closeout) return 'closeout';
-    return sp > (from === 'run' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS) ? 'run' : null;
+    // lane/hoops-steps: setting off forward he is under the run's speed for a few frames; null there gave him the lateral slide, and the dwell kept him
+    // in it at 2.4 m/s (3v3, seeds 7 and 11: the slide's own planted frames travel 20–23 deg off the chest). With the switch on, forward is the run.
+    return (slideStepsOn() && !i.bracing) || sp > (from === 'run' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS) ? 'run' : null;
   }
   // the backward line: the turn-and-run pair travels 135 deg off the chest, so where the rig plays it (and he is at its speed) the
   // line comes forward to ROUTE_RETREAT_DEG
@@ -449,7 +464,16 @@ export class BasketballAnimTree {
   attachLegs(legs: MoveLegs): void { this.legs = legs; }
   /** hoops-p05: the body's pelvis steer (anim/hipSteer), driven with the loop the legs are in and the travel the mode reports. */
   private steer: HipSteer | null = null;
-  attachSteer(steer: HipSteer): void { this.steer = steer; }
+  attachSteer(steer: HipSteer): void { this.steer = steer; this.steerAi = false; }
+  /** lane/hoops-steps: a rival's or a mate's hips. Worn only while `hoops.slideStepsOne` is on: off, his tree is the unsteered one it was. */
+  attachAiSteer(steer: HipSteer): void { this.steer = steer; this.steerAi = true; }
+  private steerAi = false;
+  /** …and the legs under his raised hand: without this layer both his feet hung 5 cm up and slid at his own speed (1v1 seed 104: 26 frames at
+   *  2–5 m/s). Only the defensive beats, and only while the switch is on; his ball moves keep the legs they had. */
+  attachAiLegs(legs: MoveLegs): void { this.legs = legs; this.legsAi = true; }
+  private legsAi = false;
+  private get steered(): boolean { return !!this.steer && (!this.steerAi || slideStepsOn()); }
+  private get isHero(): boolean { return !!this.steer && !this.steerAi; }
   /** hoops-p05: +1, or −1 for a loop this rig plays in reverse (BACKPEDAL_REVERSE_ON). */
   private strideSign(state: BasketballAnimState | null): 1 | -1 {
     if (state && this.stepClip.has(state)) return 1;   // hoops-gap: a stepping-defence clip plays forward
@@ -459,11 +483,11 @@ export class BasketballAnimTree {
   private stepSteer(input: AnimTreeInput): void {
     const s = this.steer; if (!s) return;
     // the loop the legs are in: the tree's own; under a defensive beat, the legs layer's; under any other beat or off the floor, none
-    const st = !input.defending || input.airborne ? null : this.override ? (this.legsFree && this.legsLoop && this.legs?.live ? this.legsLoop.state : null) : this.current;
+    const st = !input.defending || input.airborne || !this.steered ? null : this.override ? (this.legsFree && this.legsLoop && this.legs?.live ? this.legsLoop.state : null) : this.current;
     // a beat with its own legs on defence (not a defensive beat stepping a loop): the turn holds, never unwinds under it (hipSteer.hold)
     const hold = input.defending && !input.airborne && !!this.override && !(this.legsFree && this.legs?.live);
     const retreatDeg = st === 'defend_backpedal' ? this.stepRetreatDeg : null;   // hoops-gap: the turn-and-run's own travel
-    s.drive({ state: st, hold, ...(retreatDeg !== null ? { loopDeg: retreatDeg } : st === 'defend_backpedal' && this.strideSign(st) < 0 ? { loopDeg: BACKPEDAL_REVERSED_TRAVEL_DEG } : {}), travelOffRad: input.travelOffRad, speedMps: input.speedMps ?? 0, dtSec: input.dtSec ?? 1 / 60 });
+    s.drive({ state: st, hold: hold && this.steered, ...(this.steerAi && slideStepsOn() ? { all: true } : {}), ...(retreatDeg !== null ? { loopDeg: retreatDeg } : st === 'defend_backpedal' && this.strideSign(st) < 0 ? { loopDeg: BACKPEDAL_REVERSED_TRAVEL_DEG } : {}), travelOffRad: input.travelOffRad, speedMps: input.speedMps ?? 0, dtSec: input.dtSec ?? 1 / 60 });
   }
   /** H2: drive the legs layer for this frame — under a move beat, the loop the body would be in and its stride rate; after it, fading. */
   private stepLegs(input: AnimTreeInput): void {
@@ -475,7 +499,7 @@ export class BasketballAnimTree {
       // `hoops.steppingDefenceOn` on the legs under a hand-up played the OLD slide paced at the NEW clip's stride (`ref` below already
       // reads the stepping strides): basketballTree.route.test. stepping() is the knob's own gate: off, it returns the choice untouched.
       const was = this.legsLoop;
-      let c = this.stepping(this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }, was?.state ?? this.current, this.retreatRunOwned(), !!this.steer)), input);
+      let c = this.stepping(this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }, was?.state ?? this.current, this.retreatRunOwned(), this.isHero)), input);
       const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
       const tr = transitionFor(was?.state ?? null, c.state, c.loop, c.fadeSec);
       if (was && c.state !== was.state && c.loop) {
@@ -487,7 +511,7 @@ export class BasketballAnimTree {
       if (on && (!was || was.state !== c.state || was.clip !== c.clip)) this.legsLoop = { state: c.state, clip: c.clip, since: now };
       l.drive({ loopClip: on ? c.clip : null, rate: rate ?? 1, speedMps, dtSec, free: true, fadeSec: tr.fadeSec, ...(this.strideSign(c.state) < 0 ? { reverse: true } : {}) });
     } else if (this.legsBeat && !this.legsFree && this.override?.kind === 'beat') {
-      const c = this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }, this.current, this.retreatRunOwned(), !!this.steer));
+      const c = this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }, this.current, this.retreatRunOwned(), this.isHero));
       const rate = c.loop ? rateFor(c.state, speedMps, this.ref) : null;
       l.drive({ loopClip: c.loop && rate !== null ? c.clip : null, rate: rate ?? 1, speedMps, dtSec });
     } else if (l.live) {
@@ -533,7 +557,7 @@ export class BasketballAnimTree {
       const off = input.travelOffRad, sp = input.speedMps ?? 0;
       const deg = off === undefined ? 180 : Math.abs(((off * 180 / Math.PI) % 360 + 540) % 360 - 180);
       const inRun = this.stepRetreatDeg !== null;
-      const hyst = inRun && stepRouteOn(!!this.steer) ? ROUTE_HYST_DEG : 0;   // hoops-step-route: in the run, the band's edges hold a little longer (off: the edges as before)
+      const hyst = inRun && stepRouteOn(this.isHero) ? ROUTE_HYST_DEG : 0;   // hoops-step-route: in the run, the band's edges hold a little longer (off: the edges as before)
       const diag = deg >= STEP_RETREAT_MIN_DEG - hyst && deg <= STEP_RETREAT_MAX_DEG + hyst && sp > (inRun ? STEP_RETREAT_EXIT_MPS : STEP_RETREAT_ENTER_MPS);
       const side: 'left' | 'right' = (off ?? 0) < 0 ? 'left' : 'right';
       const clip = diag ? ownedStepClip(names, STEP_RETREAT_CLIPS[side]) : null;
@@ -567,13 +591,19 @@ export class BasketballAnimTree {
     if (legacy && names && !names.has(twinned.clip) && !names.has(twinned.clip.replace(/^bball_/, 'bball_mc_'))) return { ...twinned, clip: legacy };
     return twinned;
   }
+  /** lane/hoops-steps: is the loop he is in stepping further off his travel than the hips can turn? Then the dwell only keeps his feet skating. */
+  private wrongWay(i: AnimTreeInput): boolean {
+    if (!this.steerAi || !slideStepsOn() || !i.defending || i.travelOffRad === undefined || !this.current) return false;
+    const loop = this.current === 'defend_backpedal' ? this.stepRetreatDeg ?? 180 : LOOP_TRAVEL_DEG[this.current]; if (loop === undefined) return false;
+    return Math.abs(travelDeg(i.travelOffRad - loop * Math.PI / 180)) > HIP_STEER_MAX_DEG;
+  }
   update(input: AnimTreeInput): BasketballAnimState {
     this.last = input;
     this.stepLegs(input);
     this.stepSteer(input);
-    const raw = this.stepping(this.owned(chooseBasketballClip(input, this.current, this.retreatRunOwned(), !!this.steer)), input);   // hoops-gap: the stepping-defence clips, by name   // hoops-step-route: + the loop he is in
+    const raw = this.stepping(this.owned(chooseBasketballClip(input, this.current, this.retreatRunOwned(), this.isHero)), input);   // hoops-gap: the stepping-defence clips, by name   // hoops-step-route: + the loop he is in
     if (this.settledState && raw.state !== this.settledState) this.settledState = null;
-    const c = this.settledState ? this.stepping(this.owned(chooseBasketballClip(withoutTrigger(input, this.settledState), this.current, this.retreatRunOwned(), !!this.steer)), input) : raw;
+    const c = this.settledState ? this.stepping(this.owned(chooseBasketballClip(withoutTrigger(input, this.settledState), this.current, this.retreatRunOwned(), this.isHero)), input) : raw;
     if (this.override) {
       // a mode-owned hold is never interrupted; a beat yields only to a priority state
       const yields = this.override.kind === 'beat' && PRIORITY.has(c.state) && c.state !== this.override.state;
@@ -584,7 +614,8 @@ export class BasketballAnimTree {
     const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
     // hoops-p04: THE RULE (anim/hoopsTransitions) — the fade floor and the minimum hold for this pair; off, the release's dwell exactly
     const tr = transitionFor(this.current, c.state, c.loop, c.fadeSec);
-    const holdSec = transitionRuleOn() ? tr.holdSec : c.loop && this.sameGroup(this.current, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
+    let holdSec = transitionRuleOn() ? tr.holdSec : c.loop && this.sameGroup(this.current, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
+    if (holdSec > WRONG_WAY_HOLD_SEC && this.wrongWay(input)) holdSec = WRONG_WAY_HOLD_SEC;
     if (c.state !== this.current && c.loop && holdSec > 0 && now - this.stateSince < holdSec && !setsOff(this.current, c.state, input.speedMps)) return this.current!;   // the dwell   // ANIM-WIRING: never on a man already on his way
     // (phase 4b) the same loop state in the other hand is its twin: replayed with the state's own fade
     const handChanged = c.state === this.current && c.loop && !!this.strideClip && c.clip !== this.strideClip;
@@ -637,7 +668,7 @@ export class BasketballAnimTree {
   hold(clip: string, opts: TreeHoldOpts = {}): void {
     this.token++; this.loopPlaying = null;
     // hoops-p05: a defensive hold (the hand-up) on a moving body keeps the loop's legs under it (DEFENSE_LEGS_BEAT); any other hold none
-    this.legsFree = !!this.legs && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);
+    this.legsFree = !!this.legs && (!this.legsAi || slideStepsOn()) && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);
     this.legsBeat = this.legsFree;
     if (this.legsFree) this.beginDefenseLegs();
     this.override = { kind: 'hold', clip, state: null };
@@ -667,8 +698,8 @@ export class BasketballAnimTree {
   private playBeat(clip: string, opts: TreeBeatOpts, state: BasketballAnimState | null): void {
     const tok = ++this.token; this.loopPlaying = null;
     // H2 (moveLegs): a handle move's beat on a moving body runs the legs layer, seeded from the loop it cuts (its stride phase)
-    this.legsFree = !!this.legs && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);   // hoops-p05: the defensive beats
-    this.legsBeat = !!this.legs && (MOVE_LEGS_BEAT.test(clip) || this.legsFree);
+    this.legsFree = !!this.legs && (!this.legsAi || slideStepsOn()) && defenseLegsOn() && DEFENSE_LEGS_BEAT.test(clip);   // hoops-p05: the defensive beats
+    this.legsBeat = !!this.legs && ((!this.legsAi && MOVE_LEGS_BEAT.test(clip)) || this.legsFree);
     if (this.legsFree) this.beginDefenseLegs();
     else if (this.legsBeat) this.legs!.begin(this.strideClip);
     this.override = { kind: 'beat', clip, state, ...(opts.holdState ? { holdState: true } : {}) };

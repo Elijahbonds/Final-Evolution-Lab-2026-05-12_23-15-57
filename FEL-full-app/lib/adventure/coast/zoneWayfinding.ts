@@ -22,7 +22,7 @@ import { ZONE_CREATURES } from './zoneCreatures';
 import type { QuestEntry } from './zoneQuests';
 
 /** coast.wayfinding: 1 = the mini-map and the quest goal on the page; 0 = neither (the zone before this pass). */
-export const COAST_WAYFINDING = 0;
+export const COAST_WAYFINDING = 1;
 
 // ── where you are (the mode writes it, the page reads it) ────────────────────────────────────────────────────────────
 

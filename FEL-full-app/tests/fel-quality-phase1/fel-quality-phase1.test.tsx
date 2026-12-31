@@ -66,9 +66,10 @@ afterEach(() => {
   resetFeelForTests(); store.clear(); g.window = saved.window;
   if (saved.navigator) Object.defineProperty(globalThis, 'navigator', saved.navigator); else delete g.navigator;
 });
-/** On since 2026-12-30 (lane/switch-on-2, the owner: "Yes turn those switches on"). The "0:" cases below still hold what 0 draws, so every case
- *  starts with these at 0 and turns on what it names. The catalogue case reads the shipped values (`shipped`). */
-const SHIPS_ON = ['touch.hideHollowSlots', 'touch.tagsInside', 'look.ringChevronFit', 'look.phoneFeetPoolStrong', 'hud.evoChipCompact', 'hud.shortDefenceHint', 'hud.strayIconFix', 'hoops.cam2kHigh', 'hoops.highCamUprightPreset', 'ui.hudSafeZones'];
+/** On since 2026-12-30 (lane/switch-on-2 and lane/switch-on-world, the owner: "Yes turn those switches on"). The "0:" cases below still hold what 0 draws,
+ *  so every case starts with these at 0 and turns on what it names. The catalogue case reads the shipped values (`shipped`). */
+const SHIPS_ON = ['touch.hideHollowSlots', 'touch.tagsInside', 'look.ringChevronFit', 'look.phoneFeetPoolStrong', 'hud.evoChipCompact', 'hud.shortDefenceHint', 'hud.strayIconFix', 'hoops.cam2kHigh', 'hoops.highCamUprightPreset', 'ui.hudSafeZones',
+  'touch.hideWalkHubDpad', 'venue.veniceMinimapPaths', 'ui.placeholderSweep'];
 beforeEach(() => { fakeWindow(); setFeelUser(true); setFeelSession(null); for (const id of SHIPS_ON) setFeelOverride(id, 0); });
 const shipped = (id: string): 0 | 1 => (SHIPS_ON.includes(id) ? 1 : 0);
 const read = (p: string): string => readFileSync(p, 'utf8');

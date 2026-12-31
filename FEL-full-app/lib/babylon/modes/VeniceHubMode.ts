@@ -279,6 +279,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
       art, ext: null, worldLife: null, show: mountShowMoves(scene, host, place, world.source, ctx.juice), travel: travelOn ? new Travel(() => host.player, rideUi) : null, offKey: null,
     };
+    S.travel?.useKit(traverseOf(host));   // lane/switch-on-world: R1 is the hook, and the page says what the kit's buttons do
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone
     if (mine && feel('venue.veniceSound', VENICE_SOUND) >= 0.5) {
@@ -288,7 +289,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     }
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
-      const raw = { fuse: out.fuse, descendHeld: out.descendHeld || out.guardHeld };   // L1: the mapper calls it the guard outside its own flight
+      const raw = { fuse: out.fuse, descendHeld: out.descendHeld || out.guardHeld, lock: out.lock };   // L1: the mapper calls it the guard outside its own flight
       traverseOf(host)?.input(out);   // quality pass 12: a probe's scripted route run (dev and agent runs only)
       const pad = S.ext?.pad;   // lane/world-integrate (world.one): null in the city itself
       pad?.keep(out);

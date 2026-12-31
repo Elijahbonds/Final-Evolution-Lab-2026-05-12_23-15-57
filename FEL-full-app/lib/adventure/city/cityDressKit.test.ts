@@ -5,7 +5,7 @@
 //   * in Crossroads Court no raised piece stands in a walk-up ring, on a door, inside a solid, in a street or on a walk line
 //   * a spec is plain data (it survives JSON) and the same input builds the same output
 // How any of it LOOKS is the owner's eye on real frames: nothing here says it.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NullEngine, TransformNode, Scene } from '@babylonjs/core';
@@ -35,6 +35,9 @@ import {
 import { dressKitWanted, mountDressKitLater } from './cityDressLater';
 
 const ROOT = process.cwd();
+/** These ship on since 2026-12-30 (the owner's pick); each test here says which it wants, so it starts from all of them off. */
+const allOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['city.dressKit', 'city.dressAll', 'city.districtDressed', 'city.dressCrossroads', 'city.dressRooms', 'city.worldEvents', 'city.peopleReact', 'city.peopleRemember', 'city.peopleGreetLines']) setFeelOverride(id, 0); };
+beforeEach(allOff);
 afterEach(() => resetFeelForTests());
 const on = (...ids: string[]): void => { setFeelUser(true); setFeelSession(null); for (const id of ids) setFeelOverride(id, 1); };
 
@@ -61,12 +64,12 @@ const distToSeg = (r: Rect, a: readonly [number, number], b: readonly [number, n
 };
 
 describe('the switches', () => {
-  it('both ship off, and off the city mounts none of the kit', () => {
-    expect([CITY_DRESS_KIT, CITY_DRESS_CROSSROADS]).toEqual([0, 0]);
+  it('both ship on (owner 2026-12-30), and off the city mounts none of the kit', () => {
+    expect([CITY_DRESS_KIT, CITY_DRESS_CROSSROADS]).toEqual([1, 1]);
     expect(cityDressKitOn()).toBe(false); expect(cityDressCrossroadsOn()).toBe(false);
     for (const id of ['city.dressKit', 'city.dressCrossroads']) {
       const k = FEEL_KNOBS.find((q) => q.id === id)!;
-      expect(k.def, id).toBe(0); expect(k.group).toBe('City · quality pass 10'); expect(k.label + k.hint).not.toMatch(/['"]/);
+      expect(k.def, id).toBe(1); expect(k.group).toBe('City · quality pass 10'); expect(k.label + k.hint).not.toMatch(/['"]/);
     }
     expect(dressKitDistricts()).toEqual([]); expect(dressSpecsOn()).toEqual([]);
     // the one place the kit is mounted is behind its districts' switches; no other file constructs it
@@ -87,13 +90,13 @@ describe('the switches', () => {
   it('which districts the kit draws: Floodlight Hill only with both its switch and the kit, Crossroads Court with its own', () => {
     on('city.districtDressed');
     expect(cityDistrictDressedOn()).toBe(true); expect(dressKitDistricts()).toEqual([]);   // pass 7's switch alone: pass 7's builder, no kit
-    resetFeelForTests(); on('city.dressKit');
+    resetFeelForTests(); allOff(); on('city.dressKit');
     expect(dressKitDistricts()).toEqual([]);   // the kit with nothing dressed: nothing is mounted
-    resetFeelForTests(); on('city.districtDressed', 'city.dressKit');
+    resetFeelForTests(); allOff(); on('city.districtDressed', 'city.dressKit');
     expect(dressKitDistricts().map((s) => s.district)).toEqual(['floodlight']);
-    resetFeelForTests(); on('city.dressCrossroads');
+    resetFeelForTests(); allOff(); on('city.dressCrossroads');
     expect(dressKitDistricts().map((s) => s.district)).toEqual(['crossroads']);
-    resetFeelForTests(); on('city.districtDressed', 'city.dressKit', 'city.dressCrossroads');
+    resetFeelForTests(); allOff(); on('city.districtDressed', 'city.dressKit', 'city.dressCrossroads');
     expect(dressKitDistricts().map((s) => s.district)).toEqual(['floodlight', 'crossroads']);
     expect(DRESS_SPECS.map((d) => d.spec.knob)).toEqual(['city.districtDressed', 'city.dressCrossroads']);
     for (const d of DRESS_SPECS) expect(FEEL_KNOBS.some((k) => k.id === d.spec.knob), d.spec.knob).toBe(true);
@@ -101,7 +104,7 @@ describe('the switches', () => {
   it('the door CityMode holds: it asks for the kit exactly when a district is the kit\'s to draw, mounts it when it arrives, and takes it down', async () => {
     const ids = ['city.districtDressed', 'city.dressKit', 'city.dressCrossroads', 'city.dressAll'];
     for (let n = 0; n < 16; n++) {
-      resetFeelForTests(); on(...ids.filter((_, i) => n & (1 << i)));
+      resetFeelForTests(); allOff(); on(...ids.filter((_, i) => n & (1 << i)));
       expect(dressKitWanted(), String(n)).toBe(dressKitDistricts().length > 0);
     }
     const s = new Scene(new NullEngine()); void s.defaultMaterial;
@@ -115,7 +118,7 @@ describe('the switches', () => {
     left.dispose(); await left.ready; expect(s.meshes.length).toBe(meshes);
   });
   it('lane/world-on: while the city is put away (you are on the Coast) it does not follow you; it does again at home', async () => {
-    resetFeelForTests(); on('city.dressKit', 'city.dressCrossroads', 'city.districtDressed');
+    resetFeelForTests(); allOff(); on('city.dressKit', 'city.dressCrossroads', 'city.districtDressed');
     const s = new Scene(new NullEngine()), root = new TransformNode('city_root', s), me = { x: 608, z: -100 }; void s.defaultMaterial;
     const v = mountDressKitLater(s, root, { tier: 'desktop', streamOn: true, at: () => me })!;
     await v.ready;

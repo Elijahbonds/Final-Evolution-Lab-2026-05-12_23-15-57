@@ -30,7 +30,7 @@ import { ALL_SPOTS, HOUSES, MARKET, STREET } from './zoneTown';
 import { ZONE_CREATURES } from './zoneCreatures';
 
 /** coast.richGround: 1 = the richer ground colour and the extra dressing (new, unseen); 0 = the zone as shipped. */
-export const COAST_RICH_GROUND = 0;
+export const COAST_RICH_GROUND = 1;
 
 // ── where dressing may stand ─────────────────────────────────────────────────────────────────────────────────────────
 

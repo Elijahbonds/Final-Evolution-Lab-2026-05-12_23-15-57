@@ -97,11 +97,11 @@ function trace(element: Element, kind: 'bolts' | 'partner' | 'mind'): string {
   return JSON.stringify(rows);
 }
 
-beforeEach(() => { knob.v.clear(); bindSkillStory(null); });
+beforeEach(() => { knob.v.clear(); knob.v.set('advSkills.trees', 0); bindSkillStory(null); });
 
 describe('skill trees off: every cast is the cast it was', () => {
-  it('the switch ships off, and off means the identity object itself, bound or not, whatever the save owns', () => {
-    expect(ADV_SKILL_TREES).toBe(0);
+  it('the switch ships on (owner 2026-12-30), and off means the identity object itself, bound or not, whatever the save owns', () => {
+    expect(ADV_SKILL_TREES).toBe(1);
     expect(skillTreesOn()).toBe(false);
     for (const v of Object.values(IDENTITY_MODS)) expect(v).toBe(1);
     expect(Object.isFrozen(IDENTITY_MODS)).toBe(true);

@@ -110,7 +110,7 @@ import * as P3T from '@/lib/babylon/hoops/teamOffense3v3';   // hoops-p03
 import * as P4T from '@/lib/babylon/anim/hoopsTransitions';   // hoops-p04
 import * as RB from '@/lib/babylon/hoops/rulebook';   // hoops-p09
 import * as P4R from '@/lib/babylon/hoops/releaseTiming';   // hoops-p04
-import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON, STEPPING_DEFENCE_ON, STEP_ROUTE_ON, DEF_FEET_1V1_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
+import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON, STEPPING_DEFENCE_ON, STEP_ROUTE_ON, SLIDE_STEPS_ONE, DEF_FEET_1V1_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
 import * as P5S from '@/lib/babylon/anim/hipSteer';   // hoops-p05
 import { PASS_FROM_HAND_ON, PASS_HOME_ON } from '@/lib/babylon/hoops/ballHandoff';   // hoops-p05, phase 5; hoops-p05b
 import * as P4B from '@/lib/babylon/anim/locoAccent';   // hoops-p04b
@@ -368,7 +368,7 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.closeoutStepOn')).toBe(CLOSEOUT_STEP_ON);   // hoops-p05b
     expect(def('hoops.loopInStepOn')).toBe(LOOP_IN_STEP_ON);   // hoops-p05b
     expect(def('hoops.steppingDefenceOn')).toBe(STEPPING_DEFENCE_ON);   // hoops-step-route: both pinned to their constants
-    expect(def('hoops.stepRouteOn')).toBe(STEP_ROUTE_ON);
+    expect(def('hoops.stepRouteOn')).toBe(STEP_ROUTE_ON); expect(def('hoops.slideStepsOne')).toBe(SLIDE_STEPS_ONE); expect(SLIDE_STEPS_ONE).toBe(0);   // lane/hoops-steps: ships off
     expect(def('hoops.defFeet1v1On')).toBe(DEF_FEET_1V1_ON); expect(DEF_FEET_1V1_ON).toBe(1);   // owner 2026-12-25: on in 1v1 only
     expect(def('hoops.hipSteerOn')).toBe(P5S.HIP_STEER_ON);
     expect(def('hoops.hipSteerAllLoopsOn')).toBe(P5S.HIP_STEER_ALL_LOOPS_ON);   // hoops-p05b
@@ -915,12 +915,12 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
   });
 
-  it('lane/env-weather: the weather, the hour, the beds and the gathering storm ship 0 (today); the rain and wet-ground switches reach phones and act only in rain', () => {
+  it('lane/env-weather: the weather, the hour, and the beds ship 0 (today), the gathering storm 1 (2026-12-30); the rain and wet-ground switches reach phones and act only in rain', () => {
     const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
     const rows: Array<[string, string, number, number]> = [
       ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
       ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 1, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
-      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
+      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 1, 1],
     ];
     for (const [id, name, def, max] of rows) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

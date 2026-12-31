@@ -45,7 +45,7 @@ export const SHORE = { waveMin: 3.5, waveSpan: 3, near: 10, far: 90, gullMin: 6,
 // palms (natureSfx 'chirp'), nearer the trees the more of it, none on the open beach or out on the water.
 
 /** coast.richSound: 1 = event cues and birdsong under the palms (new, unheard); 0 = the bed, waves, gulls and steps, as shipped. */
-export const COAST_RICH_SOUND = 0;
+export const COAST_RICH_SOUND = 1;
 
 export type CoastEvent = 'seen' | 'met' | 'quest' | 'glass' | 'glassAll' | 'spot' | 'mount' | 'dismount';
 /** Each event's cue. [TUNE] all new, all unheard: the owner's ear is the judge. */

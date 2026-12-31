@@ -4,12 +4,12 @@
 // plays (it played the OLD slide paced at the NEW clip's stride with `hoops.steppingDefenceOn` on).
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  BasketballAnimTree, chooseBasketballClip, routeDefence, setModeDefenceFeet, modeDefenceFeet, steppingDefenceOn, stepRouteOn, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
+  BasketballAnimTree, chooseBasketballClip, routeDefence, setModeDefenceFeet, modeDefenceFeet, setModeSlideSteps, slideStepsOn, WRONG_WAY_HOLD_SEC, steppingDefenceOn, stepRouteOn, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
   STEP_CLIPS, STEP_RETREAT_MAX_DEG, STEP_RETREAT_MIN_DEG, STEP_RETREAT_ENTER_MPS, STEP_RETREAT_EXIT_MPS, ROUTE_RETREAT_DEG, DEF_RUN_ENTER_MPS, DEF_RUN_EXIT_MPS, type AnimTreeInput, type BasketballAnimState,
 } from './basketballTree';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 
-afterEach(() => resetFeelForTests());
+afterEach(() => { resetFeelForTests(); setModeSlideSteps(false); });
 const knobs = (v: Record<string, number>) => { setFeelUser(true); setFeelSession(null); for (const [k, x] of Object.entries(v)) setFeelOverride(k, x); };
 const rad = (deg: number) => deg * Math.PI / 180;
 const base: AnimTreeInput = { speed01: 0.5, speedMps: 2.0, crossover: false, nearestDefender: Infinity, hasBall: false, shooting: false, dunking: false, driving: false, defending: true, bracing: false, staggered: false, slideDir: 'left', dtSec: 1 / 60 };
@@ -250,5 +250,60 @@ describe('the defence feet by mode (hoops.defFeet1v1On; owner 2026-12-25: on in 
     expect(steppingDefenceOn()).toBe(true); expect(stepRouteOn()).toBe(true); expect(stepRouteOn(true)).toBe(false);
     knobs({ 'hoops.stepRouteOn': 2 }); expect(stepRouteOn(true)).toBe(true);   // the global knob can still raise it
     setModeDefenceFeet(false); knobs({ 'hoops.stepRouteOn': 0 }); expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false);
+  });
+});
+
+describe('hoops.slideStepsOne: every defender steps the way he goes, in the modes that ask (lane/hoops-steps)', () => {
+  const travels = [0, 20, 35, 50, 65, 90, 115, 135, 155, 180, -35, -65, -90, -135].map((d) => at(d, 2.5));
+  type D = { state: string | null; all?: boolean };
+  const steer = () => { const seen: D[] = []; return { seen, s: { drive: (d: D) => { seen.push({ state: d.state, ...(d.all ? { all: true } : {}) }); } } }; };
+  it('the knob alone reaches no mode: only the mode\'s word and the knob together turn it on', () => {
+    knobs({ 'hoops.slideStepsOne': 1 }); expect(slideStepsOn()).toBe(false); expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false);
+    setModeSlideSteps(true); expect(slideStepsOn()).toBe(true); expect(steppingDefenceOn()).toBe(true); expect(stepRouteOn()).toBe(true); expect(stepRouteOn(true)).toBe(false);
+    knobs({ 'hoops.slideStepsOne': 0 }); expect(slideStepsOn()).toBe(false); expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false);
+  });
+  it('off, a rival who wears the hips plays what an unsteered one plays, and his hips stand still', () => {
+    setModeSlideSteps(true);
+    for (const route of [0, 1]) {
+      knobs({ 'hoops.slideStepsOne': 0, 'hoops.stepRouteOn': route });
+      const a = rig(V2), b = rig(V2), st = steer(); b.tree.attachAiSteer(st.s as never);
+      expect(run(b.tree, travels)).toEqual(run(a.tree, travels)); expect(b.plays).toEqual(a.plays);
+      expect(st.seen.every((d) => d.state === null && !d.all)).toBe(true);
+    }
+  });
+  it('on, his hips turn on every stepping loop and the loop is the travel\'s; the hero with his stepping clips on is exactly as he was', () => {
+    setModeSlideSteps(true); knobs({ 'hoops.slideStepsOne': 1 });
+    const a = rig(V2), b = rig(V2), sa = steer(), sb = steer(); a.tree.attachAiSteer(sa.s as never); b.tree.attachSteer(sb.s as never);
+    const mine = run(b.tree, travels), his = run(a.tree, travels); expect(his).toContain('run'); expect(sa.seen.at(-1)!.all).toBe(true); expect(sb.seen.some((d) => d.all)).toBe(false);
+    setModeSlideSteps(false); setModeDefenceFeet(true); const h = rig(V2), sh = steer(); h.tree.attachSteer(sh.s as never);   // the 1v1 as it is today
+    expect(run(h.tree, travels)).toEqual(mine); expect(h.plays).toEqual(b.plays); expect(sh.seen).toEqual(sb.seen); setModeDefenceFeet(false); setModeSlideSteps(true);
+    const c = rig(V2); run(c.tree, [at(90, 2.0)]); expect(c.plays.at(-1)!.clip).toBe('bball_defend_slide_right_v2');
+  });
+  it('setting off forward he runs, he never slides sideways; off, the slow start is the choice as before', () => {
+    setModeSlideSteps(true); knobs({ 'hoops.slideStepsOne': 1 }); expect(chooseBasketballClip(at(20, 0.9), null, false, false).state).toBe('run');
+    expect(chooseBasketballClip(at(20, 0.9, { bracing: true }), null, false, false).state).toBe('box_out');
+    knobs({ 'hoops.slideStepsOne': 0, 'hoops.stepRouteOn': 2 }); expect(chooseBasketballClip(at(20, 0.9), null, false, true).state).toBe('defend_slide_right');
+  });
+  it('a loop stepping further off the travel than the hips turn is not held for the dwell', () => {
+    // Node's clock hardly moves between these updates: whatever waits for a hold does not change in them
+    setModeSlideSteps(true); const spin = (sec: number) => { const t = performance.now(); while (performance.now() - t < sec * 1000) { /* the tree reads the real clock */ } };
+    const seq = (on: number) => { knobs({ 'hoops.slideStepsOne': on, 'hoops.stepRouteOn': 2, 'hoops.steppingDefenceOn': 1 }); const r = rig(V2); r.tree.attachAiSteer(steer().s as never); r.tree.update(at(90, 2)); spin(WRONG_WAY_HOLD_SEC + 0.02); return r.tree.update(at(0, 2)); };
+    expect(seq(0)).toBe('defend_slide_right'); expect(seq(1)).toBe('run');
+  });
+  it('a rival\'s legs step under his raised hand while it is on, never under a ball move, and not at all when it is off', () => {
+    const legs = () => { const d: (string | null)[] = []; return { d, l: { live: false, begin() { this.live = true; }, end() {}, drive(x: { loopClip: string | null }) { d.push(x.loopClip); } } }; };
+    setModeSlideSteps(true);
+    for (const on of [0, 1]) {
+      knobs({ 'hoops.slideStepsOne': on }); const r = rig(V2), k = legs(); r.tree.attachAiLegs(k.l as never);
+      run(r.tree, [at(90, 2)]); r.tree.hold('bball_hand_up'); run(r.tree, [at(90, 2)], 6);
+      expect(k.d.filter((c) => c !== null).length > 0).toBe(on === 1);
+      const b = rig(V2), m = legs(); b.tree.attachAiLegs(m.l as never); b.tree.beat('bball_crossover_left'); run(b.tree, [{ ...at(0, 3), defending: false, hasBall: true }], 6); expect(m.d).toEqual([]);
+    }
+  });
+  it('with the ball nothing of it is read', () => {
+    const drive = travels.map((i) => ({ ...i, defending: false, hasBall: true })); setModeSlideSteps(true);
+    knobs({ 'hoops.slideStepsOne': 0 }); const a = rig(V2); const off = run(a.tree, drive);
+    knobs({ 'hoops.slideStepsOne': 1 }); const b = rig(V2), st = steer(); b.tree.attachAiSteer(st.s as never);
+    expect(run(b.tree, drive)).toEqual(off); expect(st.seen.every((d) => d.state === null)).toBe(true);
   });
 });

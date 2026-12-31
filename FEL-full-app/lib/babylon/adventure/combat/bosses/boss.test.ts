@@ -18,6 +18,7 @@ function arenaWithBoss(meHp = 3000, bossZ = 6) {
   const boss = ar.add(createMonsterActor(PLACEHOLDER_BOSS, 'boss', { x: 0, y: 0, z: bossZ }, { kind: 'boss' }));
   boss.facingYaw = Math.PI;
   c.registerBoss(boss, PLACEHOLDER_BOSS);
+  fightStateOf(boss).shield = 0;   // its aura already broken (advWin.shield, on since 2026-12-30): these tests are about its health and its phases
   return { ar, c, me, boss };
 }
 

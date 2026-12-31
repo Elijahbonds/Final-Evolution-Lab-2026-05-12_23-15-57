@@ -27,9 +27,9 @@ import { CITY_PEOPLE_REMEMBER, type MemoryTier, type SawKind } from './cityMemor
 // ── the switches and tunables ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** city.peopleReact: 1 = the city's people glance, wave, step aside, greet and cheer; 0 = they carry on, as before. */
-export const CITY_PEOPLE_REACT = 0;
+export const CITY_PEOPLE_REACT = 1;
 /** city.peopleGreetLines: 1 = a greeting shows a short line over the person; 0 = the turn alone. */
-export const CITY_PEOPLE_GREET_LINES = 0;
+export const CITY_PEOPLE_GREET_LINES = 1;
 /** city.peopleReactRadius (m): how near you must be for someone in front of you to notice. assumption: */
 export const CITY_PEOPLE_REACT_RADIUS_M = 7;
 /** city.peopleReactCap / city.peopleReactCapPhone: the most people reacting at once. assumption: */
