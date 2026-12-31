@@ -15,6 +15,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { threesDeckProps } from '@/lib/babylon/ui/threesDeck';
 import { hnode } from './hud-format';
 import { HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudScore, HudTopBar } from './tv-hud';
 import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/perf-grade: the live Performance Grade (perf.grade, perf.gradeHoops3v3)
@@ -214,7 +215,9 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
           // CALL FOR THE BALL (Elijah item 2): the pad's PASS slot is BALL! whenever `onBall` reads false — shown
           // only while off-ball, same press (button A), same wire LocalInputSource already reads as intent.pass.
           // lane/touch-2k: off the ball the press is a call, not a pass — no swipe to read, so it goes out on the press (touch.passSwipe)
+          // lane/touch-3v3 (hoops.threesDeck, 0): with the switch on all four slots change with the play, as 1v1's do, in place of the retitle
           overrides={hud.onBall === false ? { A: { label: 'BALL!', color: '#fbbf24', swipe: false } } : undefined}
+          {...threesDeckProps(hud)}
         />
       )}
     </div>

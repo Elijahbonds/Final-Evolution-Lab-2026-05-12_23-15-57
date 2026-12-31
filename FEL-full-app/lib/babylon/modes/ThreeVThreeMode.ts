@@ -141,6 +141,7 @@ import {
   SHOT_QUALITY_PCT, type ShotQuality, type ShotContext, type PostShot, type ShotStyle, BODY_STANDOFF } from '../core/BasketballCore';
 import { lockTarget, choosePassType, PassFlight, type PassType, type PassTarget, leadPoint, PASS_SPEED } from '../core/BallHandling';
 import { PassGesture, passVariantsOn, variantPicker, variantCall, lobPassSpeedMps, lobPassApexM, bouncePassSpeedMps, type PassPress, type PassVariant, type PassFoe } from '../hoops/passVariants';   // hoops-calls (owner 2026-12-01): hold = lob, double tap = bounce
+import { threesDeckOn, threesTouchDeckOn, threesDeckFor, DriftPress, THREES_GLASS_M } from '../ui/threesDeck';   // lane/touch-3v3: the changing 3v3 buttons, the pass fake's button
 import { passSwipeOn, passMarkBoostOn } from '../ui/touch2k';   // lane/touch-2k: the touch PASS's swipe, and the pass target said clearly
 import { HARD_CONTACT_SPEED, FOUL_CLOSING_SPEED } from '../core/ContactSystem';
 import {   // HOOPS-MOVE-KIT-A
@@ -411,6 +412,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // gauge the team fills together (assists / steals / drifts / blocks / dunks) and its 15 s OVERDRIVE; the 1v1's drift,
   // parry-vault and drive-by ported onto the driver
   const synergy = new SynergyGauge();
+  const driftPress = new DriftPress();   // lane/touch-3v3 (hoops.threesDeck): the L2 press a drift used does not plant
   let ltHeld = false, driftCool = 0, slipping = false, slingPass = false, meBurstLeft = 0, synHud = -1, odHud = -1, slipCalloutAt = -1e9;
   let vault: { from: Vector3; dir: Vector3; t: number } | null = null;
   const mateBurst = [0, 0];
@@ -1209,11 +1211,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     }
     if (bannerUntil > 0 && modeClock >= bannerUntil) { bannerUntil = 0; putHud(ctx, { banner: '' }); }
   }
+  /** lane/touch-3v3 (hoops.threesDeck): the ball is in my hands and I am free to fake a pass with it. */
+  function fakeable(): boolean {
+    return threesDeckOn() && carrierId === 'me' && !shooting && !dunking && !gather && !finish && !passFlight.active && !arc.active && !mateArc.active && !board && !whistle.dead && !ended;
+  }
   /** IMPROVE (2026-10-06) #11: THE HUD KEYS WRITTEN EVERY FRAME REACH THE HOST ONLY WHEN THEY CHANGE. time (a Math.ceil a frame),
    *  onBall, turbo and the player state were four setHud calls a frame, and the host merges every write into React state (a
    *  re-render a frame for an unchanged number) — the synergy readout already compared first. EVERY write in this mode goes through
    *  here, so the memo can never disagree with what the host was last told; a key not in the set passes straight through. */
-  const HUD_ON_CHANGE = new Set(['time', 'onBall', 'turbo', 'playerState', 'hint', 'passPreview', 'shotMeterT', 'shotMeterGreen']);
+  const HUD_ON_CHANGE = new Set(['time', 'onBall', 'turbo', 'playerState', 'hint', 'passPreview', 'shotMeterT', 'shotMeterGreen', 'deck', 'deckRev']);
   function putHud(ctx: ModeContext, u: Record<string, HudValue>): void {
     let out: Record<string, HudValue> | null = null;
     for (const k in u) {
@@ -1619,6 +1625,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // too — 1v1 carries the same split, and the reason is written out there.
       if (e.t === 'button' && e.btn === 'Y' && e.pressed && contestJump(ctx)) {   // Triangle = BLOCK (2K map)
         /* jumped */
+      } else if (e.t === 'button' && e.btn === 'Y' && e.pressed && fakeable()) {
+        SoundKit.play('uiTick', { pitch: 1.15, volume: 0.3 });   // the pass fake (the update throws it off the slot's own press)
       } else if (e.t === 'button' && e.btn === 'Y' && e.pressed) {
         refuse(ctx, carrierId !== 'foeTeam' ? 'BLOCK IS FOR DEFENSE' : 'ALREADY UP');   // MECHANICS PASS: the press is answered
       } else if (e.t === 'button' && e.btn === 'A' && e.pressed && carrierId === 'me') {
@@ -1633,7 +1641,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       } else if (e.t === 'button' && e.btn === 'A' && e.pressed) {
         refuse(ctx, 'NO BALL TO PASS');   // only carrierId === 'foeTeam' reaches here now — the mate case calls for it above
       } else if (e.t === 'button' && e.btn === 'B' && e.pressed && carrierId === 'foeTeam') {
-        refuse(ctx, 'NOBODY TO SCREEN FOR ON D');   // Circle is the screen call; on defence it is the charge, held
+        if (threesDeckOn()) SoundKit.play('uiTick', { pitch: 0.9, volume: 0.3 });   // lane/touch-3v3: the button says CHARGE there, so the press is no mistake
+        else refuse(ctx, 'NOBODY TO SCREEN FOR ON D');   // Circle is the screen call; on defence it is the charge, held
       } else if (e.t === 'button' && e.btn === 'B' && e.pressed && carrierId !== 'me') {
         // HOOPS-DEPTH phase 3 (2026-09-23): the screen call only fires while I carry (the update below), so a press while a
         // mate had the ball reached nothing — the mechanics probe's "silent B 5/6" on 3v3. The call is answered every time.
@@ -2059,6 +2068,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // it, so the touch verb reads honestly in both directions — same slot, same owner rule as every other
       // contextual verb on this diamond (Y: BLOCK/ALREADY UP, B: SCREEN/CHARGE).
       putHud(ctx, { onBall: iAmCarrier });
+      // lane/touch-3v3 (hoops.threesDeck): the touch deck's context, as 1v1's (ui/threesDeck; the host maps it). The glass stays offered
+      // through the shot, because it is read when the shot is let go. A drift used POST UP's press: `deckRev` lets the toggle go.
+      driftPress.mayPlant(!!meIntent.brace, threesDeckOn());   // read every frame, so a press let go off the ball is forgotten
+      if (threesTouchDeckOn()) putHud(ctx, { deckRev: kin.drifts, deck: threesDeckFor({ mine: carrierId !== 'foeTeam', me: iAmCarrier, shotUp: boxingOut || !!board,
+        glass: iAmCarrier && !dunking && !passFlight.active && distXZ(me.char.root.position, RIM_FLOOR) <= THREES_GLASS_M && inBankBand(me.char.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       putHud(ctx, { turbo: Math.round(turbo.t01 * 100) }); ring?.set(turbo.t01);
       // HOOPS-10PHASE-2 phase 4: the explicit state, once per frame — idle, dribble, gather, shoot, pass (THIS
       // body's own pass out, not a catch), dunk, land. Publish-only, same reasoning as 1v1: the booleans below
@@ -2108,7 +2122,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // the old line inside reach is left on the wrong foot. `wish` is already the world wish here; the cut takes world z.
       if (driftCool <= 0 && iAmCarrier && !shooting && !dunking && !finish && !gather && !spin && !posting && !passFlight.active && driftRead(ltHeld, sprintOk, me.drib.vel, { x: wish.x, z: wish.z })) {
         const before = me.drib.vel.clone();
-        me.drib.drift(wish.x, wish.z); driftCool = DRIFT.cooldownSec; kin.drifts++;
+        me.drib.drift(wish.x, wish.z); driftCool = DRIFT.cooldownSec; kin.drifts++; driftPress.drifted();
         ctx.juice.callout('DRIFT', '#22d3ee', 380); { const ds = driftSound(); SoundKit.play(ds.name, ds.opts); }   /* hoops-items: a squeak (hoops.driftSqueakOn) */ EffectsKit.burst(ctx.scene, me.char.root.position.clone(), 'dust');
         console.info(`[3V3-KIN] drift at ${before.length().toFixed(1)} m/s`);
         let broke = false;
@@ -2650,7 +2664,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // hoops-calls (owner 2026-12-01): with hoops.passVariantsOn the hold is the LOB, so it does not also sell the fake (the conflict
       // with the owner's 2026-09-13 pass fake is reported; the switch ships off)
       const variantsOn = passVariantsOn();
-      if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown <= 0 && !variantsOn) {
+      // lane/touch-3v3 (hoops.threesDeck): the fake has a button of its own, BLOCK's with the ball in my hands (a sideways swipe of PASS on
+      // touch sends the same press). It rides the slot's press like the block, so no pass waits for it.
+      const fakePress = !!meIntent.jump && fakeable();
+      if ((iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown <= 0 && !variantsOn) || (fakePress && passFakeCooldown <= 0)) {
         passFakeCooldown = 0.6;
         const targets = mates.map((m, i) => ({ id: i === 0 ? 'mate0' : 'mate1', pos: m.char.root.position }));
         const shown = lockTarget(me.char.root.position, meIntent.moveX, meIntent.moveY, targets, foePositions())
@@ -2679,7 +2696,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       // …and a fake thrown inside the last one's cooldown did nothing at all: 6 of 11 PASS presses in the rc20 capture
       // were silent, and this is the half of them the lane check never saw.
-      else if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown > 0 && !variantsOn) {
+      else if ((iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown > 0 && !variantsOn) || (fakePress && passFakeCooldown > 0)) {
         refuse(ctx, 'ONE FAKE AT A TIME');
       }
       // hoops-calls (owner 2026-12-01, hoops.passVariantsOn): the press is READ first (hoops/passVariants PassGesture) — a tap is today's
@@ -3741,7 +3758,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
    *  and it is a quick spin off his shoulder (M6). */
   function updatePost(ctx: ModeContext, dt: number, mx: number, my: number, defPos: Vector3 | null): boolean {
     if (stepbackWindow > 0) return false;   // THE 2K PRO STICK: L2 over a step-back dribble is the modifier, not the plant (the 1v1's)
-    const plant = !!me.slot.intent.brace && !shooting && !dunking && !finish && !gather && !passFlight.active;
+    const mayPlant = driftPress.mayPlant(!!me.slot.intent.brace, threesDeckOn());   // lane/touch-3v3: the plant zeroed a drift's speed on its own frame
+    const plant = mayPlant && !!me.slot.intent.brace && !shooting && !dunking && !finish && !gather && !passFlight.active;
     // HOOPS-MOVE-KIT-B M9: L1 is PLANT YOUR FOOT — the seal inside the band with a body, TRIPLE THREAT anywhere else
     // (the stick swung across turns you on the planted foot; across and back is a reverse pivot). No travel either way.
     const want = plant && canPostUp(me.char.root.position, RIM_FLOOR, defPos);

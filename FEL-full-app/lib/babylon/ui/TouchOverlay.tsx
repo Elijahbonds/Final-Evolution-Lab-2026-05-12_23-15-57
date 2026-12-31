@@ -499,7 +499,14 @@ function ButtonDiamond({ bus, buttons, px = DIAMOND_PX, mirror = false }: { bus:
   );
 }
 
-function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 'B' | 'X' | 'Y' }) {
+function Verb({ bus, def: next, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 'B' | 'X' | 'Y' }) {
+  // lane/touch-3v3: a `keep` slot (the 3v3's changing deck, ui/threesDeck) never changes under a finger: it keeps its name and its press
+  // until the lift. What it was holding down is let go the moment the play changes. Any other slot is `next`, as before.
+  const finger = useRef<number | null>(null);
+  const shown = useRef(next);
+  const [, redraw] = useState(0);
+  if (finger.current === null || !shown.current.keep) shown.current = next;
+  const def = shown.current;
   const modeId = useContext(DeckMode);
   const holdRaf = useRef(0);
   const downAt = useRef(0);
@@ -509,7 +516,7 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
   // 1v1 deck's context: SHOOT → STEAL, POST UP → SIT DOWN, GLASS → hollow) or the deck goes away, that press is let go — never stuck down
   const down = useRef<VerbButton | null>(null);
   const [latched, setLatched] = useState(false);
-  const swipe = useRef<{ id: number; y0: number; t0: number; timer: number; done: boolean } | null>(null);
+  const swipe = useRef<{ id: number; x0: number; y0: number; t0: number; timer: number; done: boolean } | null>(null);
   const sig = slotSig(def);
   const letGo = (): void => {
     const d = down.current; down.current = null;
@@ -521,6 +528,11 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
     }
   };
   useEffect(() => () => { letGo(); setLatched(false); setHoldV(0); }, [sig]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nextSig = slotSig(next);
+  useEffect(() => {   // the play changed under a finger: let the old press go (a pass still being read finishes, and the mode answers it)
+    if (finger.current !== null && nextSig !== slotSig(shown.current) && !swipe.current) { letGo(); setLatched(false); setHoldV(0); }
+  }, [nextSig]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lift = (): void => { if (finger.current === null) return; finger.current = null; if (nextSig !== sig) redraw((n) => n + 1); };
 
   // HOLLOW SOCKET. An inert slot is not a button: no letter (a bare "X" reads
   // as a control), no label, no glow, nothing to press. A thin dashed ring at
@@ -552,10 +564,11 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
     if (inert) return;
     safeCapture(e.target as Element, e.pointerId);
     navigator.vibrate?.(10);
+    if (def.keep) finger.current = e.pointerId;
     if (swipeOn) {
       if (swipe.current && !swipe.current.done) return;   // one press at a time
       const t0 = performance.now();
-      swipe.current = { id: e.pointerId, y0: e.clientY, t0, timer: window.setTimeout(() => fire('tap'), passTapMs()), done: false };
+      swipe.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0, timer: window.setTimeout(() => fire('tap'), passTapMs()), done: false };
       setHoldV(0.5);
       return;
     }
@@ -589,18 +602,19 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
 
   const move = (e: React.PointerEvent) => {
     const sw = swipe.current; if (!sw || sw.done || sw.id !== e.pointerId) return;
-    fire(passSwipeRead(e.clientY - sw.y0, performance.now() - sw.t0, false, passSwipePx(), passTapMs()));
+    fire(passSwipeRead(e.clientY - sw.y0, performance.now() - sw.t0, false, passSwipePx(), passTapMs(), def.swipeFake ? e.clientX - sw.x0 : null));
   };
 
   const release = (e?: React.PointerEvent) => {
     if (inert) return;
     if (swipeOn) {
       const sw = swipe.current; if (!sw || (e && sw.id !== e.pointerId)) return;
-      if (!sw.done) fire(passSwipeRead(e ? e.clientY - sw.y0 : 0, performance.now() - sw.t0, true, passSwipePx(), passTapMs()));
+      if (!sw.done) fire(passSwipeRead(e ? e.clientY - sw.y0 : 0, performance.now() - sw.t0, true, passSwipePx(), passTapMs(), def.swipeFake && e ? e.clientX - sw.x0 : null));
       swipe.current = null; setHoldV(0);
       return;
     }
     if (def.latch) return;   // a toggle lets go on its next tap, not on the lift
+    if (def.keep && !down.current) return;   // lane/touch-3v3: already let go when the play changed
     down.current = null;
     if (def.hold && def.emit!.t === 'button') {
       setHoldV(0);
@@ -630,7 +644,8 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
         </>
       )}
     <button data-verb={slot} data-latched={def.latch ? (lit ? '1' : '0') : undefined} aria-pressed={def.latch ? lit : undefined}
-      onPointerDown={press} onPointerMove={swipeOn ? move : undefined} onPointerUp={release} onPointerCancel={release}
+      onPointerDown={press} onPointerMove={swipeOn ? move : undefined} onPointerUp={next.keep || def.keep ? (e) => { release(e); lift(); } : release} onPointerCancel={next.keep || def.keep ? (e) => { release(e); lift(); } : release}
+      onLostPointerCapture={def.keep ? lift : undefined}
       className={place.buttonClass}
       style={{ borderColor: color, background: lit ? `${color}cc` : def.hold && holdV > 0 ? `conic-gradient(${color}cc ${Math.round(holdV * 360)}deg, ${color}22 0)` : `${color}22`, boxShadow: lit ? `0 0 24px ${color}` : `0 0 18px ${color}44` }}>
       {def.label || slot}
