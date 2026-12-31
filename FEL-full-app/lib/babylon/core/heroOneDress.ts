@@ -309,7 +309,7 @@ function overOf(m: AbstractMesh): PaintOver | null {
 }
 
 function dressHair(body: Body, id: PlayerIdentity, scene: Scene, own: boolean, cover: 'none' | 'compress' | 'hide', weights: Record<string, number>, out: DressedHero): void {
-  const doc = id.creator ?? null, hidden = hiddenParts(doc), asked = resolveHair(id.face, doc, hidden), cut = (id as { signature?: { cut?: string } }).signature?.cut, want = cut && asked.style !== 'Bald' ? { ...asked, style: cut as typeof asked.style } : asked, hijab = want.style === 'Hijab', hair = own || hijab ? { ...want, style: 'Bald', acc: [], ...(hijab && !doc?.hair?.beardColour ? { beardColour: '#1C1614' } : {}) } : want;   // (a hijab here is cloth cut to this head: finishedAcc.hoodOf)
+  const doc = id.creator ?? null, hidden = hiddenParts(doc), asked = resolveHair(id.face, doc, hidden), cut = (id as { cut?: string }).cut, want = cut && asked.style !== 'Bald' ? { ...asked, style: cut as typeof asked.style } : asked, hijab = want.style === 'Hijab', hair = own || hijab ? { ...want, style: 'Bald', acc: [], ...(hijab && !doc?.hair?.beardColour ? { beardColour: '#1C1614' } : {}) } : want;   // (a hijab here is cloth cut to this head: finishedAcc.hoodOf)
   if (own && !doc?.hair?.beard) { clearHair(body.root); paintScalp(body, scene, null, null, null); return; }
   const R = skinOf(body, scene), fit = R ? shapedRef(R, weights, scene) : null;
   try {

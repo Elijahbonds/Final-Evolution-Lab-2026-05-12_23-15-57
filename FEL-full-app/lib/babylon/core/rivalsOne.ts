@@ -18,8 +18,8 @@ export function readRivalsOne(): number { const u = urlLook('art.rivalsOne'); re
  *  these bodies do not take yet. The dunk contests are left out: they are locked (playerBody.ts LOCKED_MODES, Karate Endless with them). */
 export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 'threepoint'];
 /** Pieces cut from this body's own skin when it is dressed (finishedAcc.ts): what, in which colour, and on which arm the one-sided ones go. */
-export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side; /** a cut only opponents wear, in place of `hair` (creator/hair/fineStyles OPPONENT_STYLES) */ cut?: string }
-export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; hairColour: string; beard?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
+export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side }
+export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; /** a cut only opponents wear, in place of `hair` (creator/hair/fineStyles OPPONENT_STYLES) */ cut?: string; hairColour: string; beard?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
 /** The looks as planned; a person joins the game's list below once their files are in public/models/rivals-one/. */
 export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   tusk: { sex: 'man', skin: '#6B432D', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full', wears: { items: ['chain'], accent: '#f1a208', side: 'Right' } },
@@ -33,9 +33,9 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   dash: { sex: 'man', skin: '#6D442D', hair: 'Fade', hairColour: '#492F27', wears: { items: ['headband', 'armsleeve'], accent: '#8d5bd6', side: 'Right' } },
   echo: { sex: 'woman', skin: '#6F4230', hair: 'Box Braids', hairColour: '#0B0B0B', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
   grit: { sex: 'man', skin: '#7C503A', hair: 'Buzz', hairColour: '#0B0B0B', wears: { items: ['armsleeve', 'legsleeve'], accent: '#111418', side: 'Right' } },
-  halo: { sex: 'woman', skin: '#E5B89D', hair: 'Ponytail', hairColour: '#553927', wears: { items: ['headband'], accent: '#f1a208', side: 'Right', cut: 'Full Ponytail' } },
+  halo: { sex: 'woman', skin: '#E5B89D', hair: 'Ponytail', cut: 'Full Ponytail', hairColour: '#553927', wears: { items: ['headband'], accent: '#f1a208', side: 'Right' } },
   jinx: { sex: 'man', skin: '#F0B498', hair: 'Swept', hairColour: '#2F2C27', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
-  kite: { sex: 'woman', skin: '#E5B492', hair: 'Bun', hairColour: '#563125', wears: { items: ['headband', 'wristbands'], accent: '#111418', side: 'Left', cut: 'Full Bun' } },
+  kite: { sex: 'woman', skin: '#E5B492', hair: 'Bun', cut: 'Full Bun', hairColour: '#563125', wears: { items: ['headband', 'wristbands'], accent: '#111418', side: 'Left' } },
   lux: { sex: 'man', skin: '#60402D', hair: 'Afro', hairColour: '#0B0B0B', wears: { items: ['headband', 'chain'], accent: '#e63946', side: 'Right' } },
   mako: { sex: 'man', skin: '#E5B391', hair: 'Cropped', hairColour: '#0B0B0B', wears: { items: ['legsleeve'], accent: '#1d3557', side: 'Right' } },
   nyx: { sex: 'woman', skin: '#6F402C', hair: 'Cornrows', hairColour: '#0B0B0B', wears: { items: ['armsleeve'], accent: '#111418', side: 'Left' } },
@@ -61,10 +61,10 @@ export function rivalOneKey(url: string | null | undefined): string | null { con
 
 /** What dressHeroOne needs to put the hair on: a look with nothing else chosen, so the kit stays as made. */
 /** `accent`: the colour the match gives this person's pieces today (kitPalettes fitForName), which today's body wears instead of its own. */
-export function rivalIdentity(key: string, accent?: string | null): (PlayerIdentity & { signature: Signature }) | null {
+export function rivalIdentity(key: string, accent?: string | null): (PlayerIdentity & { signature: Signature; cut?: string }) | null {
   const l = RIVAL_LOOKS[key]; if (!l) return null;
   const creator = l.beard ? { creator: { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { beard: l.beard } } } : {};
-  return { ...identityFrom({ look: { face: { skinTone: l.skin, hairStyle: l.hair, hairColor: l.hairColour, ...creator } } }, { body: l.sex === 'woman' ? 'kit-female' : 'kit-male' } as Parameters<typeof identityFrom>[1], null), accessories: l.wears.items, signature: accent ? { ...l.wears, accent } : l.wears };
+  return { ...identityFrom({ look: { face: { skinTone: l.skin, hairStyle: l.hair, hairColor: l.hairColour, ...creator } } }, { body: l.sex === 'woman' ? 'kit-female' : 'kit-male' } as Parameters<typeof identityFrom>[1], null), accessories: l.wears.items, signature: accent ? { ...l.wears, accent } : l.wears, ...(l.cut ? { cut: l.cut } : {}) };
 }
 /** An opponent's file carries no hair of its own, so every style is built by the game. */
 export const RIVAL_CAN: HeroCan = { ...HERO_ONE_CAN, ownHair: '' };
