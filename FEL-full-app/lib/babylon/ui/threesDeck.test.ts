@@ -10,7 +10,8 @@ import type { FelInput } from '../core/InputBus';
 import { touchHint } from './hudHints';
 import { MODE_VERBS } from './modeVerbs';
 import { oneVOneDeckSlots, passPressEvents, passSwipeRead, releaseOf, slotSig, PASS_SWIPE_PX, PASS_TAP_MS, type DeckSlot } from './touch2k';
-import { DriftPress, HOOPS_THREES_DECK, threesDeckFor, threesDeckProps, threesDeckSlots, type ThreesDeck } from './threesDeck';
+import { BANK_MAX_DIST, BANK_MIN_DIST } from '../core/HoopsMoves';
+import { DriftPress, HOOPS_THREES_DECK, THREES_GLASS_M, threesDeckFor, threesDeckProps, threesDeckSlots, type ThreesDeck } from './threesDeck';
 import { FOOTBALL_SLING_BUTTON, footballSlingOverrides, slingReadyLabel } from './footballSling';
 
 const DECKS: ThreesDeck[] = ['ball', 'ball-glass', 'mate', 'def', 'ball-board', 'def-board'];
@@ -29,6 +30,10 @@ describe('the 3v3 deck, by the play', () => {
     expect(threesDeckFor({ mine: false, me: false, shotUp: false, glass: false })).toBe('def');
     expect(threesDeckFor({ mine: true, me: true, shotUp: true, glass: true })).toBe('ball-board');
     expect(threesDeckFor({ mine: false, me: false, shotUp: true, glass: false })).toBe('def-board');
+  });
+  it('GLASS hides SCREEN only near the rim, well inside the bank band (most of both wings keep SCREEN)', () => {
+    expect(THREES_GLASS_M).toBeLessThan(BANK_MAX_DIST - 2); expect(THREES_GLASS_M).toBeGreaterThan(BANK_MIN_DIST + 2);
+    expect(src('lib/babylon/modes/ThreeVThreeMode.ts')).toMatch(/distXZ\(me\.char\.root\.position, RIM_FLOOR\) <= THREES_GLASS_M && inBankBand\(/);
   });
   it('every action can be reached: each has a button in a deck where the game takes it', () => {
     const say = (d: ThreesDeck): string => SLOTS.map((k) => threesDeckSlots(d)[k].label || '-').join(' ');

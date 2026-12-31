@@ -20,13 +20,17 @@ export const threesTouchDeckOn = (): boolean => threesDeckOn() && deckContextOn(
 
 export type ThreesDeck = 'ball' | 'ball-glass' | 'mate' | 'def' | 'ball-board' | 'def-board';
 /** The mode's read, pure: `mine` my team's possession, `me` the ball is in my hands, `shotUp` a shot is up or off the rim, `glass` I am
- *  inside the bank band with the ball. */
+ *  inside the bank band with the ball, and within THREES_GLASS_M of the rim. */
 export function threesDeckFor(r: { mine: boolean; me: boolean; shotUp: boolean; glass: boolean }): ThreesDeck {
   if (r.shotUp) return r.mine ? 'ball-board' : 'def-board';
   if (!r.mine) return 'def';
   if (!r.me) return 'mate';
   return r.glass ? 'ball-glass' : 'ball';
 }
+
+/** GLASS stands in SCREEN's place only this near the rim (m). The bank band itself reaches 6.8 m, which is most of both wings: there a phone
+ *  keeps SCREEN. `assumption:` inside 4.5 m a shot off the board is worth more than a call for a screen. */
+export const THREES_GLASS_M = 4.5;
 
 type Slot = 'A' | 'B' | 'X' | 'Y';
 const press = (btn: 'A' | 'B' | 'X' | 'Y' | 'L1' | 'R1'): FelInput => ({ t: 'button', btn, pressed: true });

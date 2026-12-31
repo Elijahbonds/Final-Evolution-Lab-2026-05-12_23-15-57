@@ -28,7 +28,7 @@ FOR DEFENSE". On defense, PASS only answers "NO BALL TO PASS". Those two are the
 | Momentum drift (keep speed through a hard cut) | L2 + sprint + cut | sprint, cut, and tap POST UP in the cut. L2 also plants the foot, which stopped the drift on the same frame on every device; with the switch on, the press that made a drift does not plant, and POST UP lets itself go |
 | Sit down and slide on defense | hold L2 | PASS reads **SIT DOWN** while they have the ball: tap on, tap off, as in 1v1 |
 | Box out | hold L1 | SCREEN reads **BOX OUT** (hold) while a shot comes off the rim, as in 1v1 |
-| Call the glass | hold R1 | SCREEN reads **GLASS** while you are in range of the board, as in 1v1. This hides SCREEN there: owner's choice |
+| Call the glass | hold R1 | SCREEN reads **GLASS** while you are in range of the board, as in 1v1. This hides SCREEN there, so it is built for the last 4.5 m only (the band reaches 6.8 m, most of both wings) |
 
 ## 3v3: the pass fake is gone on every device
 

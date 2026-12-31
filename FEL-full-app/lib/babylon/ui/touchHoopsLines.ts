@@ -45,7 +45,7 @@ export function threevthreeTouchOffense(): string {
     'BALL!: off the ball, tap it to CALL FOR IT',
     'SCREEN: tap it to call one',
     ...(ctx ? [
-      'GLASS: in range of the board it takes SCREEN\'s place. Tap it before you shoot to bank it',
+      'GLASS: near the rim it takes SCREEN\'s place. Tap it before you shoot to bank it',
       'POST UP: tap it near the block, tap again to stop (SHOOT = HOOK · LEFT PAD off the rim + SHOOT = FADE, with a sprint = SHIMMY FADE · LEFT PAD at the rim + SHOOT = DROP STEP · swing the LEFT PAD across = SPIN · let go early = PUMP FAKE, then SHOOT again = UP AND UNDER)',
       'POST UP away from the block plants your foot: swing the LEFT PAD to PIVOT',
       'POST UP in the middle of a hard cut at a sprint = DRIFT, no speed lost',

@@ -141,7 +141,7 @@ import {
   SHOT_QUALITY_PCT, type ShotQuality, type ShotContext, type PostShot, type ShotStyle, BODY_STANDOFF } from '../core/BasketballCore';
 import { lockTarget, choosePassType, PassFlight, type PassType, type PassTarget, leadPoint, PASS_SPEED } from '../core/BallHandling';
 import { PassGesture, passVariantsOn, variantPicker, variantCall, lobPassSpeedMps, lobPassApexM, bouncePassSpeedMps, type PassPress, type PassVariant, type PassFoe } from '../hoops/passVariants';   // hoops-calls (owner 2026-12-01): hold = lob, double tap = bounce
-import { threesDeckOn, threesTouchDeckOn, threesDeckFor, DriftPress } from '../ui/threesDeck';   // lane/touch-3v3: the changing 3v3 buttons, the pass fake's button
+import { threesDeckOn, threesTouchDeckOn, threesDeckFor, DriftPress, THREES_GLASS_M } from '../ui/threesDeck';   // lane/touch-3v3: the changing 3v3 buttons, the pass fake's button
 import { passSwipeOn, passMarkBoostOn } from '../ui/touch2k';   // lane/touch-2k: the touch PASS's swipe, and the pass target said clearly
 import { HARD_CONTACT_SPEED, FOUL_CLOSING_SPEED } from '../core/ContactSystem';
 import {   // HOOPS-MOVE-KIT-A
@@ -2066,7 +2066,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // through the shot, because it is read when the shot is let go. A drift used POST UP's press: `deckRev` lets the toggle go.
       driftPress.mayPlant(!!meIntent.brace, threesDeckOn());   // read every frame, so a press let go off the ball is forgotten
       if (threesTouchDeckOn()) putHud(ctx, { deckRev: kin.drifts, deck: threesDeckFor({ mine: carrierId !== 'foeTeam', me: iAmCarrier, shotUp: boxingOut || !!board,
-        glass: iAmCarrier && !dunking && !passFlight.active && inBankBand(me.char.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
+        glass: iAmCarrier && !dunking && !passFlight.active && distXZ(me.char.root.position, RIM_FLOOR) <= THREES_GLASS_M && inBankBand(me.char.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       putHud(ctx, { turbo: Math.round(turbo.t01 * 100) }); ring?.set(turbo.t01);
       // HOOPS-10PHASE-2 phase 4: the explicit state, once per frame — idle, dribble, gather, shoot, pass (THIS
       // body's own pass out, not a catch), dunk, land. Publish-only, same reasoning as 1v1: the booleans below
