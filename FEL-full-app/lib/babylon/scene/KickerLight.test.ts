@@ -101,7 +101,8 @@ describe('the kicker lights the players and nothing else', () => {
 
 describe('the ink decision', () => {
   it('the photoreal sports draw a distance-true contour; the party and combat modes keep the anime line', () => {
-    for (const id of ['dunk', 'onevone', 'golf', 'football', 'skateboard', 'baseball', 'soccer']) expect(inkStyleFor(id, ''), id).toBe('distance');
+    expect(inkStyleFor('onevone', '')).toBe('off');   // the realistic court has no outline (art.showcaseCourt ships 1; the owner, 2026-12-30)
+    for (const id of ['dunk', 'threevthree', 'golf', 'football', 'skateboard', 'baseball', 'soccer']) expect(inkStyleFor(id, ''), id).toBe('distance');
     for (const id of ['karate', 'karate-vs', 'showdown', 'duel', 'mixedcombat', 'dance', 'carnival', 'brainbrawl', 'velocitykart', 'aeroaces']) expect(inkStyleFor(id, ''), id).toBe('anime');
   });
   it('every mode the table names is a registered modeId (a typo would silently fall back to anime)', () => {

@@ -34,6 +34,7 @@ import type { AnatomyHandle } from '@/lib/babylon/library/anatomyLook';
 import type { MuscleLayerHandle } from '@/lib/babylon/library/muscleLayer';
 import type { Phase } from '@/lib/library/muscleTiming';
 import type { DemoProp } from '@/lib/library/demo';
+import type { Rig } from '@/lib/library/rigs';
 import { unscaledBodyUrl, warmDemoBody, warmedBodyUrl } from '@/lib/library/demoWarm';
 import { dropParkedStage, holdParkedStage } from '@/lib/babylon/core/parkedStage';
 import { quietCanvas } from '@/lib/babylon/core/canvasA11y';
@@ -63,6 +64,8 @@ export interface ExerciseStageProps {
   /** lane/workout-moves: the exercise's own equipment list. With `library.heldGear` on (ships 1) what its hands hold is drawn (a bar, dumbbells,
    *  kettlebells); left out or off, the hands close and nothing is drawn. */
   equipment?: readonly string[];
+  /** the machine, cable, sled or band the body is joined to (lib/library/rigs.ts rigFor); left out: nothing is drawn */
+  rig?: Rig | null;
 }
 
 type StageState = 'loading' | 'ready' | 'failed';
@@ -125,7 +128,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, Mesh },
     { CharacterLibrary }, { DEFAULT_HERO_URL }, { reducedMotion }, { atBindPose, bindPoseDeviationDeg }, { buildAuthoredClip },
     { FLOOR_CLIPS, SIDE_CLIPS, TRAVEL_CLIPS, DEMO_PROPS, PROP_SHAPES }, { deviceTierDecision }, { installPhoneTextureCap }, { cachedIdentity }, { isFinishedBody }, { anchorContactShadow },
-    { cleanClipsOn, readyCleanDemo }, { gearFor, heldGearOn, holdOf, mountHeld },
+    { cleanClipsOn, readyCleanDemo }, { gearFor, heldGearOn, holdOf, mountHeld }, { mountRig },
   ] = await Promise.all([
     import('@babylonjs/core'),
     import('@/lib/babylon/core/CharacterLibrary'),
@@ -141,6 +144,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     import('@/lib/babylon/visual/contactShadow'),
     import('@/lib/babylon/anim/cleanClips'),
     import('@/lib/babylon/library/heldGear'),
+    import('@/lib/babylon/library/rigDraw'),
   ]);
   // the Muscles view's module is needed only there: loaded up front when the stage opens on it, otherwise after the first frame
   let anatomyMod: typeof import('@/lib/babylon/library/anatomyLook') | null = null;
@@ -223,7 +227,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   };
   // VISUAL-PASS-2: a loop that travels (TRAVEL_CLIPS: the hurdle hops go 1.9 m) left the 1.3 m disc: the floor is as wide as the
   // widest of them needs while one plays, and the body's contact shadow lies under its hips, not under the root it left.
-  const travelFloor = (clip: string | null) => { floor.scaling.setAll(clip && TRAVEL_CLIPS[clip] ? 2.2 : 1); };
+  const travelFloor = (clip: string | null, wide = false) => { floor.scaling.setAll(clip && (wide || TRAVEL_CLIPS[clip]) ? 2.2 : 1); };   // (`wide`: a partner or a sled stands off it)
   const showProp = (clip: string | null) => { const want = clip ? DEMO_PROPS[clip] : undefined; if (want) propMeshes(want); for (const [k, ms] of props) for (const m of ms) m.setEnabled(k === want); };
   mark('scene');
   // the early fetch has the body in the HTTP cache (or failed: the loader then fetches it itself)
@@ -278,7 +282,9 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     const b = baseFrame(p);
     return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles, litMod.litLieOf(p.clip, DEMO_PROPS[p.clip])) : b;
   };
-  const baseFrame = (p: ExerciseStageProps) => {
+  // a rig stands wider than the body: the camera steps back for it (the turn the loop is seen from stays its own)
+  const baseFrame = (p: ExerciseStageProps) => { const b = loopFrame(p), r = p.view === 'demo' && p.clip ? p.rig : null; return r ? { ...b, radius: Math.max(b.radius, r.radius ?? 0), y: r.y ?? b.y } : b; };
+  const loopFrame = (p: ExerciseStageProps) => {
     if (p.view === 'muscles') return { alpha: p.side === 'front' ? FRONT_ALPHA : -FRONT_ALPHA, beta: 1.47, radius: 2.5, y: 0.9 };
     if (p.clip && FLOOR_CLIPS.has(p.clip)) return { alpha: 0.3, beta: 1.25, radius: 2.3, y: 0.3 };
     // DEMO-LOOPS: a loop that travels is framed wide enough to keep the body in view the whole way
@@ -328,11 +334,15 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     return g;
   };
   // lane/workout-moves: a loop that holds something closes its hands (heldGear.ts), once, as it starts; the first that does mounts it
-  let held: ReturnType<typeof mountHeld> | undefined;
+  let held: ReturnType<typeof mountHeld> | undefined, rigged: ReturnType<typeof mountRig> | undefined, shownRig = '';
   const hands = (p: ExerciseStageProps) => {
     const clip = p.view === 'demo' || layered(p) ? p.clip : null;
     if (held === undefined && clip && holdOf(clip)) held = mountHeld(scene, hero);
     held?.show(clip, heldGearOn() ? gearFor(clip, p.equipment ?? []) : null);
+    const r = clip && p.view === 'demo' ? p.rig ?? null : null;
+    if (rigged === undefined && r) rigged = mountRig(scene, hero.skeleton);
+    if ((r?.key ?? '') !== shownRig) { shownRig = r?.key ?? ''; if (clip && p.view === 'demo') travelFloor(clip, (r?.radius ?? 0) > 3.6); target = frame(p); userTurned = false; }
+    rigged?.show(r);
   };
   // the cleaned version of a demo (anim.cleanClipsOn; nine demos have one) is a file: it is asked for before the loop is built, because the build cannot wait
   const cleanReady = new Set<string>();
@@ -386,7 +396,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       } else {
         anatomy?.restore(); anatomy = null; showBare(false);
         play(p.clip ?? 'idle_stand', p.clip ? p.hold : null);
-        showProp(p.clip); travelFloor(p.clip);
+        showProp(p.clip); travelFloor(p.clip, (p.rig?.radius ?? 0) > 3.6);
       }
     }
     hands(p);

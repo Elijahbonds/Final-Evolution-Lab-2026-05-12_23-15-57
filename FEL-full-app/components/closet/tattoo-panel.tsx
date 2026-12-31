@@ -112,10 +112,10 @@ export function TattooPanel({ layers, selected: any, onChange, onSelect }: Tatto
           <div className="space-y-2">
             <div className="flex gap-2" role="group" aria-label="Ink style">
               <button type="button" className={`${chip} flex-1`} style={lit(colours.length === 1)} aria-pressed={colours.length === 1} onClick={() => edit({ colours: [colours[0]] })}>Black and grey</button>
-              <button type="button" className={`${chip} flex-1`} style={lit(colours.length > 1)} aria-pressed={colours.length > 1} onClick={() => { if (colours.length < 2) edit({ colours: [colours[0], SLEEVE_INKS[1], SLEEVE_INKS[2]] }); }}>Colour</button>
+              <button type="button" className={`${chip} flex-1`} style={lit(colours.length > 1)} aria-pressed={colours.length > 1} onClick={() => { if (colours.length < 2) edit({ colours: [colours[0], SLEEVE_INKS[1], SLEEVE_INKS[2]] }); }}>Color</button>
             </div>
             {colours.map((c, i) => (
-              <div key={i} className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={['Line ink', 'Colour', 'Second colour'][i]}>
+              <div key={i} className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={['Line ink', 'Color', 'Second color'][i]}>
                 {INKS.map((h) => <button key={h} type="button" aria-label={h} aria-pressed={c === h} onClick={() => setInk(i, h)} className="h-11 w-8 shrink-0 rounded-md border-2" style={{ backgroundColor: h, borderColor: c === h ? COLOR.cyan : 'rgba(255,255,255,0.15)' }} />)}
               </div>
             ))}

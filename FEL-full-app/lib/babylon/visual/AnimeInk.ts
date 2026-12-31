@@ -11,6 +11,7 @@
 // painterly, characters are inked, which is exactly the classic cel-over-
 // background contrast.
 
+import { showcaseNoInk } from '../scene/showcaseHook';   // lane/rich-look (art.showcaseCourt, 0 = as before)
 import '@babylonjs/core/Rendering/outlineRenderer';     // side-effect: enables mesh.renderOutline
 import { Color3, ShaderStore, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, PBRMaterial, Scene, StandardMaterial } from '@babylonjs/core';
@@ -60,7 +61,7 @@ function parseInkStyle(v: unknown): InkStyle | null {
 export function inkStyleFor(modeId: string, search: string | null = typeof window !== 'undefined' ? window.location.search : null): InkStyle {
   const q = search ? new URLSearchParams(search) : null;
   if (q?.get('look') === 'legacy') return 'anime';
-  return parseInkStyle(q?.get('ink')) ?? storyInkStyle(modeId) ?? (duelThinInk(modeId) ? 'distance' : null) ?? INK_STYLE_BY_MODE[modeId] ?? 'anime';   // art.duelRivalClean (0 = the table alone)
+  return parseInkStyle(q?.get('ink')) ?? (showcaseNoInk(modeId) ? 'off' : null) ?? storyInkStyle(modeId) ?? (duelThinInk(modeId) ? 'distance' : null) ?? INK_STYLE_BY_MODE[modeId] ?? 'anime';   // art.duelRivalClean (0 = the table alone)
 }
 
 // ── THE PEOPLE OF THE STORY AND THE CITY WITHOUT THE THICK PURPLE LINE (lane/story-people, for the owner to see first) ──

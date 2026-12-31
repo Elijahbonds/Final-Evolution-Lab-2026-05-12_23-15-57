@@ -70,7 +70,7 @@ export function MarkPad({ cells, onCommit }: MarkPadProps) {
         onPointerCancel={() => { last.current = null; commit(work.current); }} />
       <div className="text-[12px] text-white/50">
         Detail {runs} / {MAX_MARK_RUNS}{refused && <span className="ml-2 text-amber-300">That stroke made it empty or too detailed — kept the last drawing.</span>}
-        <span className="block">Draw your own emblem. Colour, outline, size and where it sits are set below like any stamp.</span>
+        <span className="block">Draw your own emblem. Color, outline, size and where it sits are set below like any stamp.</span>
       </div>
     </div>
   );

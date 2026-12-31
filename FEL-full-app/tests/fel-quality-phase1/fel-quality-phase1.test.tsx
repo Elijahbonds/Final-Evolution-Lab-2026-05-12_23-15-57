@@ -665,14 +665,14 @@ describe('#5 art.duelRivalClean', () => {
     expect(DUEL.duelRivalCleanOn()).toBe(false);
     for (const m of DUEL.DUEL_CLEAN_MODES) { expect(INK.inkStyleFor(m, ''), m).toBe('anime'); expect(DUEL.duelThinInk(m), m).toBe(false); }
     expect(DUEL.duelRivalSpawn()).toEqual({});
-    expect(INK.inkStyleFor('onevone', '')).toBe('distance'); expect(INK.inkStyleFor('duel', '')).toBe('anime');
+    expect(INK.inkStyleFor('duel', '')).toBe('anime'); expect(INK.inkStyleFor('onevone', '')).toBe('off');   // no outline since art.showcaseCourt ships 1 (the owner, 2026-12-30)
   });
   it('1: Storm Duel draws the thin distance contour (about a pixel), the rival spawns with no accessories; no other mode changes; ?ink= still wins', () => {
     on('art.duelRivalClean');
     for (const m of DUEL.DUEL_CLEAN_MODES) expect(INK.inkStyleFor(m, ''), m).toBe('distance');
     expect(INK.inkWidthAt('distance', 4)).toBeLessThan(INK.INK_WIDTH / 3);   // 3.6 mm at 4 m, was 15 mm
     expect(DUEL.duelRivalSpawn()).toEqual({ accessories: false });
-    expect(INK.inkStyleFor('duel', '')).toBe('anime'); expect(INK.inkStyleFor('showdown', '')).toBe('anime'); expect(INK.inkStyleFor('onevone', '')).toBe('distance');
+    expect(INK.inkStyleFor('duel', '')).toBe('anime'); expect(INK.inkStyleFor('showdown', '')).toBe('anime'); expect(INK.inkStyleFor('onevone', '')).toBe('off');   // no outline since art.showcaseCourt ships 1 (the owner, 2026-12-30)
     expect(INK.inkStyleFor('karate-vs', '?ink=anime')).toBe('anime'); expect(INK.inkStyleFor('karate-vs', '?look=legacy')).toBe('anime');
   });
   it('the mode hands the switch\'s options to the rival\'s spawn only (the player\'s is untouched), and the endless run is not this mode', () => {

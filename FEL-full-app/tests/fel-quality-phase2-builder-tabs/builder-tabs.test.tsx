@@ -172,7 +172,7 @@ describe('fel quality phase 2 builder tabs', () => {
     expect(render('body')).toContain('body-controls');
     expect(render('hair')).toContain('Highlight percentage');
     expect(render('eyebrow')).toContain('Brow');
-    expect(render('ear')).toContain('Ear colour');
+    expect(render('ear')).toContain('Ear color');
     expect(render('eyes')).toContain('Eye Color');
     const pupils = render('pupils');
     expect(pupils).toContain('Left pupil');

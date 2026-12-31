@@ -46,6 +46,7 @@ import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle
 import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the worlds' baked light and area reflections (art.bake*; 0 = nothing)
 import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
+import { showcaseOf } from './showcaseHook';   // lane/rich-look (art.showcaseCourt; 0 = no such scene)
 import { isStoryMark } from './storyMarks';   // lane/monster-bar
 import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
 import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
@@ -457,6 +458,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       if (!legacy && v2SkyHazeOn(sceneModeId(scene))) {
         v2Sky = mountV2SkyHaze(scene, mood, { profile: v2Profile });
       }
+      showcaseOf(scene)?.light({ tier, sun, hemi, pipeline, rest });   // lane/rich-look: last, so the showcase court's own evening stands
       if (!probeSize) return false;
       const where = at?.clone() ?? null;
       scene.executeWhenReady(() => {

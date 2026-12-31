@@ -71,8 +71,8 @@ const oneHang = (y: number, bones: Record<string, Deg3> = {}, chin = false): Pos
 });
 /** Astride the bar, one foot in front of it and one behind, a hand on it either side of the body: straight down and up. */
 const jefferson = (y: number, lean: number): Pose => ({
-  bones: { Hips: [lean, 0, 0], Spine: [0, 0, 0], Neck: [-lean * 0.5, 0, 0], RightFoot: [y < -0.2 ? 10 : 0, 0, 0] }, feet: { Left: [-0.20, ANKLE, 0.20], Right: [0.20, ANKLE, -0.18] }, kneePoles: { Left: [-0.7, 0, 1], Right: [0.7, 0, 1] },
-  rel: { Left: [0.16, -0.44, 0.27], Right: [-0.10, -0.46, -0.24] }, poles: { Left: [-1, -0.2, 0], Right: [1, 0, -0.3] }, hipsY: y,
+  bones: { Hips: [lean, 0, 0], Spine: [0, 0, 0], Neck: [-lean * 0.5, 0, 0], LeftShoulder: [0, 0, -10], RightShoulder: [0, 0, 10], RightFoot: [y < -0.2 ? 10 : 0, 0, 0] }, feet: { Left: [-0.20, ANKLE, 0.20], Right: [0.20, ANKLE, -0.18] }, kneePoles: { Left: [-0.7, 0, 1], Right: [0.7, 0, 1] },
+  rel: { Left: [0.17, -0.53, 0.15], Right: [-0.17, -0.53, -0.13] }, poles: { Left: [-1, -0.2, 0], Right: [1, 0, -0.3] }, hipsY: y,
 });
 const BENT: Pose = { bones: { Hips: [62, 0, 0], Spine: [2, 0, 0], Neck: [-26, 0, 0] }, feet: both(0.15, ANKLE, 0.06), kneePoles: bothDir(0.1, 0, 1), hipsY: -0.10, hipsZ: -0.14 };
 /** On a bench with its head end high, the hands holding it behind the head: the knees come up to the chest and the hips curl off the pad. */

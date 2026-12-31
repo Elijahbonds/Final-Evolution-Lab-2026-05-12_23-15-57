@@ -165,17 +165,17 @@ export function ClothesTab(p: ClothesTabProps) {
             )}
             <p className="text-[12px] text-white/50">Fit 0 is skin-tight, 100 loose. Open splits a top down the front.</p>
           </SliderGroup>
-          <SliderGroup title="Colour">
+          <SliderGroup title="Color">
             <div className="flex flex-wrap items-center gap-2">
-              <input type="color" value={selected.colour.toLowerCase()} onChange={(e) => edit({ colour: e.target.value.toUpperCase() }, 'colour')} aria-label="Piece colour" className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
-              <HexField value={selected.colour} onCommit={(hex) => edit({ colour: hex })} label="Piece colour hex" />
+              <input type="color" value={selected.colour.toLowerCase()} onChange={(e) => edit({ colour: e.target.value.toUpperCase() }, 'colour')} aria-label="Piece color" className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
+              <HexField value={selected.colour} onCommit={(hex) => edit({ colour: hex })} label="Piece color hex" />
               <label className="ml-2 flex items-center gap-1.5 text-[12px] text-white/70">
-                <input type="checkbox" checked={!!selected.colour2} aria-label="Second colour"
-                  onChange={(e) => edit(e.target.checked ? { colour2: selected.kind === 'feet' ? '#F2EEE6' : '#FFFFFF' } : { colour2: undefined, tone: undefined })} className="accent-cyan-400" /> Second colour
+                <input type="checkbox" checked={!!selected.colour2} aria-label="Second color"
+                  onChange={(e) => edit(e.target.checked ? { colour2: selected.kind === 'feet' ? '#F2EEE6' : '#FFFFFF' } : { colour2: undefined, tone: undefined })} className="accent-cyan-400" /> Second color
               </label>
               {selected.colour2 && <>
-                <input type="color" value={selected.colour2.toLowerCase()} onChange={(e) => edit({ colour2: e.target.value.toUpperCase() }, 'colour2')} aria-label="Second colour" className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
-                <HexField value={selected.colour2} onCommit={(hex) => edit({ colour2: hex })} label="Second colour hex" />
+                <input type="color" value={selected.colour2.toLowerCase()} onChange={(e) => edit({ colour2: e.target.value.toUpperCase() }, 'colour2')} aria-label="Second color" className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
+                <HexField value={selected.colour2} onCommit={(hex) => edit({ colour2: hex })} label="Second color hex" />
               </>}
             </div>
             {selected.colour2 && <Chips label="Where" items={tonesFor(selected.kind)} names={CLOTH_TONE_LABELS} value={effectiveTone(r)} onPick={(v) => edit({ tone: v })} />}

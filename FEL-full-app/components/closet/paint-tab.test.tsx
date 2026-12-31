@@ -41,7 +41,7 @@ describe('the Paint tab', () => {
     for (const s of ['Skin', 'Clothes', 'Skin &amp; clothes']) expect(html).toContain(`>${s}</button>`);
     expect(count(html, /aria-pressed="(true|false)"[^>]*>(Circle|Bolt|Star)</g)).toBe(3);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Bolt</);
-    expect(html).toContain('aria-label="Fill colour"');
+    expect(html).toContain('aria-label="Fill color"');
     expect(html).toContain('aria-label="Outline hex"');
     expect(html).toContain('Add detail');
     expect(html).toContain('>Multiply</button>');

@@ -48,7 +48,7 @@ export function OutfitsBrowse(p: OutfitsBrowseProps) {
   return (
     <section aria-label="Outfits" className="rounded-xl border border-fel-line bg-white/[0.02] p-4" data-testid="outfits-browse">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-fel-soft"><Shirt className="h-4 w-4 text-cyan-400" aria-hidden /> Outfits</h3>
-      <p className="mb-3 text-[12px] text-fel-dim">A whole set at a time. Pick one, then make its colours and trim yours. Free.</p>
+      <p className="mb-3 text-[12px] text-fel-dim">A whole set at a time. Pick one, then make its colors and trim yours. Free.</p>
       <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Outfit styles">
         {OUTFIT_FAMILIES.map((f) => (
           <button key={f} type="button" role="tab" aria-selected={family === f} onClick={() => setFamily(f)}
@@ -86,12 +86,12 @@ export function OutfitsBrowse(p: OutfitsBrowseProps) {
             {usedChannels(worn.outfit, p.body).map((c) => (
               <label key={c} className="flex flex-col gap-1 text-[12px] text-fel-dim">
                 <span>{OUTFIT_CHANNEL_LABELS[c]}</span>
-                <input type="color" value={colours[c].toLowerCase()} aria-label={`${OUTFIT_CHANNEL_LABELS[c]} colour`}
+                <input type="color" value={colours[c].toLowerCase()} aria-label={`${OUTFIT_CHANNEL_LABELS[c]} color`}
                   onChange={(e) => wear(worn.outfit, { trim: worn.trim, colours: { ...worn.colours, [c]: e.target.value.toUpperCase() } }, `outfit:${worn.outfit.id}:${c}`)}
                   className="h-11 w-12 cursor-pointer rounded border border-fel-line bg-transparent" />
               </label>
             ))}
-            <button type="button" onClick={() => wear(worn.outfit, { trim: worn.trim })} className="min-h-11 rounded-lg border border-fel-line px-3 text-[12px] text-fel-soft hover:border-fel-dim">Reset colours</button>
+            <button type="button" onClick={() => wear(worn.outfit, { trim: worn.trim })} className="min-h-11 rounded-lg border border-fel-line px-3 text-[12px] text-fel-soft hover:border-fel-dim">Reset colors</button>
             <button type="button" onClick={() => p.onWear(removeOutfit(p.look))} className="min-h-11 rounded-lg border border-fel-line px-3 text-[12px] text-fel-soft hover:border-fel-dim">Take off</button>
           </div>
           {worn.outfit.trims.length > 1 && (

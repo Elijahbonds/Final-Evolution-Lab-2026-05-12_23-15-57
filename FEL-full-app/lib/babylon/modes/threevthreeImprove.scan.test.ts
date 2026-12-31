@@ -125,7 +125,7 @@ describe('the rules reach the game (#1 #2 #5 #6 #7 #9)', () => {
     // test changed (HOOPS PAUSE, owner 2026-10-06: "Hoops pause: Controls panel only"): #7's full list is on the pause in the
     // shared CONTROLS panel's OFFENSE / DEFENSE groups, not a second list the host draws. Was: HOST matches /CONTROLS_OFFENCE/.
     expect(HOST).not.toMatch(/CONTROLS_OFFENCE|CONTROLS_DEFENCE|phase === 'paused' && \(/);
-    expect(PANEL).toMatch(/threevthree: \[\n\s*\{ title: 'OFFENSE', color: 'var\(--fel-cyan\)', text: THREES_OFFENCE \},\n\s*\{ title: 'DEFENSE', color: 'var\(--fel-gold\)', text: THREES_DEFENCE \},/);
+    expect(PANEL).toMatch(/threevthree: \[\n\s*\{ title: 'OFFENSE', color: 'var\(--fel-cyan\)', text: THREES_OFFENCE, touch: threevthreeTouchOffense \},\n\s*\{ title: 'DEFENSE', color: 'var\(--fel-gold\)', text: THREES_DEFENCE, touch: threevthreeTouchDefense \},/);
     expect(HOST).toMatch(/typeof hud\.hint === 'string' && hud\.hint && phase === 'playing'/);   // the ONE live line stays
     expect(HOST).toMatch(/hud\.passPreview/);
   });

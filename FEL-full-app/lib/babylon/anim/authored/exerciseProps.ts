@@ -145,6 +145,9 @@ function bridgeMarch(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const lift = (s: Side): Pose => ({ ...BRIDGE_UP, feet: { [s === 'Left' ? 'Right' : 'Left']: BRIDGE_UP.feet![s === 'Left' ? 'Right' : 'Left'], [s]: [sx(s, 0.14), 0.40, 0.34] } as Pair, kneePoles: bothDir(0.1, 1, 0.6) });
   return run(scene, sk, 'ex_bridge_march', 3.2, [at(BRIDGE_UP, 0, true), at(lift('Left'), 0.8, true), at(BRIDGE_UP, 1.6, true), at(lift('Right'), 2.4, true)], true);
 }
+/** ex_bridge_bar — the glute bridge under a bar: it lies across the hips, both hands on it, and goes up and down with them (lane/workout-moves, 2026-12-29). */
+const bridgeBar = (scene: Scene, sk: Skeleton): AnimationGroup | null => run(scene, sk, 'ex_bridge_bar', 2.4, [at(BAR_DOWN, 0, true), at(BAR_UP, 0.8, true), at(BAR_UP, 1.3, true)], true);
+const BAR_DOWN: Pose = { ...BRIDGE_DOWN, hands: both(0.29, 0.30, 0.02), poles: bothDir(1, 0.2, 0) }, BAR_UP: Pose = { ...BRIDGE_UP, hands: both(0.29, 0.52, 0.02), poles: bothDir(1, 0.2, 0) };
 /** ex_bridge_sl — the single-leg glute bridge: the right leg long and lifted, the left foot drives the hips up. */
 function bridgeSl(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const down: Pose = { ...BRIDGE_DOWN, hands: both(0.30, 0.04, -0.27), feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.42, 0.86] }, kneePoles: bothDir(0.1, 1, 0.2) };
@@ -355,7 +358,7 @@ export const PROP_BUILDERS: readonly [string, Builder][] = [
   ['ex_lying_leg_curl', lyingLegCurl], ['ex_seated_leg_curl', (scene, sk) => seatedKnee(scene, sk, 'ex_seated_leg_curl', 4, 100, false)],
   ['ex_leg_extension', (scene, sk) => seatedKnee(scene, sk, 'ex_leg_extension', 92, 6, false)], ['ex_leg_extension_one', (scene, sk) => seatedKnee(scene, sk, 'ex_leg_extension_one', 92, 6, true)],
   ['ex_seated_calf', seatedCalf], ['ex_standing_leg_curl', standingLegCurl],
-  ['ex_hip_thrust', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust', false)], ['ex_hip_thrust_sl', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust_sl', true)],
+  ['ex_bridge_bar', bridgeBar], ['ex_hip_thrust', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust', false)], ['ex_hip_thrust_sl', (scene, sk) => hipThrust(scene, sk, 'ex_hip_thrust_sl', true)],
   ['ex_bridge_march', bridgeMarch], ['ex_bridge_sl', bridgeSl], ['ex_bridge_feetup', bridgeFeetUp], ['ex_slider_curl', sliderCurl], ['ex_nordic', nordic],
   ['ex_pullup', (scene, sk) => hang(scene, sk, 'ex_pullup', 'pull')], ['ex_chinup', (scene, sk) => hang(scene, sk, 'ex_chinup', 'chin')],
   ['ex_dead_hang', (scene, sk) => hang(scene, sk, 'ex_dead_hang', 'hang')], ['ex_scap_pullup', (scene, sk) => hang(scene, sk, 'ex_scap_pullup', 'scap')],

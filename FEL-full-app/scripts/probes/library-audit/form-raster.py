@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 src, out = sys.argv[1:3]; o = dict(a.split('=', 1) for a in sys.argv[3:])
 yaw, pit, S, cols, H, y0 = np.radians(float(o.get('yaw', 60))), np.radians(float(o.get('pitch', 8))), int(o.get('cell', 300)), int(o.get('cols', 5)), float(o.get('height', 2.2)), float(o.get('y', 0))
 cells = json.load(open(src + '.json')); raw = open(src, 'rb').read(); at = 0; done = []
-COL = (('heldiron', (38, 40, 46)), ('heldplate', (38, 40, 46)), ('heldhead', (38, 40, 46)), ('heldball', (38, 40, 46)), ('heldring', (38, 40, 46)), ('held', (175, 180, 190)), ('prop', (88, 92, 112)), ('top', (228, 230, 236)), ('short', (44, 64, 128)), ('shoe', (205, 70, 45)), ('hair', (45, 32, 26)), ('eyes', (240, 240, 240)))
+COL = (('rig_frame', (96, 104, 124)), ('rig_pad', (52, 50, 58)), ('rig_steel', (175, 180, 190)), ('rig_iron', (38, 40, 46)), ('rig_cable', (200, 204, 214)), ('rig_band', (235, 88, 46)), ('rig_rope', (190, 170, 120)), ('rig_stone', (130, 126, 120)), ('rig_wood', (124, 84, 52)), ('rig_person', (104, 122, 156)), ('heldiron', (38, 40, 46)), ('heldplate', (38, 40, 46)), ('heldhead', (38, 40, 46)), ('heldball', (38, 40, 46)), ('heldring', (38, 40, 46)), ('held', (175, 180, 190)), ('prop', (88, 92, 112)), ('top', (228, 230, 236)), ('short', (44, 64, 128)), ('shoe', (205, 70, 45)), ('hair', (45, 32, 26)), ('eyes', (240, 240, 240)))
 def col(n):
     n = n.lower()
     if n.startswith('body'): return (160, 108, 78)

@@ -27,6 +27,8 @@ import { Color3, MeshBuilder, PBRMaterial } from '@babylonjs/core';
 import { dressHoop } from '../visual/meshyProps';
 import { VQ } from '../scene/venueQualityV1';
 import { sceneOneLook } from '../scene/oneLook';
+import { mountShowcaseCourt } from '../scene/showcaseCourt';
+import { showcaseWanted } from '../scene/showcaseHook';   // lane/rich-look (art.showcaseCourt, 0 = as before)
 import { hideMeltedScan } from '../scene/oneLookField';
 import { decorateVeniceBoardwalk, HALF_COURT_CROWD_CARDS, type DressingHooks } from '../nexus/veniceBoardwalk';
 import { feel } from '@/lib/feel-panel/feel';   // hoops-p08: venue.halfCourtCrowdCards, perf.coveredSkyOff
@@ -240,7 +242,9 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   // Phase 3: the navmesh for this venue's map (scripts/venue/navmesh-gen.mts → public/models/navmesh).
   let nav: NavBounds | null = null;
   if (spec.mapKey) void NavBounds.load(spec.mapKey).then((n) => { nav = n; if (n) console.info(`[NEXUS] navmesh "${spec.mapKey}": ${n.data.polys.length} polys`); });
-  const propSet = options.arena ? options.arena.look.propSet : options.look && options.look.propSet !== undefined ? options.look.propSet : location && location.propSet !== undefined && location.propSet !== null ? (location.propSet || null) : propSetFor(modeId);
+  // lane/rich-look (art.showcaseCourt, 0 = as before): 1v1 at Venice stands in its own set; today's dressing is not asked for at all
+  const showcase = modeId === 'basketball_h2h' && !options.arena && !options.look && !location && showcaseWanted(ctx.scene, options.location);
+  const propSet = showcase ? null : options.arena ? options.arena.look.propSet : options.look && options.look.propSet !== undefined ? options.look.propSet : location && location.propSet !== undefined && location.propSet !== null ? (location.propSet || null) : propSetFor(modeId);
 
   // THE SURROUND (2026-09-13). A venue's `ground` is its PLAYING SURFACE — tennis 16 × 34 m, the diamond
   // 46 × 46 — and its props are authored by eye in a much wider ring around it. Nothing ever checked that
@@ -257,7 +261,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   // tennis, derby and penalty all carry a mapKey and all three were the ones floating props. The surround sits
   // 4 cm under everything, so it shows only where nothing else reaches.
   // 2026-12-17: what is built round the place itself (a fight arena, a court location, a picked look), beside its prop set's own.
-  const builtKeys = structureKeys({ arenaId: options.arena?.id, locationId: location?.id, modeId, lookId: options.arena ? undefined : options.look?.id });
+  const builtKeys = showcase ? [] : structureKeys({ arenaId: options.arena?.id, locationId: location?.id, modeId, lookId: options.arena ? undefined : options.look?.id });
   const stood = [...(propSet ? VENUE_PROP_SETS[propSet] ?? [] : []), ...(structuresOn() && !spec.props.some((p) => p.kind === 'stage') ? [...builtKeys, ...structureKeys({ propSet })].flatMap((k) => VENUE_STRUCTURES[k]).map((s) => ({ kit: '', model: s.kind, at: [s.x, 0, s.z] as [number, number, number] })) : [])];
   // Blossom lays its own ground to the horizon (courtLocations GROUND_DISC): a second plane at the same height would fight it
   if (stood.length && location?.id !== 'blossom') {
@@ -353,10 +357,17 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   // FIRST-DUNK-BUDGET: the dressing's jobs — started together by mountDressing(), at once unless the mode deferred them
   const dressingJobs: Array<() => Promise<void> | void> = [], landedJobs: Array<() => void> = [];
   const hooks: DressingHooks | undefined = options.deferDressing ? { start: (job) => { dressingJobs.push(job); }, landed: (job) => { landedJobs.push(job); } } : undefined;
+  const ownDress = (): void => {   // lane/rich-look: today's Venice and its hoop, also what stands if the showcase's file does not come
   if (!location && /^basketball_/.test(modeId)) decorateVeniceBoardwalk(ctx.scene, built.root, scanShiftZ, modeId === 'basketball_dunk' || (VQ.venice() && /^basketball_(h2h|3v3)$/.test(modeId)) ? 'venice-dunk' : 'lawn', hooks,
     // hoops-p08: the cut-out crowd strip stands behind the dunk's rim only (1v1, 3v3 and 3-Point share basketball_h2h / _3v3)
     { crowdCards: modeId === 'basketball_dunk' || feel('venue.halfCourtCrowdCards', HALF_COURT_CROWD_CARDS) >= 0.5, phoneRail: modeId !== 'basketball_dunk' });   // VENUE-QUALITY v1: venue.veniceHoopsV1 (off) gives 1v1/3v3 the dunk's Venice
   void dressHoop(ctx.scene, built.root);   // owner 2026-09-05: the scanned Venice hoop stands in for the procedural one, every court, every location
+  };
+  if (showcase) {
+    const stubs = built.root.getChildTransformNodes(true).filter((n) => n.name.startsWith('prop_')); for (const n of stubs) n.setEnabled(false);
+    const set = mountShowcaseCourt(ctx.scene, built.root, () => { for (const n of stubs) if (!n.isDisposed() && n.name.startsWith('prop_hoop_')) n.setEnabled(true); ownDress(); });
+    dressingJobs.push(() => set.ready.then(() => undefined));
+  } else ownDress();
   let props: VenuePropsHandle | null = null; let propsGone = false;
   let structures: StructuresHandle | null = null;
   if (builtKeys.length) dressingJobs.push(() => { if (!propsGone) structures = mountStructures(ctx.scene, builtKeys, { parent: built.root }); });
