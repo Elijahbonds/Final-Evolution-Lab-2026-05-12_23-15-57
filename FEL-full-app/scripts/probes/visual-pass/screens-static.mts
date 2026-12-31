@@ -27,6 +27,7 @@ const ENTRY = arg('entry') ?? 'screens';   // screens | games (Babylon bundled)
 const WAITS = (arg('waits') ?? '').split(',').filter(Boolean).map(Number);   // extra pictures at these seconds after ready (a game loading)
 const FULL = process.argv.includes('--full');   // the whole page, not the first viewport (a section under the fold: what did a change hide?)
 const TAP = arg('tap') ?? '';   // a button's name (regex) to press after the first wait
+const FEEL = process.argv.find((a) => a.startsWith('--feel='))?.slice(7) ?? '', TAG = arg('tag') ?? '';   // feel-panel values for the pages (games-entry.tsx reads the same), a mark on the file names
 const SITE = path.join(OUT, `site-${ENTRY}`);
 const SHOTS = path.join(OUT, ENTRY === 'screens' ? 'static' : ENTRY);
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -38,7 +39,8 @@ if (!fs.existsSync(path.join(SITE, 'pages.js')) || process.env.REBUILD === '1') 
   // VISUAL-PASS-2: the a11y rig's page has Tailwind and theme.css only; the app's layout also loads app/game-surface.css (the
   // phone game surface: where the shell's corner buttons, the HUD frame and the touch deck go). Without it pass 1's sideways
   // game shots were not the game's layout. Every stylesheet app/layout.tsx imports is on the page now.
-  { const html = path.join(SITE, 'index.html'); const h = fs.readFileSync(html, 'utf8'); if (!h.includes('data-vp-game-surface')) fs.writeFileSync(html, h.replace('</head>', () => `<style data-vp-game-surface>${fs.readFileSync(path.join(APP, 'app/game-surface.css'), 'utf8')}</style></head>`)); }
+  { const html = path.join(SITE, 'index.html'); const h = fs.readFileSync(html, 'utf8'); if (!h.includes('data-vp-game-surface')) fs.writeFileSync(html, h.replace('</head>', () => `<style data-vp-game-surface>${['app/phase7-glass.css', 'app/styles/visual-v2-glass.css'].map((f) => fs.readFileSync(path.join(APP, f), 'utf8')).join('\n')}
+${fs.readFileSync(path.join(APP, 'app/game-surface.css'), 'utf8')}</style></head>`)); }
   console.log('built', (fs.statSync(path.join(SITE, 'pages.js')).size / 1e6).toFixed(1), 'MB');
 }
 const server = spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' });
@@ -62,11 +64,11 @@ for (const size of SZ) {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
     try {
-      await page.goto(`${base}#${scene}`, { waitUntil: 'load', timeout: 60000 });
+      await page.goto(`${base}#${scene}${FEEL ? `?feel=${FEEL}` : ''}`, { waitUntil: 'load', timeout: 60000 });
       await page.waitForFunction(() => !!document.body.dataset.a11yReady || !!document.body.dataset.a11yError, null, { timeout: 45000 });
       const err = await page.evaluate(() => document.body.dataset.a11yError ?? null);
       await page.waitForTimeout(700);
-      const file = path.join(SHOTS, `${size}-${scene}.jpg`);
+      const file = path.join(SHOTS, `${TAG ? TAG + '-' : ''}${size}-${scene}.jpg`);
       await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 150000, fullPage: FULL });
       let prev = 0;
       for (const [wi, w] of WAITS.entries()) {

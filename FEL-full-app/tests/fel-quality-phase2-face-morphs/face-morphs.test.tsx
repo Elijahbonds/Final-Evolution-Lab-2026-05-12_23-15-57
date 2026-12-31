@@ -1,16 +1,15 @@
 // lane/fel-quality-phase2-face-morphs: nose, mouth, brow and eye-shape presets on the 3D builder body, behind ui.closetFaceMorphs.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, CLOSET_FACE_MORPHS, SIGNED_FACE_MORPHS, faceMorphBodyUrl, faceMorphsOn, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
-import { CLOSET_BUILDER_TABS } from '@/lib/ui/closetBuilderTabs';
-import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, applyFaceMorphs, faceOptionRenders, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
+import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, SIGNED_FACE_MORPHS, faceMorphBodyUrl, faceMorphsOn, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
+import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, FACE_TRAVEL, applyFaceMorphs, faceOptionRenders, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
 import { sanitizeMorphWeights } from '@/lib/creator/look/faceMorphList';
 import { sanitizeCreatorDoc, sanitizeHairExtras } from '@/lib/creator/look/sanitize';
 import { emptyCreatorDoc } from '@/lib/creator/look/doc';
@@ -22,8 +21,8 @@ import { kitBodyOf } from '@/lib/babylon/core/kitGarmentSet';
 import { demoBodyUrl } from '@/lib/library/demoWarm';
 import { BuilderPanel } from '@/components/closet/builder-tabs';
 
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.closetFaceMorphs', 1); };
-afterEach(() => resetFeelForTests());
+const on = () => { onlyPhase2('ui.closetFaceMorphs'); };
+beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
 
 const glb = (f: string) => `data:model/gltf-binary;base64,${readFileSync(f).toString('base64')}`;
 let n = 0;
@@ -46,12 +45,9 @@ const FIELDS = { brows: BROWS, eyeShape: EYE_SHAPES, mouth: MOUTHS, nose: NOSES 
 const BASE = { brows: 'Natural', eyeShape: 'Almond', mouth: 'Neutral', nose: 'Straight' } as const;
 
 describe('fel quality phase 2 face morphs', () => {
-  it('the switch is one Feel Panel knob and ships off, and the builder tabs stay off', () => {
-    expect(FEEL_KNOB_BY_ID.get('ui.closetFaceMorphs')?.def).toBe(0);
-    expect(CLOSET_FACE_MORPHS).toBe(0);
+  it('the switch is one Feel Panel knob, on by the owner 2026-12-26 with the builder tabs, and 0 turns it off', () => {
+    expectShipped('ui.closetFaceMorphs', 'ui.closetBuilderTabs');
     expect(faceMorphsOn()).toBe(false);
-    expect(CLOSET_BUILDER_TABS).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs')?.def).toBe(0);
     on();
     expect(faceMorphsOn()).toBe(true);
   });
@@ -71,7 +67,9 @@ describe('fel quality phase 2 face morphs', () => {
         expect(kitOfFaceMorphCopy(copy)).toBe(u);
         expect(kitBodyOf(copy)).toBe(sex);
       }
-      expect(demoBodyUrl(sex === 'male' ? 'kit-male' : 'kit-female', 'mobile')).toBe(KIT_BODY_MOBILE_URL[sex].replace(/\.glb$/, '.face.glb'));
+      const id = sex === 'male' ? 'kit-male' : 'kit-female' as const;
+      expect(demoBodyUrl(id, 'mobile')).toBe(KIT_BODY_MOBILE_URL[sex]);   // lane/art-on: a phone loads the copy only for a look with a face feature (ui.phoneFullBodies 0)
+      setFeelOverride('ui.phoneFullBodies', 1); expect(demoBodyUrl(id, 'mobile')).toBe(KIT_BODY_MOBILE_URL[sex].replace(/\.glb$/, '.face.glb')); setFeelOverride('ui.phoneFullBodies', 0);
     }
     expect(faceMorphBodyUrl('/models/coach/fel-elijah-coach.prep2.glb')).toBe('/models/coach/fel-elijah-coach.prep2.glb');
     expect(faceMorphBodyUrl('/models/candidates/fel-kit-male.lod1.glb')).toBe(KIT_BODY_MOBILE_URL.male.replace(/\.glb$/, '.face.glb'));
@@ -156,10 +154,21 @@ describe('fel quality phase 2 face morphs', () => {
     expect(influence(body, 'mouthWidth')).toBe(0);
     on();
     applyIdentity(s, ID({ face }));
-    expect(influence(body, 'noseWidth')).toBeCloseTo(-1);
-    expect(influence(body, 'mouthWidth')).toBeCloseTo(1);
-    expect(influence(body, 'browArch')).toBeCloseTo(-1);
-    expect(influence(body, 'eyeTilt')).toBeCloseTo(1);
+    expect(influence(body, 'noseWidth')).toBeCloseTo(-FACE_TRAVEL.noseWidth);
+    expect(influence(body, 'mouthWidth')).toBeCloseTo(FACE_TRAVEL.mouthWidth);
+    expect(influence(body, 'browArch')).toBeCloseTo(-FACE_TRAVEL.browArch);
+    expect(influence(body, 'eyeTilt')).toBeCloseTo(FACE_TRAVEL.eyeTilt);
+    s.root.dispose();
+  }, 60_000);
+
+  it.each(['male', 'female'])('fel-kit-%s: every nose, mouth, eye and brow slider moves the face at least 3 mm at its end, and no other shape goes past how it was sculpted', async (sex) => {
+    const s = await load(`public/models/candidates/fel-kit-${sex}.face.glb`), mgr = bodyOf(s).morphTargetManager!, at = bodyOf(s).getVerticesData('position')!;
+    for (const name of Object.keys(FACE_TRAVEL)) {
+      let far = 0; for (let t = 0; t < mgr.numTargets; t++) { const q = mgr.getTarget(t); if (q.name !== name) continue; const p = q.getPositions()!; for (let i = 0; i < p.length; i += 3) far = Math.max(far, Math.hypot(p[i] - at[i], p[i + 1] - at[i + 1], p[i + 2] - at[i + 2])); }
+      expect(far * 1000 * FACE_TRAVEL[name], name).toBeGreaterThanOrEqual(3); expect(far * 1000 * FACE_TRAVEL[name], name).toBeLessThanOrEqual(9);
+    }
+    on(); applyIdentity(s, ID({ body: sex === 'male' ? 'kit-male' : 'kit-female', face: { ...defaultFace(), faceShape: 'Round', sliders: { jawOpen: 1, noseLength: 0.5 } } }));
+    expect(influence(bodyOf(s), 'jawOpen')).toBeCloseTo(1); expect(influence(bodyOf(s), 'faceRound')).toBeCloseTo(0.85); expect(influence(bodyOf(s), 'noseLength')).toBeCloseTo(0.5 * FACE_TRAVEL.noseLength);
     s.root.dispose();
   }, 60_000);
 

@@ -38,14 +38,14 @@ class Dump:
         s.kind = np.array([kind((p['mat'] or '').lower()) for p in s.parts])
 def posed(path):
     """A dump made from a built file: every part of it on the recorded game poses."""
-    import io; from PIL import Image; from hlib import Glb, BONES, dense_w, skin
+    import io; from PIL import Image; from hlib import Glb, BONES, dense_w, skin, game_pose
     g = Glb(path); Q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'poses.json'))); b64 = lambda a: base64.b64encode(a.tobytes()).decode(); parts, poses = [], {k: [] for k in Q}
     for n in g.j['nodes']:
         if 'mesh' not in n: continue
         d = g.prim(n['name']); m = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]; e = dict(name=n['name'], mat=m['name'], both=bool(m.get('doubleSided')), normalMap='normalTexture' in m, idx=b64(d['idx'].astype(np.uint32)), uv=b64(d['uv'].astype(np.float32)) if d['uv'] is not None else None)
         if m['name'].startswith('eyes'): t = g.j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; i = t.get('source', t.get('extensions', {}).get('EXT_texture_webp', {}).get('source')); v = g.j['bufferViews'][g.j['images'][i]['bufferView']]; o = v.get('byteOffset', 0); im = np.asarray(Image.open(io.BytesIO(g.bin[o:o + v['byteLength']])).convert('RGBA')); e['size'] = [im.shape[1], im.shape[0]]; e['px'] = b64(im)
         parts.append(e); W = dense_w(d['j'], d['w'])
-        for k, q in Q.items(): poses[k].append(b64(skin(d['p'], W, np.stack([np.array(q[b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES])).astype(np.float32)))
+        for k, q in Q.items(): poses[k].append(b64(skin(d['p'], W, game_pose(q, g)).astype(np.float32)))
     return dict(parts=parts, poses=poses)
 def views(P, F, n=8):
     """Each side: per pixel the nearest triangle (-1 = none) and which way it faces."""

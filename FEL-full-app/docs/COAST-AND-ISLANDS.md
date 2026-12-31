@@ -99,7 +99,7 @@ shape with the list handed in. The city's file is untouched.
 - **`coast.dress` (a dressing spec from pass 10's scenery kit).** The brief asked for it only if no island existed. Islands
   exist. Beyond that, the kit (`cityDressKit.ts`) streams city districts only; using its geometry builder directly would load
   the city's door and block modules into the Coast page, builds on flat ground only (the Coast slopes), and the Coast's place
-  guard has 4 draws of headroom. Each place's `needsArt` line says what it wants instead. Kit scenery is vertex-colour
+  guard has no draws of headroom (87 of 87, counted 2026-12-28). Each place's `needsArt` line says what it wants instead. Kit scenery is vertex-colour
   stand-in work, not final art.
 - **A lookout climb with traversal.** Traversal is not mounted on the Coast, and the kit would read the sea's edge as a ledge
   to climb. The lookout is a walk.
@@ -136,16 +136,23 @@ Everything on the Coast is stand-in or kit work today. Per place, in the code as
 | Budget | Where held | Now / limit |
 |---|---|---|
 | `coast_zone` measured row | `lib/babylon/config/mobileBudget.json` | draws 136 / 164, meshes 67 / 81, textures 63 / 76 MB, skinned bodies 5 / 6 |
-| Place triangles | `scripts/coast-zone-budget-tests.ts` `PLACE_TRIS` | 40,864 counted / 42,900 |
-| Place draws | `PLACE_DRAWS` | 83 counted / 87 |
+| Place triangles | `scripts/coast-zone-budget-tests.ts` `PLACE_TRIS` | 42,844 counted / 42,900 (2026-12-29) |
+| Place draws | `PLACE_DRAWS` | 87 counted / 87 (2026-12-28; this table said 83 when it was written) |
 | Place textures | `PLACE_TEX_MB` | 10.16 / 10.6 MB |
 
 What this pass costs with both switches on, counted from the code and **not measured on a phone**: one ring mesh, one draw, no
-texture, about 800 triangles (a 20-segment torus), only while a marker is within 130 m. `coast.ground` costs nothing drawn. With both at 0
+texture, 40 triangles (a flat 20-segment ring, counted from its builder), only while a marker is within 130 m. `coast.ground` costs nothing drawn. With both at 0
 the zone draws exactly what it did: a test holds the mesh count and that storage is never read.
 
-The place guard counts from the zone's data and does not see the ring. Anything further drawn on the Coast should be added to
-that guard first: 4 draws is all the room there is.
+**The place guard counts the ring (wave 8, 2026-12-28).** `eventsCost()` in `scripts/coast-zone-budget-tests.ts` reads the
+marker's cost from `coastEventsView.ts` (`COAST_EVENTS_ADDS`, `COAST_MARKER_TESSELLATION`) and adds it to the place when
+`coast.events` ships on. As shipped (0) it adds nothing and no budget number changed.
+
+**A finding: there is no room for it.** The place counts 87 draws of 87 today. With `coast.events` on it is 88: one over.
+The guard prints that as a finding and does not fail on it (the switch ships 0); the day `COAST_EVENTS` ships 1 its two
+`PLACE_DRAWS` checks count the marker and fail by themselves. Triangles fit: 42,884 of 42,900. Before the switch is turned
+on, the owner either raises `PLACE_DRAWS` by one (the measured row has room: 136 of 164) or a draw is freed. Anything further
+drawn on the Coast should be added to that guard first: there is no room left.
 
 For any **new** island or islet, the bar it would have to meet is the one the existing three already meet: it lives inside the
 64 m streaming pieces, uses only the seven prop models already loaded (no new file, no new texture), and the worst piece stays
@@ -158,7 +165,14 @@ under `PLACE_TRIS` and `PLACE_DRAWS`.
    far apart for a young player (the lantern wade is about 110 m of wading).
 2. **Should Coast activities pay anything?** Today: nothing. The city's pay reputation only.
 3. **Do restless foes belong on the Coast at all?** The zone is gentle by design and its creatures never fight. Two candidate
-   zones are picked on the Back Field if yes; wiring them needs roaming to learn about a world that is not a story world.
+   zones are picked on the Back Field if yes. **Still not wired (wave 8 looked again and did not force it).** Roaming is
+   mounted on an Adventure host, and the Coast page is not one. What it would need, none of which exists on the Coast:
+   (a) a fight: the combat system, the five foes' bodies and brains, a player who can strike, guard and be hit, and what
+   happens when the player goes down; (b) the roaming port's reads (`roam/director.ts` `RoamPort`): a camera yaw, a
+   line-of-sight test against the Coast's ground, a body budget, the partner as a second; (c) safe ground declared for the
+   Coast (its doors, townsfolk, creatures and sports spots) in roaming's own `SafeSpot` shape; (d) a place in the Coast's
+   phone budgets, which has none left (section 5); (e) the owner's yes to this question. Registering the Coast's zones the
+   way pass 26's worlds register theirs (`worlds/registry.ts`) is the small part and is ready; the fight is the large part.
 4. **Names.** Every place name is a placeholder or a draft: The North Beach, The South Beach, The Back Field, The Sandbar are
    this pass's drafts; the rest are the zone's own `[PLACEHOLDER]` names.
 5. **A tide or a day and night on the Coast?** There is neither. The lantern wade is offered in the evening by the device's

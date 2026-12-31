@@ -10,6 +10,7 @@ import { finishHeroOne, steadyShapes, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from '
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 import { bareScale, dressHeroOne, scalpAsMade, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS, sheetOf } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, PAINTED_HAIR, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
+import { skinOwnFinished } from './skinTrue';   // ui.skinTrue ships 1: the tone itself
 import { canFor, HERO_ONE_CAN } from './heroOneWho';
 import { KIT_PACKS } from './kit';
 import { ALL_EARNED_LOOKS } from '../../rewards/earnedLooks';
@@ -37,7 +38,7 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
     // (his file's own cut has a hard edge at the back and the temple: he wears the library's Fade, as she can; coordinator, 2026-12-26)
     expect(d).toEqual({ hair: sex === 'kit-male' ? 'Fade' : 'own', ...(tier === 'mobile' ? { skin: 1, cloth: 1 } : { skin: 2, cloth: 4 }) });
     expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat(`jersey.${kit}`))]).toEqual(['skin', 'eyes', 'cloth']);
-    expect(paintOf(b.mat('skin'))!.tone).toEqual(skinAlbedo(linearOf(SKIN_TONES[0])));
+    expect(paintOf(b.mat('skin'))!.tone).toEqual(skinOwnFinished(linearOf(SKIN_TONES[0])));
     for (const m of b.shared) expect((m as unknown as { pluginManager?: { getPlugin(n: string): unknown } })?.pluginManager?.getPlugin('FELHeroPaint') ?? null).toBeNull();
     b.scene.dispose();
   }, 60_000);

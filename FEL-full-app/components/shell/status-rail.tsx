@@ -29,6 +29,7 @@ import { useMenuFocus } from '@/components/shell/use-menu-focus';
 import { useMotionAttr } from '@/components/ui/fel/use-motion-attr';
 import { ringGeometry } from '@/components/ui/fel/stat-ring';
 import { t } from '@/lib/i18n';
+import { v2GlassPageProps } from '@/lib/ui/visualV2Glass';
 import { prqRealOn } from '@/lib/prq-real/knob';
 import { readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
 import { PROFILE_NAV } from '@/lib/prq-real/nav';
@@ -105,7 +106,7 @@ export function StatusRail() {
   if (status !== 'authenticated' && !(status === 'loading' && reservesRail(pathname))) return null;
 
   return (
-    <header className="fel-bar sticky top-0 z-40 border-b border-[color:var(--fel-hairline)] bg-fel-bg/85 backdrop-blur-xl">
+    <header {...v2GlassPageProps('menu', pathname)} className="fel-bar sticky top-0 z-40 border-b border-[color:var(--fel-hairline)] bg-fel-bg/85 backdrop-blur-xl">
       {/* READABLE (2026-11-02): min-h + wrap, not a fixed h-14. With the root font at 150 % (iOS larger text) the wallet
           cluster is ~95 px wider than a 390 px phone, and a fixed one-row rail pushed it off the right edge: the whole page
           scrolled sideways. Now the cluster drops to a second row instead; at the default size it is still one 56 px row. */}

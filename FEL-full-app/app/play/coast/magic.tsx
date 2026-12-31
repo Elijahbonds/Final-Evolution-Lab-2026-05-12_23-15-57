@@ -11,7 +11,7 @@ import { changeUi } from '@/lib/adventure/change/ui';
 const ICON: Record<string, LucideIcon> = { ice: Snowflake, earth: Mountain, fire: Flame, light: Flower2 };
 /** What each does here, in a word: the button's name for a screen reader too. */
 const DOES: Record<string, string> = { ice: 'Freeze', earth: 'Raise', fire: 'Burn', light: 'Bloom' };
-const NOTE_MS = 2600;
+const NOTE_MS = 3200;
 
 export function CoastMagicBar({ touch }: { touch: boolean }) {
   const ui = useSyncExternalStore(changeUi.subscribe, changeUi.getSnapshot, changeUi.getSnapshot);

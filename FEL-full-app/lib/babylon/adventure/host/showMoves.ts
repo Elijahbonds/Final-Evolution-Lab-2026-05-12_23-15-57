@@ -1,5 +1,5 @@
 /**
- * YOUR MOVES IN THE CITY AND ON THE COAST (lane/open-fire). A PROPOSAL, OFF: today Venice, Lanternside and the coast throw every fight
+ * YOUR MOVES IN THE CITY AND ON THE COAST (lane/open-fire). On (owner 2026-12-29: "On everywhere"). The older rule: Venice, Lanternside and the coast threw every fight
  * press away on purpose (VeniceHubMode walkOnly: "Venice has no fights"; CoastZoneMode zoneMoveOnly). `world.showMoves` 0 keeps that rule
  * exactly: nothing here is built and no press gets through.
  *
@@ -20,6 +20,7 @@ import { TARGET_SPOTS, TRAINING_CORNERS, TrainingTargets, withTargets, type Targ
 import { mountTargetsView } from './targetsView';
 import { mountTrainingCorner } from './trainingCorner';
 import type { WorldSource } from './hostWorld';
+import { mountSoftChange } from '@/lib/adventure/change/soft/softChangeOn';   // lane/world-change
 
 /** The place's own filter, then the show moves let back through. `atSpot`: a walk-up card has the buttons. */
 export function showMovesFilter(out: MoveInput, placeFilter: (i: MoveInput) => MoveInput, on: boolean, atSpot: boolean): MoveInput {
@@ -50,11 +51,12 @@ export function mountShowMoves(scene: Scene, host: AdventureHost, place: TargetP
   const at = { scene, bus: host.bus, actors: host.world.actors, localPlayerId: host.playerId };
   const combat = bindCombatView({ ...at, combat: host.combat, juice: { hitStop: () => {}, shake: () => {} } });
   const magic = bindMagicView({ ...at, magic: host.magic, juice: juice as never });
+  const soft = place === 'coast' ? null : mountSoftChange(scene, host, ground, place);   // lane/world-change (world.changeSoft, 0 = null)
   // the place has its own steps, jumps and landings
   const sfx = mountStorySfx({ bus: host.bus, combat: host.combat, playerId: host.playerId, partnerId: () => null, actor: (id) => host.world.actors.get(id), ambient: false },
     (name, o) => { if (!/\.(step|jump|land|wallrun|mount|sprint)/.test(o.tag)) storyPlay(name, o); });
   return {
     sync(dt, camYaw) { combat.sync(); magic.sync(); sfx?.update(dt, camYaw); targetsView.sync(dt); corner.sync(dt); },
-    dispose() { combat.dispose(); magic.dispose(); sfx?.dispose(); targetsView.dispose(); corner.dispose(); targets.dispose(); },
+    dispose() { soft?.dispose(); combat.dispose(); magic.dispose(); sfx?.dispose(); targetsView.dispose(); corner.dispose(); targets.dispose(); },
   };
 }

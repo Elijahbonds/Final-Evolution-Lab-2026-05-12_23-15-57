@@ -28,12 +28,19 @@ import { STREET_BLOCKS, STREET_SITES } from './streetSites';
 import { STREET, streetBoxes, type StreetBuilding } from './cityStreet';
 import type { Folk } from './cityTemplates';
 import { WALK, camShare, indoorsAt, mountWalkIn, walkPieces, type WalkIn } from './walkIn';
-import { homeSkin, layersView, loadHomeKit, type HomeSkin, type LayersView } from './view';
+import { PHONE_LIGHTER, PHONE_PAST_M, gazeOf, homeSkin, layersView, loadHomeKit, rowView, type HomeSkin, type LayersView, type RowView } from './view';
 import type { Kit } from './kitFile';
+import { lighterKit } from './lighter';
+import { Row, awayFrom, boundsOf, sided, type Standing } from './sides';
 
 /** Drawn within these many metres (phone, desktop), let go past the second; the people outside nearer still. [TUNE] */
 export const STREET_SHOW_M = { phone: [115, 135], desktop: [230, 260] } as const;
 export const STREET_LOAD_M = 300, STREET_FOLK_M = { phone: 45, desktop: 90 } as const, STREET_PHONE_FOLK = 3;
+/** Past each of these from its walls a building is drawn with the next lighter copy of the kit (lighter.ts), and how light those are (phone, desktop). [TUNE] */
+export const STREET_PAST_M = { phone: PHONE_PAST_M, desktop: [55, 110] } as const;
+export const STREET_LIGHTER = { phone: PHONE_LIGHTER, desktop: [{ cell: 0.08, drop: 0.15 }, { cell: 0.15, drop: 0.4 }] } as const;
+/** The soft shade under what stands on the pavement is not drawn further off than this from the block's nearest wall (m). [TUNE] */
+export const STREET_SHADE_M = { phone: 45, desktop: 120 } as const;
 /** The people of a room come out once you are this near its door (you see them through it). [TUNE] */
 export const STREET_ROOM_FOLK_M = 8;
 /** How far you are from the nearest block of the street (m): the kit is asked for, and its people come out, by this. */
@@ -117,11 +124,11 @@ export function folk(scene: Scene, tier: string): { set(seats: Seat[], key: stri
 
 export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceContent[]; /** what hangs on the city's walls */ marks?: readonly Mark[]; parent: TransformNode; tier: string; /** the street's solids, which are its roofs while you are over it */ world?: StreetWorldHook; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
   const phone = o.tier === 'mobile', T = phone ? 'phone' : 'desktop';
-  const all = STREET.map((b) => { const d = b.make(); return { b, d, cells: floorCells(d), at: streetDoor(b, d), full: null as HomeGeometry | null, rest: null as HomeGeometry | null }; });
+  const all = STREET.map((b) => { const d = b.make(); return { b, d, cells: floorCells(d), at: streetDoor(b, d), full: null as HomeGeometry | null, rest: null as HomeGeometry | null, stand: null as Standing | null }; });
   type One = (typeof all)[number];
-  const blocks = STREET_BLOCKS.map((b) => ({ b, view: null as LayersView | null, far: null as LayersView | null, shown: false, less: null as One | null, list: all.filter((q) => b.sites.some((s) => s.spot === q.b.spot)) }));
+  const blocks = STREET_BLOCKS.map((b) => ({ b, view: null as LayersView | null, row: null as RowView | null, whole: false, shade: true, far: null as LayersView | null, shown: false, less: null as One | null, list: all.filter((q) => b.sites.some((s) => s.spot === q.b.spot)) }));
   type Block = (typeof blocks)[number];
-  let kit: Kit | null = null, out: HomeSkin | null = null, inn: HomeSkin | null = null, asked = false, retry = 0, on = true, dead = false;
+  let kit: Kit | null = null, light: ReadonlyArray<Kit & { next(): boolean }> = [], eyeAt: readonly [number, number, number] = [0, 2, 0], out: HomeSkin | null = null, inn: HomeSkin | null = null, asked = false, retry = 0, on = true, dead = false;
   let one: One | null = null, walk: WalkIn | null = null, inside: One | null = null, part: DayPart = 'midday', partIn = 0, last = { x: 0, z: 0 };
   let near: Spot | null = null, dwell = 0;
   const street = folk(o.scene, o.tier), room = folk(o.scene, o.tier);
@@ -129,15 +136,27 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
   const now = (): DayPart => dayPartOf(typeof window !== 'undefined' ? window.location.search : '', new Date());
   part = now(); night = homesNight(part);
 
-  // ── the plain blocks round it, a piece at a time, one made a frame
-  const plainPieces = dressedPieces(o.pieces ?? []).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false, garden: p.k === GARDEN_PIECE[0] && p.r === GARDEN_PIECE[1] })).filter((p) => p.list.length || p.garden);
+  // ── the plain blocks round it, a piece at a time, one made a frame; those near you are drawn as one, so walking on puts the few that stand together anew
+  const plainPieces = dressedPieces(o.pieces ?? []).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), made: null as { g: HomeGeometry; row: Standing[]; lit: Standing[] } | null, shown: false, garden: p.k === GARDEN_PIECE[0] && p.r === GARDEN_PIECE[1] })).filter((p) => p.list.length || p.garden);
+  let dressed: LayersView | null = null, dressedRow: RowView | null = null, dressedLit: RowView | null = null;
+  const undress = (): void => { dressedRow?.dispose(); dressedRow = null; dressedLit?.dispose(); dressedLit = null; dressed?.dispose(); dressed = null; for (const p of plainPieces) { p.made = null; p.shown = false; } };
   const dress = (x: number, z: number, live: boolean): void => {
-    let made = false;
+    let making = false, changed = false;
     for (const p of plainPieces) {
-      const d = Math.hypot(Math.max(p.r.minX - x, 0, x - p.r.maxX), Math.max(p.r.minZ - z, 0, z - p.r.maxZ)), w = live && !!out && d < DRESS_M[T] + (p.shown ? 12 : 0);
-      if (w && !p.view && !made) { made = true; const g = p.garden && kit ? gardenDress(kit) : empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size), night); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
-      if (p.view && w !== p.shown) { p.shown = w; p.view.root.setEnabled(w); }
+      const d = awayFrom(p.r, x, z), w = live && !!out && d < DRESS_M[T] + (p.shown ? 12 : 0);
+      if (w && !p.made && !making) {
+        making = true;
+        const g = p.garden && kit ? gardenDress(kit) : empty(), row: Standing[] = [], lit: Standing[] = [], stand = (to: Standing[], L: Layer): void => { if (L.idx.length) to.push({ looks: [sided(L)], at: boundsOf(L) }); };
+        stand(row, g.solid); stand(lit, g.glow); for (const b of p.list) { const L = new Layer(), W = new Layer(); dressBuilding(L, W, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size), night); stand(row, L); stand(lit, W); }
+        p.made = { g: { ...g, solid: new Layer(), glow: new Layer() }, row, lit };
+      }
+      const show = w && !!p.made; if (show !== p.shown) { p.shown = show; changed = true; }
     }
+    if (!changed || !out) return;
+    const near = plainPieces.filter((p) => p.shown), g = empty(), rows = (k: 'row' | 'lit', was: RowView | null): RowView | null => { const list = near.flatMap((p) => p.made![k]); was?.dispose(); return list.length ? rowView(o.scene, out!, phone, 'home_block', dressed!.root, new Row(list, { sides: phone, past: [] }), ...eyeAt, k === 'row' ? 'solid' : 'glow') : null; };
+    for (const p of near) g.shade.add(p.made!.g.shade, 0, 0, 0);
+    if (!dressed) { dressed = layersView(o.scene, out, phone, 'home_block'); dressed.root.parent = o.parent; }
+    dressed.draw(g); dressedRow = rows('row', dressedRow); dressedLit = rows('lit', dressedLit);
   };
 
   // ── far away: each building as its plain box, one draw a block, until its real walls are near enough to see
@@ -150,15 +169,37 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
 
   const load = (): void => {
     asked = true;
-    void loadHomeKit(phone, true).then((k) => { if (dead || o.scene.isDisposed) return; kit = k; out = homeSkin(o.scene, phone, false); }).catch((e) => { asked = false; retry = 5; console.warn('[HOMES] the street did not load', e); });
+    void loadHomeKit(phone, true).then((k) => { if (dead || o.scene.isDisposed) return; kit = k; light = STREET_LIGHTER[T].map((l) => lighterKit(k, l)); out = homeSkin(o.scene, phone, false); }).catch((e) => { asked = false; retry = 5; console.warn('[HOMES] the street did not load', e); });
   };
-  /** One side of the street as three meshes; the building you are at gives up its shell (walkIn draws it). Each building's own part is built once and kept. */
+  const placed = (e: One, L: Layer): Layer => { const w = new Layer(); w.add(L, e.b.x, e.b.z, e.b.t); return w; };
+  const fullOf = (e: One): HomeGeometry => (e.full ??= buildHome(e.d, kit!, { mode: 'yard', night }));
+  /** A building's own part of its row: itself, and `n` lighter looks of itself (those already made are kept). */
+  const standOf = (e: One, n: number): Standing => {
+    if (!e.stand) { const L = placed(e, fullOf(e).solid); e.stand = { looks: [sided(L)], at: boundsOf(L) }; }
+    while (e.stand.looks.length <= n) e.stand = { ...e.stand, looks: [...e.stand.looks, sided(placed(e, buildHome(e.d, light[e.stand.looks.length - 1], { mode: 'yard', night }).solid))] };
+    return e.stand;
+  };
+  /** One side of the street: its solid part a row (only what can be seen from here is drawn), its lamps and its soft shade a mesh each; the building you are
+   *  at gives up its shell (walkIn draws it). Each building's own part is built once and kept. */
   const raise = (q: Block): void => {
     if (!kit || !out) return;
-    const g = empty();
-    for (const e of q.list) { const own = e === q.less ? (e.rest ??= buildHome(e.d, kit, { mode: 'yard', part: 'rest', night })) : (e.full ??= buildHome(e.d, kit, { mode: 'yard', night })); for (const n of SORTS) g[n].add(own[n], e.b.x, e.b.z, e.b.t); }
+    const g = empty(), row: Standing[] = [];
+    q.whole = q.list.every((e) => (e.stand?.looks.length ?? 0) > light.length);
+    for (const e of q.list) {
+      const own = e === q.less ? (e.rest ??= buildHome(e.d, kit, { mode: 'yard', part: 'rest', night })) : fullOf(e);
+      g.glow.add(own.glow, e.b.x, e.b.z, e.b.t); g.shade.add(own.shade, e.b.x, e.b.z, e.b.t);
+      if (e === q.less) { const L = placed(e, own.solid); row.push({ looks: [sided(L)], at: standOf(e, 0).at }); } else row.push(standOf(e, 0));
+    }
     if (!q.view) { q.view = layersView(o.scene, out, phone, `home_street_${q.b.id}`); q.view.root.parent = o.parent; }
-    q.view.draw(g);
+    q.view.draw(g); q.shade = true; q.row?.dispose();
+    q.row = rowView(o.scene, out, phone, `home_street_${q.b.id}`, q.view.root, new Row(row, { sides: phone, past: STREET_PAST_M[T] }), ...eyeAt);
+  };
+  /** While you are on your way there: one kit piece, or one building, a frame; and a row that was put up before its lighter looks were made gets them. */
+  const ahead = (x: number, z: number): void => {
+    if (!kit) return;
+    const by = blocks.filter((q) => Math.hypot(x - q.b.mid[0], z - q.b.mid[1]) < STREET_SHOW_M[T][1] + 60);
+    for (let n = 0; n <= light.length; n++) for (const q of by) { const e = q.list.find((w) => (w.stand?.looks.length ?? 0) <= n); if (e) { if (!n || !light[n - 1].next()) standOf(e, n); return; } }
+    for (const q of by) if (q.view && !q.whole) { raise(q); return; }
   };
   const blockAt = (x: number, z: number): Block => blocks.reduce((a, q) => (Math.hypot(x - q.b.mid[0], z - q.b.mid[1]) < Math.hypot(x - a.b.mid[0], z - a.b.mid[1]) ? q : a));
   const doorM = (e: One, x: number, z: number): number => Math.hypot(e.at.step[0] - x, e.at.step[1] - z);
@@ -187,21 +228,27 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
       const over = !inside && (y > STOREY.roof || (!!o.world?.over && y > 1.2)); if (o.world) o.world.over = over;   // you come down on a roof, never through it into a room
       const live = on && !o.away(), far = streetFar(x, z), [show, hide] = STREET_SHOW_M[T];
       retry -= dt;
+      const lens = o.scene.activeCamera?.position; eyeAt = [lens?.x ?? x, lens?.y ?? 2, lens?.z ?? z]; if (live) ahead(x, z);
       if (!asked && retry <= 0 && live && far < STREET_LOAD_M) load();
       for (const q of blocks) {   // each block by its own distance: a phone draws the far one only from its near end
-        const d = Math.hypot(x - q.b.mid[0], z - q.b.mid[1]), w = live && !!kit && d < (q.shown ? hide : show);
-        if (w && !q.view) raise(q);
+        const d = Math.hypot(x - q.b.mid[0], z - q.b.mid[1]), close = live && !!kit && d < (q.shown ? hide : show);
+        if (close && !q.view && (d < show - 25 || q.list.every((e) => e.stand))) raise(q);
+        const w = close && !!q.view;   // its plain boxes stand until it does
         if (w !== q.shown) { q.shown = w; q.view?.root.setEnabled(w); }
         if (live && !w && !q.far) q.far = farOf(q);
         q.far?.root.setEnabled(live && !w);
+        if (w) { const near = q.list.some((e) => e.stand && awayFrom(e.stand.at, x, z) < STREET_SHADE_M[T]); if (near !== q.shade) { q.shade = near; q.view!.show('shade', near); } }
       }
-      if ((partIn += dt) > 30) { partIn = 0; part = now(); const n = homesNight(part); if (n !== night) { night = n; for (const e of all) e.full = e.rest = null; letGo(); for (const q of blocks) if (q.view) raise(q); for (const p of plainPieces) { p.view?.dispose(); p.view = null; p.shown = false; } } }
+      if ((partIn += dt) > 30) { partIn = 0; part = now(); const n = homesNight(part); if (n !== night) { night = n; for (const e of all) { e.full = e.rest = null; e.stand = null; } letGo(); for (const q of blocks) if (q.view) raise(q); undress(); } }
       dress(x, z, live);
       if (!live || !kit) { letGo(); inside = null; street.set([], ''); return; }
       choose(x, z);
       const eye = o.scene.activeCamera, k = eye ? camShare([x, z], [eye.position.x, eye.position.z], STREET_SITES.filter((q) => q.spot !== one?.b.spot)) : 1;
       if (eye && k < 1) { eye.position.x = x + (eye.position.x - x) * k; eye.position.z = z + (eye.position.z - z) * k; }   // after the play camera, so it is out of the house next door before anything is drawn
       const cam = eye?.position;
+      const gaze = phone && eye ? gazeOf(eye) : null;
+      const ex = cam?.x ?? x, ey = cam?.y ?? 2, ez = cam?.z ?? z; dressedRow?.look(ex, ey, ez, gaze); dressedLit?.look(ex, ey, ez, gaze); walk?.look(ex, ey, ez, gaze);
+      for (const q of blocks) if (q.shown) q.row?.look(ex, ey, ez, gaze);   // the camera is where it will be drawn from now
       walk?.frame(dt, x, z, cam?.x ?? x, cam?.z ?? z, over ? ON_ROOF : 0);
       inside = !over && one && walk?.ready && indoorsAt(one.d, one.cells, one.b, x, z) ? one : null;
       if (one && walk?.ready && (inside || doorM(one, x, z) < STREET_ROOM_FOLK_M)) room.set(seatsIn(one), `in.${one.b.spot}.${part}`); else room.set([], '');
@@ -218,8 +265,8 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
     },
     setOn(v) { if (v === on) return; on = v; if (!v) this.frame(0, last.x, last.z); },
     people: () => street.n() + room.n(),
-    stats: () => ({ ready: !!kit, drawn: blocks.some((q) => q.shown), tris: blocks.reduce((n, q) => n + (q.shown ? q.view?.tris() ?? 0 : 0), 0) + plainPieces.reduce((n, p) => n + (p.shown ? p.view?.tris() ?? 0 : 0), 0) + (walk?.tris() ?? 0), people: street.n() + room.n(), near: one?.b.spot ?? null, indoors: inside?.b.spot ?? null }),
-    dispose() { dead = true; letGo(); street.dispose(); room.dispose(); for (const q of blocks) { q.view?.dispose(); q.far?.dispose(); } for (const p of plainPieces) p.view?.dispose(); plain.dispose(); out?.dispose(); inn?.dispose(); },
+    stats: () => ({ ready: !!kit, drawn: blocks.some((q) => q.shown), tris: blocks.reduce((n, q) => n + (q.shown ? (q.view?.tris() ?? 0) + (q.row?.tris() ?? 0) : 0), 0) + (dressed?.tris() ?? 0) + (dressedRow?.tris() ?? 0) + (dressedLit?.tris() ?? 0) + (walk?.tris() ?? 0), people: street.n() + room.n(), near: one?.b.spot ?? null, indoors: inside?.b.spot ?? null }),
+    dispose() { dead = true; letGo(); street.dispose(); room.dispose(); for (const q of blocks) { q.row?.dispose(); q.view?.dispose(); q.far?.dispose(); } undress(); plain.dispose(); out?.dispose(); inn?.dispose(); },
   };
 }
 /** A plain box: four sides in one colour, a top in another (the look of a building from far away). */

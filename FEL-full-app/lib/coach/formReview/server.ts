@@ -17,6 +17,8 @@ import type { PrismaClient } from '@/lib/generated/prisma';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { validateMessage } from '../loop';
 import { readTeenGate, type TeenGateDb } from '../teenGateServer';
+import { clientThreadState, THREAD_PRESETS_ONLY } from '../threadConsent';
+import { COACH_THREAD_REFUSAL } from '../teenGate';
 import { sendDecision, SEND_COPY, type RecordContext, type SendDecision } from './gate';
 export type { RecordContext };
 import { isReviewMovement, MOVEMENT_SPECS, reviewMovementFor, type ReviewMovement } from './movements';
@@ -241,6 +243,15 @@ export async function replyToFormReview(db: FormReviewDb, coachId: string, id: s
   const note = cleanNote(b.note);
   const markOnly = b.markOnly === true;
   if (!markOnly && !cue && !note) return fail(400, 'reply_required');
+  // SAFETY FIX, second pass (2026-12-28): the reply is written into the program's thread, and nothing here read the
+  // client's age or consent at reply time (the athlete's gate ran when the set was SENT; a consent can be withdrawn
+  // since). A closed thread takes no reply; a thread whose client is not a verified adult takes the preset cue only, not
+  // the coach's typed note (lib/coach/threadConsent.ts). Marking a set reviewed writes no words and is unchanged.
+  if (!markOnly) {
+    const state = await clientThreadState(db, row.clientId, new Date(now));
+    if (state === 'closed') return { status: 403, body: { ...COACH_THREAD_REFUSAL } };   // only the coach replies here: the neutral refusal
+    if (state !== 'adult' && note) return fail(403, THREAD_PRESETS_ONLY);
+  }
   if (!(await claimReview(db, id, coachId, now))) return fail(409, 'already_reviewed');
   if (markOnly) return ok({ reviewed: true, message: null });
   const text = validateMessage(replyMessage({ movement: row.movement, exerciseName: row.exerciseName, flag, cue, note }));

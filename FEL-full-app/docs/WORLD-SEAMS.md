@@ -87,6 +87,21 @@ The Adventure's battle royale page, the camera games page (map list only), the o
 | Camera | the same rig everywhere, but its direction is never kept | | | |
 | Ground | 1344 by 1088 m, x -160 to 1184, z -448 to 640 | 512 by 384 m, own coordinates, sea at 0 | 60 by 60 m | 148 by 1088 m, own coordinates, drops instead of sea |
 
+### The stutter, measured (2026-12-29, `scripts/probes/seams/stutter.mjs`)
+The longest time the page is held in one go while you fly, phone profile (processor slowed four times), drawing kept out of it. The bar: 50 ms beyond the city's own.
+
+| | Longest | Over 100 ms |
+|---|---|---|
+| The city alone, today | 84 ms (82 to 124 over the runs) | 0 |
+| The Coast built behind it as a second game (`7aaf3023`, replaced) | **1823 ms** | 27 |
+| The Coast built into the city's scene in slices, out by air and home by boat | **102 ms** (92, 102; the way out alone 89, 94) | 0 or 1 |
+
+So the longest hold is 18 ms beyond the city's own in the worst run: **the bar is met on this measure**, which is a slowed computer and not a real phone. Two thirds of the old stall was
+not the Coast at all but the same player built a second time (clothes, body, face, hair, moves). Now you are never rebuilt.
+
+**Weight, phone profile, the whole journey** (`flight.mjs`): over the Coast 93 draws and 51 meshes at most, against its row of 164; textures 110 MB in the city, 137 MB with both places
+standing, against the ceiling of 256.
+
 ## 2. The plan
 
 **The goal, measured:** go from any place to any other with no loading line, black frame or title card, always moving; everything in the table above carries over; you come
@@ -111,10 +126,26 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
 
 **Steps, each on its own green commit**
 1. The repairs above, on, with tests. **Done.**
-2. `runMode` on a given engine, in three steps; the zone manager; City ↔ Coast by air and boat. Too large for one round together with the rest, so this is where the film starts.
-3. Light, haze and sound that meet half-way; one map with every place on it; one meaning for each button; your own height everywhere.
-4. The Sanctuary (island, ice path), with board and flight as far as the garden allows.
+2. City ↔ Coast by air and by boat. **Built, `world.seams` 0.** One engine, one scene, one you. While you fly toward the Coast it is built into the city's scene a few milliseconds a frame
+   (`mountCoastGuest`); in the cloud the ground under the sim is changed (`twoGrounds`), the city is hidden and the Coast shown, and nothing about you is touched. The boat does the same behind a
+   haze that rolls up to the camera for about a second. The canvas belongs to a lasting stage and not to the page, so the address and buttons follow and the picture does not change.
+   The sky, the sun and the sea's sound are the same on both sides. If the Coast cannot be built twice, the ordinary page takes over.
+   **Still open:** opening the Coast by its own address and flying to the city from there uses the older way (two games for a moment), which stands still for up to 1.8 s on the phone profile; on foot and on the board the sea still ends the city. The partner you whistled for now comes along, and the
+   browser's Back and Forward between the world's places stay in the running world.
+   **The plane, built, `travel.coastStrip` 0** (the owner's yes to a strip, 2026-12-29). A painted runway on the Coast's high grass, 120 m long, at x 170 (`lib/adventure/travel/coastStrip.ts`). With both
+   switches at 1 the plane crosses like a flyer. The strip lies in the band where the cloud hangs, so the cloud has a base there (`lib/adventure/world/cloudBase.ts`): clear under 16 m, all of it from 30 m.
+   Under it you circle and land and the side turns you back; to leave, climb and point outward. One plane, on the strip of the place you are in. It does not go to the Sanctuary, which has nowhere to land.
+3. Light, haze and sound that meet half-way (**done for city and Coast**: one evening over both, one bed of surf); one map with every place on it, one meaning for the travel button, your own height
+   (**built, `world.seams` 0**: a third tab in the city's map, a Map button and M on the Coast; the board under you on the Coast's land and decks; the Sanctuary and the story draw you at your own height).
+   Left as it is: E and Q keep their garden and fight meanings in the Sanctuary and the story, where they do something else than fly.
+4. The Sanctuary, an island west of the Coast. **Built, `world.seams` 0** (`lib/adventure/world/islands.ts`, `lib/sanctuary/island.ts`, `mountGardenGuest`). The same garden, creatures, care and save as its
+   own page, with a beach, its own water and a gate you walk in by. By air from the Coast; by boat's haze from the Coast's sign, the city's Garden Gate and the map; home the same ways. You fly over it and walk in
+   it; no board and no strikes among the creatures. It is built each time you come near and let go when you leave.
+   **Still open:** the ice path waits for lane/world-change's ice; a garden opened by its own address, or restarted after you pick your partner, is the older single page (its links work as today).
 5. The story: its hub joined by its gates and from the air; the title card only on a first visit; you return to the spot you left. Chapters keep their own rules.
+   **Built, `world.seams` 0:** the title card is for a new story or a new chapter, else you walk straight in; in free roam you come back to the spot you left (`story/comeBack.ts`, on the device, never in the save).
+   **Not built:** the story's scene joined to the world. It is its own game (fights, scenes, its party, its phone row) and would have to be taken apart as the garden was: a phase of its own,
+   after the owner's word on when its save may be matched with the account (the question is in `docs/handoff/travel.md`).
 6. Sports: walk onto the court, tip-off, walk off where you stood. First the four courts of Venice; every other game page follows the same road.
 7. Homes, as doors of lane/homes-cities' streets.
 

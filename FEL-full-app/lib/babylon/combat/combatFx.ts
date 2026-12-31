@@ -17,8 +17,9 @@
 // (visual/ParticleBudget) and the tier the harness recorded on the scene; the sprites are procedural (fxPaint.ts).
 // Everything pooled is built once at mount and warmed there, so the first hit of a match never compiles a shader.
 
-import { fightOneOn } from '../visual/magicFx/switches';   // lane/magic-fx
+import { auraOneOn as auraOneIn, fightOneOn as fightOneIn } from '../visual/magicFx/switches';   // lane/magic-fx
 import { FightHits } from '../visual/magicFx/fightHits';
+import { modeIsLocked } from '../visual/lockedMode';
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
 import { fightPhoneOneFx, fightPhoneSet } from './fightPhone';   // lane/fight-perf; lane/fight-b: + the one-draw auras and marks
@@ -221,6 +222,7 @@ interface Aura {
 interface Ghost { ps: ParticleSystem; pts: Vector3[]; at: number }
 
 export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): CombatFx {
+  const modeId = (): string | undefined => (scene.metadata as { felModeId?: string } | null)?.felModeId, fightOneOn = (): boolean => fightOneIn(modeId()), auraOneOn = (): boolean => auraOneIn(modeId());   // lane/magic-fx
   const md = scene.metadata as { felTier?: string } | null;
   const tier: FxTier = opts.tier ?? (md?.felTier === 'mobile' || md?.felTier === 'high' ? md.felTier : 'desktop');
   const owned: { dispose(): void }[] = [];
@@ -370,8 +372,8 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     const glow = sheetGlow(scene, 'cfx_sheet_m', sheetTex(scene)), crackM = cracks[0].mat.clone('cfx_cracks_m');
     // lane/magic-fx repair (2026-12-28): cloning a material clones its textures, and a cloned DynamicTexture is a blank one that is never ready. So no slam
     // left a crack on a phone, and the scene was never "ready" once a fight had its effects. The copy wears the painted one, as the cracks do.
-    for (const t of new Set([crackM.opacityTexture, crackM.emissiveTexture])) if (t && t !== crk) t.dispose();
-    crackM.opacityTexture = crk; crackM.emissiveTexture = crk;
+    // Karate Endless is locked and stays as it was, blank copy and all (visual/lockedMode.ts).
+    if (!modeIsLocked(scene)) { for (const t of new Set([crackM.opacityTexture, crackM.emissiveTexture])) if (t && t !== crk) t.dispose(); crackM.opacityTexture = crk; crackM.emissiveTexture = crk; }
     crackM.alpha = 1;
     sheets.push(own(mountFxSheet(scene, 'cfx_sheet', [
       ...[...auras.values()].flatMap((a) => [{ mesh: a.col, mat: a.colMat, rect: SHEET.column }, { mesh: a.pool, mat: a.poolMat, rect: SHEET.pool }]),
@@ -550,6 +552,9 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       for (const a of auras.values()) {
         a.t += dt;
         a.level += (a.target - a.level) * Math.min(1, dt * 5);   // the aura swells and subsides, it does not pop
+        // lane/magic-fx (`fx.auraOne`): the kit draws it, at the same level and place; the column, the pool and the motes are put away. 0 = as before
+        if (auraOneOn()) { if (a.col.isEnabled()) { a.col.setEnabled(false); a.pool.setEnabled(false); a.motes.stop(); } a.root.computeWorldMatrix(false); const p = a.root.getAbsolutePosition(); kit().aura(a.key, p.x, p.y, p.z, a.level < 0.04 && a.target <= 0 ? 0 : a.level, a.hex); continue; }
+        if (one) one.aura(a.key, 0, 0, 0, 0, a.hex);
         if (a.level < 0.02 && a.target <= 0) { if (a.col.isEnabled()) { a.col.setEnabled(false); a.pool.setEnabled(false); a.motes.stop(); } continue; }
         const L = auraLook(a.level, tier);
         if (!L.on) continue;

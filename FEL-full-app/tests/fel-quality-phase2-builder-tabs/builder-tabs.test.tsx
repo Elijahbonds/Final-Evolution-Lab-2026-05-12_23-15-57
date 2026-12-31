@@ -1,11 +1,12 @@
-// lane/fel-quality-phase2-builder-tabs: the Closet builder's ten tabs behind ui.closetBuilderTabs, off by default.
+// lane/fel-quality-phase2-builder-tabs: the Closet builder's ten tabs behind ui.closetBuilderTabs (shipped off; on by the owner 2026-12-26). `off` here is the knob set to 0.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { BUILDER_KEPT_TABS, BUILDER_TABS, CLOSET_BUILDER_TABS, EAR_PAINT_ID, builderTabsOn, highlightAmount, playBuilderVoice, withEarPaint } from '@/lib/ui/closetBuilderTabs';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { BUILDER_KEPT_TABS, BUILDER_TABS, EAR_PAINT_ID, builderTabsOn, highlightAmount, playBuilderVoice, withEarPaint } from '@/lib/ui/closetBuilderTabs';
 import { emptyCreatorDoc, type CreatorDoc } from '@/lib/creator/look/doc';
 import { sanitizeCreatorDoc, sanitizePaintLayer } from '@/lib/creator/look/sanitize';
 import { decodeShareCode, encodeShareCode } from '@/lib/creator/look/shareCode';
@@ -14,16 +15,15 @@ import { drawEyes, eyeParams, eyeSig, EYE_CENTRES } from '@/lib/babylon/creator/
 import { BuilderPanel, BuilderTabBar } from '@/components/closet/builder-tabs';
 import { defaultFace } from '@/lib/closet/wearable-catalog';
 
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.closetBuilderTabs', 1); };
-afterEach(() => resetFeelForTests());
+const on = () => { onlyPhase2('ui.closetBuilderTabs'); };
+beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
 
 const docWith = (extra: Partial<CreatorDoc>): CreatorDoc => ({ ...emptyCreatorDoc(), ...extra });
 
 describe('fel quality phase 2 builder tabs', () => {
-  it('the switch is one Feel Panel knob and ships off', () => {
-    const k = FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs');
-    expect(k?.def).toBe(0);
-    expect(CLOSET_BUILDER_TABS).toBe(0);
+  it('the switch is one Feel Panel knob, on by the owner 2026-12-26, and 0 turns it off', () => {
+    expect(FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs')).toBeTruthy();
+    expectShipped('ui.closetBuilderTabs');
     expect(builderTabsOn()).toBe(false);
     on();
     expect(builderTabsOn()).toBe(true);
@@ -172,7 +172,7 @@ describe('fel quality phase 2 builder tabs', () => {
     expect(render('body')).toContain('body-controls');
     expect(render('hair')).toContain('Highlight percentage');
     expect(render('eyebrow')).toContain('Brow');
-    expect(render('ear')).toContain('Ear colour');
+    expect(render('ear')).toContain('Ear color');
     expect(render('eyes')).toContain('Eye Color');
     const pupils = render('pupils');
     expect(pupils).toContain('Left pupil');

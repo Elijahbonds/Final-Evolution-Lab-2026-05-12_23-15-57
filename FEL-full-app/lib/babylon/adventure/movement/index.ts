@@ -32,7 +32,7 @@ import { DEFAULT_FLIGHT, DEFAULT_FLIGHT_EXTRA, type FlightExtra, type WorldBound
 import { canTakeOff, flightSpeedMult } from '../flight/gate';
 import { dropFromFlight, overEdge, takeOff } from '../flight/common';
 import { stepFree } from '../flight/free';
-import { stepCruise } from '../flight/cruise';
+import { enterCruise, stepCruise } from '../flight/cruise';
 import { buildRailIndex, type RailIndex } from '../rails/railMath';
 import { enterGrind, exitGrind, findRailCatch, railCatch, stepGrind } from '../rails/grind';
 import { integrateAir, startAirDash, tryLand } from './air';
@@ -46,7 +46,7 @@ import { wish, wishInto, type Wish } from './input';
 import { isFiniteVec } from './math';
 import { movementFeelFor, movementParams, type MovementParams } from './params';
 import { defaultMountSpec, dismount, glueRider, mount, mountReason } from './riding';
-import { SIDE_KEEP_M } from './solid';
+import { keepInside } from './solid';
 import { enterState, forcedState, settleState } from './state';
 import { stepWallRun, tryWallRun } from './wallrun';
 
@@ -93,6 +93,11 @@ export interface MovementSystemOptions {
    * it; absent (the story, the royale, the yard) = the old air, where a body that enters a face comes out on its roof.
    */
   solidAir?: boolean;
+  /**
+   * lane/br-edge: the edge of the ground, for a place with nothing past it. No body this system moves ends a step outside it, whoever it is and whatever
+   * moved it (a run, a jump, a dash, a knockback, a mount, a fall while down). Sides only: walls, roofs and flight are as they were. Absent = no such rule.
+   */
+  keepIn?: WorldBounds | null;
   /**
    * lane/travel (`travel.flow`; the owner, 2026-12-28: run, board, ramp, jump, fly, land running, in one motion). True for a body now:
    *   it flies on its own, at no cost: a second jump press in the air takes off (the fused body's own button), L1 lets down;
@@ -165,6 +170,8 @@ export interface MovementSystem extends AdventureSystem {
   puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
   /** lane/travel: the player's plane, or none. */
   setCarrier(c: Carrier | null): void;
+  /** lane/travel (world.seams): a flyer arrives from another place: in the air here at once, at this place, pace and heading. */
+  arrive(a: AdventureActor, bus: AdventureStepContext['bus'], at: { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; cruise: boolean }): void;
   /** quality pass 12: the open world's traversal kit for bodies that carry nobody (null: none, today's movement exactly). */
   setTraverse(hook: TraverseHook | null): void;
   readonly params: MovementParams;
@@ -225,6 +232,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     return sprintless;
   };
 
+  const keep = opts.keepIn ?? null;   // lane/br-edge
   const canFly = (id: ActorId): boolean =>
     typeof opts.mountCanFly === 'function' ? opts.mountCanFly(id) : !!opts.mountCanFly;
   const specOf = (id: ActorId): MountSpec | null => {
@@ -506,10 +514,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     }
     // lane/travel: in the open places nobody runs, jumps or steps out of a plane past the world's side (the city's north side was a fall for ever)
     const bd = env.solidAir && a.kind === 'player' ? env.bounds : null;
-    if (bd) {
-      if (a.pos.x < bd.minX + SIDE_KEEP_M) { a.pos.x = bd.minX + SIDE_KEEP_M; if (a.vel.x < 0) a.vel.x = 0; } else if (a.pos.x > bd.maxX - SIDE_KEEP_M) { a.pos.x = bd.maxX - SIDE_KEEP_M; if (a.vel.x > 0) a.vel.x = 0; }
-      if (a.pos.z < bd.minZ + SIDE_KEEP_M) { a.pos.z = bd.minZ + SIDE_KEEP_M; if (a.vel.z < 0) a.vel.z = 0; } else if (a.pos.z > bd.maxZ - SIDE_KEEP_M) { a.pos.z = bd.maxZ - SIDE_KEEP_M; if (a.vel.z > 0) a.vel.z = 0; }
-    }
+    if (bd) keepInside(a, bd);
     // The last line of defence: a non-finite position never leaves this system.
     if (!isFiniteVec(a.pos) || !isFiniteVec(a.vel)) {
       a.pos.x = lastGood.x; a.pos.y = lastGood.y; a.pos.z = lastGood.z;
@@ -603,6 +608,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         stepRider(a, ctx, dt * ctx.timeScaleOf(a.id));
       }
       env.hint = null;
+      if (keep) for (const a of world.actors.values()) if (!opts.skip?.(a)) keepInside(a, keep);   // lane/br-edge: last, so no way out of a body's step is missed
     },
     inspect,
     puppet(a, world, p): void {
@@ -625,6 +631,15 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     },
     railIndex: () => rails,
     setCarrier(c: Carrier | null): void { carrier = c; },   // lane/travel
+    arrive(a, bus, at): void {
+      env.bus = bus;   // a place just built has not stepped yet
+      const b = bodyFor(a);
+      a.pos.x = at.x; a.pos.y = at.y; a.pos.z = at.z;
+      takeOff(a, b, env);
+      a.vel.x = at.vx; a.vel.y = at.vy; a.vel.z = at.vz;
+      a.facingYaw = b.heading = at.yaw;
+      if (at.cruise) enterCruise(a, b);
+    },
     bodyOf: (id) => bodies.get(id) ?? null,
     setTraverse(hook: TraverseHook | null): void { trav = hook; },
     reset(id?: ActorId): void {

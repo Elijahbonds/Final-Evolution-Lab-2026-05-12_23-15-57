@@ -13,7 +13,9 @@ import { DoorsRow } from '@/components/shell/doors-row';
 import { ProfileBody, ProfileActions } from '@/components/profile-v2/profile-body';
 import { AthleteStatusSection } from '@/components/profile/athlete-status-card';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
-import { prqRealOn } from '@/lib/prq-real/knob';
+import { prqCoachSignalsOn, prqRealOn } from '@/lib/prq-real/knob';
+import { nextDoors } from '@/lib/prq-real/nextDoors';
+import { NO_DOORS } from '@/lib/prq-real/nextMove';
 import { bodyWho } from '@/lib/prq-real/who';
 import { CalendarDays } from 'lucide-react';
 import { t } from '@/lib/i18n';
@@ -47,6 +49,8 @@ export default async function ProfilePage() {
     prisma.athleteBuild.findUnique({ where: { userId: me }, select: { updatedAt: true } }).catch(() => null),
     prqRealOn() ? bodyWho(me) : undefined,   // PRQ-REAL: undefined = the PRQ ring, as today
   ]);
+  // PRQ-REAL (prq.coachSignals): "What to do next". 0 = undefined, no card and no read. A teen's card names a test, never a program.
+  const doors = prqCoachSignalsOn() && body ? (body.who === 'adult' ? await nextDoors({ id: me, role: (session.user as { role?: string }).role }) : NO_DOORS) : undefined;
   const poster = { owner: ownerKey(me), stamp: serverLookStamp(look?.updatedAt, build?.updatedAt) };
 
   return (
@@ -65,11 +69,11 @@ export default async function ProfilePage() {
             <PrimaryCta href="/profile/week" testId="profile-week-card" icon={<CalendarDays aria-hidden className="h-5 w-5" />}>{t('profile.weekCard')}</PrimaryCta>
           </div>
         ),
-        chips: <ProfileActions />,
+        chips: isP7MeAndShopOn() ? undefined : <ProfileActions />,
       }}
     >
       {isP7MeAndShopOn() && <MeTopBar />}
-      <ProfileBody data={data} poster={poster} body={body} />
+      <ProfileBody data={data} poster={poster} body={body} doors={doors} />
 
       {/* #337: the athlete status card (components/profile/athlete-status-card.tsx), placed under the profile body */}
       <AthleteStatusSection userId={me} />

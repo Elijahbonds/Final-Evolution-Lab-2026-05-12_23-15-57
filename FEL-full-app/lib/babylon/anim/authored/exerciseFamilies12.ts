@@ -12,7 +12,7 @@ import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, ha
 import { run, at, other, plainMids, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
 import { QUAD_POSE, turn } from './exerciseFloor';
 import { alternating } from './exerciseMore';
-import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, runStep, walkBack, THROUGH } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, stepDown, stepOff, walkBack, THROUGH } from './exerciseSignature';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -31,7 +31,7 @@ const BAR_GRIP: Record<string, Deg3> = { LeftHand: [0, 0, -85], RightHand: [0, 0
 const pikeHandsUp: Builder = (scene, sk) => {
   const top: Pose = { bones: { Hips: [112, 0, 0], Spine: [0, 0, 0], Neck: [-14, 0, 0], LeftFoot: [22, 0, 0], RightFoot: [22, 0, 0] }, feet: both(0.13, TOE_ANKLE + 0.04, -0.56), kneePoles: bothDir(0, 0, 1), handsAt: both(0.22, 0.47, 0.56), poles: bothDir(0.6, 0, -0.8), hipsY: -0.03, hipsZ: -0.38 };
   const low: Pose = { ...top, bones: { ...top.bones, Hips: [120, 0, 0], Neck: [-22, 0, 0] }, poles: bothDir(1, 0.3, -0.4), hipsY: -0.22, hipsZ: -0.22 };
-  return rep(scene, sk, 'ex_pike_pushup_hands_up', top, low, 1.0, 0.15, 0.9, 0.45);
+  return rep(scene, sk, 'ex_pike_pushup_hands_up', top, low, 1.0, 0.15, 0.9, 0.45, { palm: 0.44 });
 };
 
 /** ex_pike_pushup_feet_up (Feet-Elevated Pike Push-Up) — the toes on a box behind (demo.ts PROP_SHAPES feetbox), the hands on
@@ -40,7 +40,7 @@ const pikeHandsUp: Builder = (scene, sk) => {
 const FEET_BOX_TOP = 0.44;
 const pikeFeetUp: Builder = (scene, sk) => {
   const top: Pose = { bones: { Hips: [146, 0, 0], Spine: [0, 0, 0], Neck: [-10, 0, 0], LeftFoot: [40, 0, 0], RightFoot: [40, 0, 0] }, feet: both(0.13, FEET_BOX_TOP + TOE_ANKLE + 0.02, -0.52), kneePoles: bothDir(0, 0, 1), hands: both(0.22, 0.05, 0.46), poles: bothDir(0.6, 0, -0.8), hipsY: -0.02, hipsZ: 0.16 };
-  const low: Pose = { ...top, bones: { ...top.bones, Hips: [154, 0, 0], Neck: [-18, 0, 0] }, poles: bothDir(1, 0.3, -0.4), hipsY: -0.20, hipsZ: 0.26 };
+  const low: Pose = { ...top, bones: { ...top.bones, Hips: [154, 0, 0], Neck: [-18, 0, 0] }, poles: bothDir(1, 0.4, -0.4), hipsY: -0.185, hipsZ: 0.26 };
   return rep(scene, sk, 'ex_pike_pushup_feet_up', top, low, 1.2, 0.15, 0.9, 0.45);
 };
 
@@ -52,9 +52,13 @@ const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
   // (a rebound lands with the arms already coming down past the hips)
   const rebound: Pose = { ...LANDED(d), rel: undefined, hands: { Left: [-0.26, 0.66, d + 0.10], Right: [0.26, 0.66, d + 0.10] }, poles: bothDir(0.3, 0.3, -0.9) };
+  // (each foot leaves the floor over its own spot and comes down over the next: blended straight between the floor and the air, the toes dragged 6 cm
+  // at each take-off and cut 5 cm under the floor at the last landing)
+  const OFF = (z: number): Pose => ({ ...FLIGHT(z + 0.17, 0.10), feet: both(0.13, ANKLE + 0.18, z + 0.13), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.23, 1.44, z + 0.52], Right: [0.23, 1.44, z + 0.52] } });
+  const DOWN = (z: number): Pose => ({ ...LANDED(z), bones: { ...LANDED(z).bones, Hips: [14, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, rel: undefined, hands: { Left: [-0.27, 1.10, z + 0.26], Right: [0.27, 1.10, z + 0.26] }, feet: both(0.14, ANKLE + 0.08, z), hipsY: -0.06, hipsZ: z - 0.10 });
   return run(scene, sk, 'ex_broad_jump_double', 5.8, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(rebound, 0.98),
-    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(OFF(0), 0.71), at(FLIGHT(d * 0.5, 0.16), 0.8), at(DOWN(d), 0.93), at(rebound, 1.0),
+    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(OFF(d), 1.55), at(FLIGHT(d * 1.5, 0.16), 1.64), at(DOWN(2 * d), 1.77), at(LANDED(2 * d), 1.86, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
     ...walkBack(2 * d, 3.14),
   ]);
 };
@@ -67,17 +71,17 @@ const lateralStepStick: Builder = (scene, sk) => {
   // one foot in the air on the way out (the weight on the other), then both down wide as the step lands
   const lift = (s: Side, x: number): Pose => {
     const st = other(s);
-    return { bones: { ...STAND, Hips: [6, 0, 0], [`${s}Foot`]: [-6, 0, 0] } as Record<string, Deg3>, feet: { [st]: [x + sx(st, 0.12), ANKLE, z], [s]: [x + sx(s, 0.30), ANKLE + 0.12, z] } as Pair, kneePoles: { [st]: [sx(st, 0.1), 0, 1], [s]: [sx(s, 0.3), 0, 1] } as Pair, hands: { Left: [x - 0.24, 0.86, z + 0.06], Right: [x + 0.24, 0.86, z + 0.06] }, poles: HANG_POLES, hipsY: -0.04, hipsX: x + sx(st, 0.06), hipsZ: z - 0.06 };
+    return { bones: { ...STAND, Hips: [6, 0, 0], [`${s}Foot`]: [-6, 0, 0] } as Record<string, Deg3>, feet: { [st]: [x + sx(st, 0.09), ANKLE, z], [s]: [x + sx(s, 0.30), ANKLE + 0.12, z] } as Pair, kneePoles: { [st]: [sx(st, 0.1), 0, 1], [s]: [sx(s, 0.3), 0, 1] } as Pair, hands: { Left: [x - 0.24, 0.86, z + 0.06], Right: [x + 0.24, 0.86, z + 0.06] }, poles: HANG_POLES, hipsY: -0.04, hipsX: x + sx(st, 0.06), hipsZ: z - 0.06 };
   };
   const wide = (s: Side, x0: number): Pose => {
     const st = other(s), x1 = x0 + sx(s, d);
-    return { bones: { Hips: [14, 0, 0], Spine: [4, 0, 0], Neck: [-6, 0, 0], LeftFoot: [-12, 0, 0], RightFoot: [-12, 0, 0] }, feet: { [st]: [x0 + sx(st, 0.12), ANKLE, z], [s]: [x1 + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { Left: [-0.3, 0, 1], Right: [0.3, 0, 1] }, hands: { Left: [(x0 + x1) / 2 - 0.26, 0.80, z + 0.16], Right: [(x0 + x1) / 2 + 0.26, 0.80, z + 0.16] }, poles: bothDir(0.4, -0.6, -0.4), hipsY: -0.14, hipsX: (x0 + x1) / 2 + sx(s, 0.10), hipsZ: z - 0.08 };
+    return { bones: { Hips: [14, 0, 0], Spine: [4, 0, 0], Neck: [-6, 0, 0], LeftFoot: [-12, 0, 0], RightFoot: [-12, 0, 0] }, feet: { [st]: [x0 + sx(st, 0.09), ANKLE, z], [s]: [x1 + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { Left: [-0.3, 0, 1], Right: [0.3, 0, 1] }, hands: { Left: [(x0 + x1) / 2 - 0.26, 0.80, z + 0.16], Right: [(x0 + x1) / 2 + 0.26, 0.80, z + 0.16] }, poles: bothDir(0.4, -0.6, -0.4), hipsY: -0.14, hipsX: (x0 + x1) / 2 + sx(s, 0.10), hipsZ: z - 0.08 };
   };
   const stick = (s: Side, x: number): Pose => {
     const p = oneLegLand(s, x, z, 0.4), o = other(s);
     return { ...p, bones: { ...p.bones, [`${o}Foot`]: [-6, 0, 0] } as Record<string, Deg3>, feet: { ...p.feet, [o]: [x + sx(o, 0.20), ANKLE + 0.16, z - 0.06] } as Pair, kneePoles: { ...p.kneePoles, [o]: [sx(o, 0.2), 0, 1] } as Pair };
   };
-  const stand = (x: number): Pose => STANDING(z, x);
+  const stand = (x: number): Pose => ({ ...STANDING(z, x), feet: { Left: [x - 0.09, ANKLE, z], Right: [x + 0.09, ANKLE, z] } });
   return run(scene, sk, 'ex_lateral_step_stick', 4.8, [
     at(stand(0), 0, true), at(lift('Right', 0), 0.35), at(wide('Right', 0), 0.6), at(stick('Right', d), 0.85, true), at(stick('Right', d), 1.75, true), at(stand(d), 2.15, true),
     at(lift('Left', d), 2.5), at(wide('Left', d), 2.75), at(stick('Left', 0), 3.0, true), at(stick('Left', 0), 3.9, true),
@@ -183,9 +187,9 @@ const birdDogRow: Builder = (scene, sk) => {
  *  floor just past its end, the hands on it: the hips extend and the bar rolls forward, the arms long and passing overhead as
  *  far as the line holds; roll it back on the same path. */
 const rolloutBench: Builder = (scene, sk) => {
-  const legs = { feet: both(0.12, 0.50, -0.58), kneePoles: bothDir(0, -1, 0.1) };
-  const start: Pose = { bones: { Hips: [128, 0, 0], Spine: [6, 0, 0], Neck: [-46, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 0.30), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.10, hipsZ: -0.14 };
-  const out: Pose = { bones: { Hips: [106, 0, 0], Spine: [0, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 1.12), poles: bothDir(0.3, 1, 0), hipsY: -0.36, hipsZ: 0.30 };
+  const legs = { feet: both(0.12, 0.52, -0.58), kneePoles: bothDir(0, -1, 0.1) };
+  const start: Pose = { bones: { Hips: [128, 0, 0], Spine: [6, 0, 0], Neck: [-46, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.215, 0.32), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.06, hipsZ: -0.14 };
+  const out: Pose = { bones: { Hips: [106, 0, 0], Spine: [0, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.24, 1.24), poles: bothDir(0.3, 1, 0), hipsY: -0.30, hipsZ: 0.30 };
   return run(scene, sk, 'ex_rollout_bench', 3.6, [at(start, 0, true), at(start, 0.3, true), at(out, 1.6, true), at(out, 2.0, true), at(start, 3.2, true)], true);
 };
 
@@ -309,18 +313,23 @@ function slides(x0: number, dir: 1 | -1, n: number, w: number, t0: number, dt: n
   }
   return keys;
 }
-/** Running steps sideways (toward `dir`), the body turned to face the way it runs: from x0 to x1 in `n` strides. */
-function runAcross(x0: number, x1: number, n: number, t0: number, dt: number): ExKey[] {
+/** yawPose, the arms turned with the body too: `rel` is said in the room's axes, so a body turned sideways reached across its own trunk. */
+const yawAll = (p: Pose, deg: number): Pose => { const q = yawPose({ ...p, hands: p.rel }, deg); return { ...yawPose(p, deg), rel: q.hands }; };
+/** Running steps sideways (toward `dir`), the body turned to face the way it runs: from x0 to x1 in `n` strides, each long off the pushing foot and then
+ *  down on the next one (exerciseSignature.ts stepOff, stepDown). */
+function runAcross(x0: number, x1: number, n: number, t0: number, dt: number, turn = 0.3): ExKey[] {   // `turn`: seconds to face that way and push off
   const dir = Math.sign(x1 - x0), yaw = dir > 0 ? 90 : -90, len = Math.abs(x1 - x0) / n;
   const keys: ExKey[] = [];
   for (let i = 1; i <= n; i++) {
     const s: Side = i % 2 ? 'Right' : 'Left';
     // authored running toward +z from 0, then turned to run along x and moved to x0
-    const step = runStep(s, len * i, len * (i - 1));
-    keys.push(at(movePose(yawPose(step, yaw), x0, 0.06), t0 + dt * i));
+    const put = (p: Pose): Pose => movePose(yawAll(p, yaw), x0, 0.06);
+    keys.push(at(put(stepOff(other(s), len * (i - 1))), t0 + turn + dt * (i - 1)), at(put(stepDown(s, len * i, 0.13, 0.16)), t0 + turn + dt * (i - 0.5)));
   }
   return keys;
 }
+/** how long runAcross takes */
+const runTime = (n: number, dt: number, turn = 0.3): number => turn + dt * (n - 0.5);
 
 /** ex_slide_run_slide (Slide-Run-Slide) — two defensive slides to the left; beaten, the hips open and the athlete turns and
  *  runs three steps; square up and slide twice more, ahead of the cone; then the same back to the right. (The cones are not
@@ -331,10 +340,11 @@ const slideRunSlide: Builder = (scene, sk) => {
     const keys = slides(x0, dir, 2, W, t0, 0.32);
     let x = x0 + dir * 2 * W, t = t0 + 0.64;
     const x1 = x + dir * 0.90;
-    keys.push(...runAcross(x, x1, 3, t, 0.2));
-    x = x1; t += 0.6;
-    keys.push(at(DEF(x + dir * 0.05, 0.06, 0.30, 0.30), t + 0.25, true));
-    t += 0.25;
+    keys.push(...runAcross(x, x1, 3, t, 0.3));
+    x = x1; t += runTime(3, 0.3);
+    const def = DEF(x + dir * 0.05, 0.06, 0.30, 0.30), up = (v?: V3): V3 => [v![0] - dir * 0.02, v![1] + 0.07, v![2]];
+    keys.push(at({ ...def, feet: { Left: up(def.feet!.Left), Right: up(def.feet!.Right) }, hipsY: -0.16 }, t + 0.24), at(def, t + 0.38, true));   // (the feet come round light and land in the stance)
+    t += 0.38;
     keys.push(...slides(x + dir * 0.05, dir, 2, W, t, 0.32));
     return { keys, x: x + dir * 0.05 + dir * 2 * W, t: t + 0.64 };
   };
@@ -355,13 +365,22 @@ const shuttle5105: Builder = (scene, sk) => {
   const plant = (x: number, dir: 1 | -1): Pose => {
     const s: Side = dir > 0 ? 'Right' : 'Left', o = other(s);
     const p: Pose = { bones: { Hips: [52, 0, 0], Spine: [14, 0, 0], Neck: [-26, 0, 0], [`${s}Foot`]: [-20, 0, 0], [`${o}Foot`]: [12, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, 0.10), ANKLE + 0.02, 0.30], [o]: [sx(o, 0.16), ANKLE + 0.05, -0.30] } as Pair, kneePoles: bothDir(0.3, 0, 1), hands: { [s]: [sx(s, 0.30), 0.10, 0.36], [o]: [sx(o, 0.24), 0.70, 0.0] } as Pair, poles: { [s]: [sx(s, 0.6), 0, -0.6], [o]: [sx(o, 0.6), -0.6, -0.3] } as Pair, hipsY: -0.48, hipsZ: 0.0 };
-    return movePose(yawPose(p, dir > 0 ? 90 : -90), x, 0.06);
+    return movePose(yawAll(p, dir > 0 ? 90 : -90), x, 0.06);
   };
   const keys: ExKey[] = [at(stance, 0, true), at(stance, 0.4, true)];
-  keys.push(...runAcross(0, D, 2, 0.4, 0.2), at(plant(D + 0.1, 1), 1.0, true), at(plant(D + 0.1, 1), 1.25, true));
-  keys.push(...runAcross(D, -D, 4, 1.25, 0.2), at(plant(-D - 0.1, -1), 2.25, true), at(plant(-D - 0.1, -1), 2.5, true));
-  keys.push(...runAcross(-D, 0, 2, 2.5, 0.2), at({ ...STICK(0.06), hipsX: 0.0 }, 3.1, true), at(stance, 3.6, true));
-  return run(scene, sk, 'ex_shuttle_5105', 4.0, keys);
+  let t = 0.4;
+  const go = (x0: number, x1: number, n: number, turn: number): void => { keys.push(...runAcross(x0, x1, n, t, 0.3, turn)); t += runTime(n, 0.3, turn); };
+  /** the plant with the touching hand still, or again, a forearm over the line: it goes straight down to it and straight up off it */
+  const over = (x: number, dir: 1 | -1): Pose => { const p = plant(x, dir), s: Side = dir > 0 ? 'Right' : 'Left', h = p.hands![s]!; return { ...p, hands: { ...p.hands, [s]: [h[0], h[1] + 0.20, h[2]] }, hipsY: (p.hipsY ?? 0) + 0.09 }; };
+  const line = (x: number, dir: 1 | -1): void => { keys.push(at(over(x, dir), t + 0.22), at(plant(x, dir), t + 0.38, true), at(plant(x, dir), t + 0.6, true), at(over(x, dir), t + 0.74)); t += 0.74; };
+  // up off the line and square to the front, both feet light, before the first step the other way: turned straight round, the hand was dragged off the
+  // line and a knee bent sideways
+  const square = (x: number): void => { keys.push(at(movePose({ ...stance, feet: { Left: [-0.17, ANKLE + 0.07, 0.03], Right: [0.17, ANKLE + 0.07, 0.03] }, hipsY: -0.22 }, x, 0), t + 0.28)); };
+  go(0, D, 2, 0.3); line(D + 0.1, 1); square(D);
+  go(D, -D, 4, 0.56); line(-D - 0.1, -1); square(-D);
+  go(-D, 0, 2, 0.56);
+  keys.push(at({ ...STICK(0.06), hipsX: 0.0 }, t + 0.4, true), at(stance, t + 0.85, true));
+  return run(scene, sk, 'ex_shuttle_5105', t + 1.2, keys);
 };
 
 /** ex_hill_sprint (the hill sprint) — sprinting up a short slope (demo.ts PROP_SHAPES ramp), shown in place: the body leans
@@ -480,8 +499,8 @@ const speedLayup: Builder = (scene, sk) => {
  *  hands on the handles: press up through the balls of the feet until the body is long, hold a second, and lower until the
  *  thighs are level with the platform. */
 const lyingMachineSquat: Builder = (scene, sk) => {
-  const feet = both(0.16, ANKLE, 0.42), hands: Pair = { Left: [0.02, 0.02, 0.06], Right: [-0.02, 0.02, 0.06] };
-  const top: Pose = { bones: { Hips: [-34, 0, 0], Spine: [0, 0, 0], Neck: [18, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0.3, 0, 1), rel: hands, poles: bothDir(0.5, -1, 0), hipsY: -0.12, hipsZ: -0.12 };
+  const feet = both(0.16, ANKLE, 0.42), hands: Pair = { Left: [0.0, -0.02, 0.14], Right: [0.0, -0.02, 0.14] };
+  const top: Pose = { bones: { Hips: [-34, 0, 0], Spine: [0, 0, 0], Neck: [18, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0.3, 0, 1), rel: hands, poles: bothDir(0.5, -1, 0), hipsY: -0.17, hipsZ: -0.08 };
   const low: Pose = { ...top, bones: { ...top.bones, Hips: [-30, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, hipsY: -0.50, hipsZ: -0.38 };
   return rep(scene, sk, 'ex_lying_machine_squat', low, top, 1.0, 0.8, 1.2, 0.3);
 };
@@ -584,7 +603,7 @@ const antiGravityPress: Builder = (scene, sk) => {
  *  hands on the floor a little wider than the shoulders, the body long: lowered slow until the head almost touches the floor,
  *  and pushed back up until the elbows are nearly locked. */
 const handstandPushup: Builder = (scene, sk) => {
-  const top: Pose = { bones: { Hips: [178, 0, 0], Spine: [0, 0, 0], Neck: [14, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.10, 1.96, 0.62), kneePoles: bothDir(0, 0, -1), hands: both(0.26, 0.05, 0.40), poles: bothDir(1, 0, -0.3), hipsY: 0.18, hipsZ: 0.52 };
+  const top: Pose = { bones: { Hips: [178, 0, 0], Spine: [0, 0, 0], Neck: [14, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.10, 1.80, 0.62), kneePoles: bothDir(0, 0, -1), hands: both(0.29, 0.05, 0.48), poles: bothDir(1, 0, -0.3), hipsY: 0.02, hipsZ: 0.52 };   // (0.18: the hands hung 17 cm over the floor at the top)
   const low: Pose = { ...top, feet: both(0.10, 1.62, 0.62), poles: bothDir(1, 0.2, -0.1), hipsY: -0.16 };
   return rep(scene, sk, 'ex_handstand_pushup', top, low, 1.6, 0.2, 1.0, 0.4);
 };
@@ -633,8 +652,8 @@ const dbVerticalSwing: Builder = (scene, sk) => {
   const hike: Pose = { bones: { Hips: [60, 0, 0], Spine: [4, 0, 0], Neck: [-28, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, feet: both(0.17, ANKLE, 0.06), kneePoles: bothDir(0.3, 0, 1), hands: bell(0.48, -0.20), poles: bothDir(0.4, 0.2, -1), hipsY: -0.20, hipsZ: -0.10 };
   const drive: Pose = { bones: { Hips: [4, 0, 0], Spine: [-2, 0, 0], LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), kneePoles: bothDir(0.2, 0, 1), hands: bell(1.50, 0.40), poles: bothDir(0.8, -0.2, -0.4), hipsY: 0.04 };
   const air: Pose = { bones: { Hips: [-2, 0, 0], Spine: [-4, 0, 0], LeftUpLeg: [-6, 0, 4], RightUpLeg: [-6, 0, -4], LeftLeg: [16, 0, 0], RightLeg: [16, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, hands: bell(2.20, 0.02), poles: bothDir(1, 0, -0.2), hipsY: 0.22 };
-  const land: Pose = { bones: { Hips: [22, 0, 0], Spine: [8, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, feet: both(0.17, ANKLE + 0.01, 0.06), kneePoles: bothDir(0.25, 0, 1), hands: bell(1.12, 0.26), poles: bothDir(0.6, -0.8, -0.2), hipsY: -0.24, hipsZ: -0.06 };
-  return run(scene, sk, 'ex_db_vertical_swing', 3.4, [at(stand, 0, true), at(hike, 0.6, true), at(drive, 0.9), at(air, 1.15, true), at(land, 1.5, true), at(land, 1.8, true), at({ ...stand, hands: bell(1.12, 0.22) }, 2.3, true), at(stand, 2.9, true)]);
+  const land: Pose = { bones: { Hips: [22, 0, 0], Spine: [8, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, feet: both(0.17, ANKLE + 0.01, 0.06), kneePoles: bothDir(0.25, 0, 1), hands: bell(0.98, 0.40), poles: bothDir(0.6, -0.8, -0.2), hipsY: -0.24, hipsZ: -0.06 };
+  return run(scene, sk, 'ex_db_vertical_swing', 3.4, [at(stand, 0, true), at(hike, 0.6, true), at(drive, 0.9), at({ ...drive, feet: both(0.17, ANKLE + 0.17, 0.08), hands: bell(1.90, 0.28), hipsY: 0.13 }, 1.02), at(air, 1.17, true), at({ ...land, bones: { ...land.bones, Hips: [10, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), hands: bell(1.74, 0.24), hipsY: 0.0, hipsZ: -0.02 }, 1.35), at(land, 1.52, true), at(land, 1.8, true), at({ ...stand, hands: bell(1.12, 0.32) }, 2.3, true), at(stand, 2.9, true)]);
 };
 
 /** ex_hk_hip_shift (the banded hip distraction stretch) — half-kneeling, the right foot in front, a band from a post behind
@@ -668,7 +687,7 @@ const highPlankRow: Builder = (scene, sk) => {
  *  head (the cable is not drawn): the forearms sweep forward in a half circle until the elbows lock and the arms are level
  *  with the floor; a beat; back slow, the elbows parked. */
 const kneelCableTriceps: Builder = (scene, sk) => {
-  const base: Pose = { bones: { Hips: [82, 0, 0], Spine: [2, 0, 0], Neck: [-30, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, feet: both(0.12, 0.09, -0.52), kneePoles: bothDir(0, -1, 0.1), hipsY: -0.40, hipsZ: -0.10 };
+  const base: Pose = { bones: { Hips: [72, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, feet: both(0.12, 0.09, -0.52), kneePoles: bothDir(0, -1, 0.1), hipsY: -0.40, hipsZ: -0.10 };
   const bent: Pose = { ...base, hands: both(0.10, 0.66, 0.44), poles: bothDir(0.15, -1, 0.3) };
   const long: Pose = { ...base, hands: both(0.10, 0.56, 0.98), poles: bothDir(0.15, -1, 0.3) };
   return rep(scene, sk, 'ex_kneel_cable_triceps', bent, long, 0.8, 0.4, 1.1, 0.3);
@@ -680,7 +699,7 @@ const kneelCableTriceps: Builder = (scene, sk) => {
 const clockPushup: Builder = (scene, sk) => {
   const top: Pose = HIGH_PLANK;
   const low: Pose = LOW_PLANK;
-  const air: Pose = { ...top, bones: { ...top.bones, Hips: [66, 0, 0] }, hands: both(0.24, 0.20, 0.50), poles: bothDir(0.6, 0, -0.8), hipsY: -0.50 };
+  const air: Pose = { ...top, bones: { ...top.bones, Hips: [66, 0, 0] }, hands: both(0.24, 0.15, 0.50), feet: { Left: [top.feet!.Left![0], top.feet!.Left![1] + 0.05, top.feet!.Left![2]], Right: [top.feet!.Right![0], top.feet!.Right![1] + 0.05, top.feet!.Right![2]] }, poles: bothDir(0.6, 0, -0.8), hipsY: -0.49 };
   // turned `deg` (+ round to the body's right) about the vertical through the middle of the body: the hands land a step round
   // and the feet hop a little the other way, as the source's outside foot does. (Turned about the feet, the hands and head went
   // past the edge of the stage's floor, toward its camera: the coordinator's sheet review.)
@@ -691,8 +710,8 @@ const clockPushup: Builder = (scene, sk) => {
   const at4 = [0, -25, 0, 25, 0];
   for (let i = 0; i < 4; i++) {
     const d0 = at4[i], d1 = at4[i + 1];
-    keys.push(at(about(top, d0), t, true), at(about(low, d0), t + 0.6, true), at(about(air, (d0 + d1) / 2), t + 0.95));
-    t += 1.25;
+    keys.push(at(about(top, d0), t, true), at(about(low, d0), t + 0.6, true), at(about(air, (d0 + d1) / 2), t + 0.91));
+    t += 1.2;
   }
   return run(scene, sk, 'ex_clock_pushup', t, keys, true);
 };
@@ -749,8 +768,8 @@ const spiderCrawl: Builder = (scene, sk) => {
     const o = other(lead);
     return {
       bones: { Hips: [80, 0, 0], Spine: [0, 0, 0], Neck: [-38, 0, 0], [`${lead}Foot`]: [-10, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>,
-      feet: { [lead]: [sx(lead, 0.40), ANKLE + 0.02, zb - 0.10], [o]: [sx(o, 0.16), TOE_ANKLE + 0.02, zb - 0.40] } as Pair,
-      kneePoles: { [lead]: [sx(lead, 1), 0.3, 0.3], [o]: [0, -1, 0.2] } as Pair,
+      feet: { [lead]: [sx(lead, 0.30), ANKLE + 0.02, zb - 0.10], [o]: [sx(o, 0.30), TOE_ANKLE + 0.02, zb - 0.40] } as Pair,   // (one line for both: 0.40 wide in front and 0.16 behind, the planted foot slid across between them)
+      kneePoles: { [lead]: [sx(lead, 1), 0.3, 0.3], [o]: [sx(o, 0.6), -0.75, 0.3] } as Pair,
       hands: { [o]: [sx(o, 0.28), 0.05, zb + 0.62], [lead]: [sx(lead, 0.28), 0.05, zb + 0.62 - S] } as Pair,
       poles: { [o]: [sx(o, 0.7), 0.2, -0.6], [lead]: [sx(lead, 0.7), 0.2, -0.6] } as Pair,
       hipsY: -0.52, hipsZ: zb,
@@ -760,8 +779,16 @@ const spiderCrawl: Builder = (scene, sk) => {
   const sides: Side[] = ['Left', 'Right', 'Left'];
   const z0 = -S;
   const fwd = sides.map((sd, k) => pose(sd, z0 + k * S));
-  const keys = [...fwd, ...fwd.slice(1, -1).reverse()].map((p, i) => at(p, i * 0.6, true));
-  return run(scene, sk, 'ex_spider_crawl', keys.length * 0.6, keys, true);
+  const at4 = [...fwd, ...fwd.slice(1, -1).reverse()], dt = 0.9;
+  // (the hand and the foot that travel leave the floor over their own spots first; the other two do not move)
+  const keys = at4.flatMap((p, i): ExKey[] => {
+    const n = at4[(i + 1) % at4.length], step = (u: number, up: number): Pose => {
+      const m = mix(p, n, u), go = (a: Pair, b: Pair, y: number): Pair => Object.fromEntries((['Left', 'Right'] as const).map((s) => { const f = a[s]!, g = b[s]!, far = Math.hypot(f[0] - g[0], f[2] - g[2]) > 0.05; return [s, [f[0] + (g[0] - f[0]) * u, f[1] + (g[1] - f[1]) * u + (far ? y : 0), f[2] + (g[2] - f[2]) * u]]; })) as Pair;
+      return { ...m, feet: go(p.feet!, n.feet!, up + 0.04), hands: go(p.hands!, n.hands!, up), kneePoles: go(p.kneePoles!, n.kneePoles!, 0) };
+    };
+    return [at(p, i * dt, true), at(step(0.04, 0.05), i * dt + dt * 0.22), at(step(0.36, 0.08), i * dt + dt * 0.45), at(step(0.66, 0.08), i * dt + dt * 0.64), at(step(0.95, 0.05), i * dt + dt * 0.84)];
+  });
+  return loop(scene, sk, 'ex_spider_crawl', at4.length * dt, keys, { pivot: true });
 };
 
 export const FAMILY12_BUILDERS: readonly [string, Builder][] = [

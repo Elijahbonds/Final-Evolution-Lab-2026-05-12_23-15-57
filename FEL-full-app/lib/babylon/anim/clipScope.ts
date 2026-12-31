@@ -153,6 +153,10 @@ export function scopeForMode(modeId: string | undefined | null): ClipScope | nul
 
 /** The Physics Arena, 1v1, 3v3, three-point and soccer: its picture and its motion are frozen, so a clip that is put right elsewhere stays as it was there. */
 export const motionFrozen = (scene: Scene): boolean => String((scene.metadata as { felModeId?: string } | null | undefined)?.felModeId ?? '').startsWith('physics_arena');
+/** lane/motion-3v3-2: the two court games whose bodies take the repairs of that lane (1v1 and 3v3). A list of the modes that MAY, so the locked ones (the Dunk
+ *  Contest, the Dunk Duel, Karate Endless, the Physics Arena) and any mode not named here stay as they are at every value of its switches. */
+export const COURT_GAMES: ReadonlySet<string> = new Set(['onevone', 'threevthree']);
+export const courtGame = (scene: Scene): boolean => COURT_GAMES.has(String((scene.metadata as { felModeId?: string } | null | undefined)?.felModeId ?? ''));
 export function scopeForScene(scene: Scene | null | undefined): ClipScope | null {
   return scopeForMode((scene?.metadata as { felModeId?: string } | undefined)?.felModeId);
 }

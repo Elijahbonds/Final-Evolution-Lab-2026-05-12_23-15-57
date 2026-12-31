@@ -195,8 +195,8 @@ describe('the athlete\'s own minutes and target, kept on the device', () => {
     expect(readYearState(mem({ [YEAR_STORE_KEY]: JSON.stringify(dirty) }))).toEqual({ v: 1, minutes: { [TODAY]: MINUTES_DAY_MAX }, target: null });
     expect(() => writeYearState(s, { getItem: () => null, setItem: () => { throw new Error('full'); } })).not.toThrow();
   });
-  it('ships off (the item: behind a new switch, off by default)', () => {
-    expect(PROGRESS_YEAR_GRID).toBe(0);
-    expect(yearGridOn()).toBe(false);
+  it('ships on (owner, 2026-12-30: turn those switches on)', () => {
+    expect(PROGRESS_YEAR_GRID).toBe(1);
+    expect(yearGridOn()).toBe(true);
   });
 });

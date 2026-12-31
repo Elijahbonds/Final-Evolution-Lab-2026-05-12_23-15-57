@@ -50,7 +50,7 @@ export function BadgesSection({ data, viewer = false }: { data: ProfileV2Data; v
           {b.mastery.length ? (
             <ul className="mt-2 flex flex-wrap gap-2">
               {b.mastery.map((m) => (
-                <li key={m.mode} className="inline-flex items-center gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5">
+                <li key={m.mode} className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5">
                   <span className="text-[12px] font-semibold text-fel-white-80">{m.name}</span>
                   {masteryBadgesOn()
                     ? masteryBadgeTiers(m.tier).map((t) => <MasteryBadge key={t} tierIndex={t} />)

@@ -7,7 +7,7 @@
 // What a test here cannot show is the rendered picture (the deck on a real phone, the camera's framing, the ink on a body): those are
 // listed in the lane report as needing live frames.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import { createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FEEL_KNOBS, FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
@@ -66,6 +66,12 @@ afterEach(() => {
   resetFeelForTests(); store.clear(); g.window = saved.window;
   if (saved.navigator) Object.defineProperty(globalThis, 'navigator', saved.navigator); else delete g.navigator;
 });
+/** On since 2026-12-30 (lane/switch-on-2 and lane/switch-on-world, the owner: "Yes turn those switches on"). The "0:" cases below still hold what 0 draws,
+ *  so every case starts with these at 0 and turns on what it names. The catalogue case reads the shipped values (`shipped`). */
+const SHIPS_ON = ['touch.hideHollowSlots', 'touch.tagsInside', 'look.ringChevronFit', 'look.phoneFeetPoolStrong', 'hud.evoChipCompact', 'hud.shortDefenceHint', 'hud.strayIconFix', 'hoops.cam2kHigh', 'hoops.highCamUprightPreset', 'ui.hudSafeZones',
+  'touch.hideWalkHubDpad', 'venue.veniceMinimapPaths', 'ui.placeholderSweep'];
+beforeEach(() => { fakeWindow(); setFeelUser(true); setFeelSession(null); for (const id of SHIPS_ON) setFeelOverride(id, 0); });
+const shipped = (id: string): 0 | 1 => (SHIPS_ON.includes(id) ? 1 : 0);
 const read = (p: string): string => readFileSync(p, 'utf8');
 /** A component's returned element tree (its own JSX), for pressing a button with no DOM. */
 function treeOf(render: () => ReactNode): ReactNode {
@@ -106,24 +112,24 @@ const SWITCHES: readonly { id: string; constant: number; source: string; group: 
   { id: 'ui.pauseSheet', constant: PS.PAUSE_SHEET, source: 'lib/ui/pauseSheet.ts PAUSE_SHEET', group: 'Screens · phone' },
 ];
 
-describe('fel-quality-phase1: every new switch is in the catalogue and ships OFF', () => {
+describe('fel-quality-phase1: every new switch is in the catalogue, and ships as the owner chose', () => {
   it('the eleven Track 1 switches and the six phase 1 switches: 17, each named once', () => {
     expect(SWITCHES.length).toBe(17);
     expect(new Set(SWITCHES.map((s) => s.id)).size).toBe(17);
   });
   for (const s of SWITCHES) {
-    it(`${s.id}: a 0/1 switch, def 0 = its module's constant, read as 0 by everyone`, () => {
+    it(`${s.id}: a 0/1 switch, def = its module's constant, read the same by everyone`, () => {
       const k = FEEL_KNOB_BY_ID.get(s.id);
       expect(k, `${s.id} is not in FEEL_KNOBS`).toBeDefined();
-      expect(s.constant).toBe(0);
-      expect(k!.def).toBe(0);
+      resetFeelForTests(); store.clear();
+      expect(s.constant).toBe(shipped(s.id));
       expect(k!.def).toBe(s.constant);
       expect([k!.min, k!.max, k!.step]).toEqual([0, 1, 1]);
       expect(k!.source).toBe(s.source);
       expect(k!.group).toBe(s.group);
       const [file, name] = s.source.split(' ');
-      expect(read(file)).toMatch(new RegExp(`export const ${name} = 0;`));
-      expect(feel(s.id, s.constant)).toBe(0);
+      expect(read(file)).toMatch(new RegExp(`export const ${name} = ${shipped(s.id)};`));
+      expect(feel(s.id, s.constant)).toBe(shipped(s.id));
     });
   }
   it('each row was APPENDED: in its group, the lane\'s rows come after every row that was there before', () => {
@@ -348,7 +354,7 @@ describe('T1.6 look.phoneFeetPoolStrong', () => {
   });
   it('it is read where the phone\'s pool is made, and nowhere on the desktop path', () => {
     const src = read('lib/babylon/visual/contactShadow.ts');
-    expect(src).toContain("const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong());");
+    expect(src).toContain("const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), !isKeptMode(sceneModeId(scene)) && feetPoolStrong());");   // not in the four kept modes
     expect(count(src, 'feetPoolStrong()')).toBe(1);
     expect(src).toContain("discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile)");
   });
@@ -659,14 +665,14 @@ describe('#5 art.duelRivalClean', () => {
     expect(DUEL.duelRivalCleanOn()).toBe(false);
     for (const m of DUEL.DUEL_CLEAN_MODES) { expect(INK.inkStyleFor(m, ''), m).toBe('anime'); expect(DUEL.duelThinInk(m), m).toBe(false); }
     expect(DUEL.duelRivalSpawn()).toEqual({});
-    expect(INK.inkStyleFor('onevone', '')).toBe('distance'); expect(INK.inkStyleFor('duel', '')).toBe('anime');
+    expect(INK.inkStyleFor('duel', '')).toBe('anime'); expect(INK.inkStyleFor('onevone', '')).toBe('off');   // no outline since art.showcaseCourt ships 1 (the owner, 2026-12-30)
   });
   it('1: Storm Duel draws the thin distance contour (about a pixel), the rival spawns with no accessories; no other mode changes; ?ink= still wins', () => {
     on('art.duelRivalClean');
     for (const m of DUEL.DUEL_CLEAN_MODES) expect(INK.inkStyleFor(m, ''), m).toBe('distance');
     expect(INK.inkWidthAt('distance', 4)).toBeLessThan(INK.INK_WIDTH / 3);   // 3.6 mm at 4 m, was 15 mm
     expect(DUEL.duelRivalSpawn()).toEqual({ accessories: false });
-    expect(INK.inkStyleFor('duel', '')).toBe('anime'); expect(INK.inkStyleFor('showdown', '')).toBe('anime'); expect(INK.inkStyleFor('onevone', '')).toBe('distance');
+    expect(INK.inkStyleFor('duel', '')).toBe('anime'); expect(INK.inkStyleFor('showdown', '')).toBe('anime'); expect(INK.inkStyleFor('onevone', '')).toBe('off');   // no outline since art.showcaseCourt ships 1 (the owner, 2026-12-30)
     expect(INK.inkStyleFor('karate-vs', '?ink=anime')).toBe('anime'); expect(INK.inkStyleFor('karate-vs', '?look=legacy')).toBe('anime');
   });
   it('the mode hands the switch\'s options to the rival\'s spawn only (the player\'s is untouched), and the endless run is not this mode', () => {

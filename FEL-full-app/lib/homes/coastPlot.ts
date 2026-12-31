@@ -1,5 +1,5 @@
 /**
- * HOMES: the plot on the coast (lane/homes-cities; plan slice 10; `homes.coast`, ships 0). Your second home: on the grass behind the beach,
+ * HOMES: the plot on the coast (lane/homes-cities; plan slice 10; `homes.coast`, on since 2026-12-29). Your second home: on the grass behind the beach,
  * north of the harbour town, its front and its big windows to the sea and the sunset. Its own save beside the first home's.
  * The ground there rises 36 cm from the dunes to the back fence, so the plot is one level floor a step up from the sand (`y`), with a stone edge.
  * Pure: the Coast's layout, dressing and world-change read `onCoastPlot` (always false with the switch off).

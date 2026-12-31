@@ -13,6 +13,8 @@
 // what comes next ("to be continued" until the owner's next chapter); and the start screen, the pause screen and the end card each
 // have the WAY OUT — back to Venice when the story was opened from Venice's story gate (?from=venice), else back to Play.
 
+import { walksIn } from '@/lib/babylon/adventure/story/comeBack';   // lane/travel (world.seams)
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
@@ -39,6 +41,7 @@ import { DialogueBox } from '@/components/adventure/DialogueBox';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { RebindPanel } from '@/components/adventure/RebindPanel';
 import { SkillTreeEntry } from '@/components/adventure/skill-tree-entry';   // quality pass 16 (advSkills.trees, ships 0)
+import { SideStoryEnd, SideStoryTracker, useSideEnding } from '@/components/adventure/SideStories';   // quality pass 30 (advStory.sideStories, ships 1: draws nothing)
 import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
@@ -72,6 +75,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   const [saveWhere, setSaveWhere] = useState<SaveWhere | null>(null);
   useEffect(() => { try { setExit(storyExitFor(withOrigin('story', window.location.search, Date.now()))); } catch { /* Play */ } }, []);
   const ui = useSyncExternalStore(storyUi.subscribe, storyUi.getSnapshot, storyUi.getSnapshot);
+  const sideEnd = useSideEnding();   // quality pass 30: a finished side story's card (always null with advStory.sideStories at 0)
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
   const [titleCard, setTitleCard] = useState(false);
   useEffect(() => { setTitleCard(storyTitleCardOn()); }, []);
@@ -150,6 +154,13 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
     return () => { disposed = true; mountedRef.current = false; stop?.(); clearTimeout(startTimer); };
   }, [gate, signedIn]);
 
+  // lane/travel (world.seams, ships 0): mid-chapter, or with every chapter played, you walk straight in; the title card is for a new story or chapter
+  const straight = walksIn(progress?.kind, worldSeamsOn());
+  useEffect(() => {
+    if (!straight || gate !== 'ready' || phase !== 'ready') return;
+    const t = setTimeout(() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true }), 50);
+    return () => clearTimeout(t);
+  }, [straight, gate, phase]);
   const start = () => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true });
   const playing = phase === 'playing' || phase === 'countdown';
   const chapter = STORY_INDEX.chapters[0];
@@ -176,14 +187,21 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
       {gate === 'ready' && playing && <Hud hud={hud} />}
       {gate === 'ready' && playing && !ui.dialogue && <MoveNote text={hud.note} />}
       {gate === 'ready' && playing && ui.dialogue && <DialogueBox d={ui.dialogue} cmd={storyUi.command} />}
-      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && (
+      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && straight && (
+        <div data-testid="adventure-walk-in" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black">
+          <p className="text-base text-fel-white-80">{progress?.kind === 'explore' ? 'Back to where you were…' : 'Picking up the story…'}</p>
+          {err && <p role="alert" className="text-base text-fel-white-80">{err}</p>}
+          {back}
+        </div>
+      )}
+      {!straight && gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && (
         <StoryTitleCard kicker={ADVENTURE_TITLE.toUpperCase()} line={startTitle} title={progress?.chapterTitle ? shown(progress.chapterTitle) : null}
           ready={phase === 'ready'} word={startWord} back={back} err={err} onStart={start} controls={<Controls />} />
       )}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && saveWhere && (
         <p className="pointer-events-none absolute inset-x-0 bottom-3 z-50 text-center text-[12px] text-fel-white-60" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
       )}
-      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
+      {!straight && gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-70 p-4">
           <p className="text-[12px] tracking-[0.3em] text-fel-white-50" data-testid="adventure-start-title">{ADVENTURE_TITLE.toUpperCase()} · {startTitle}</p>
           {progress?.chapterTitle && <p className="text-[12px] font-bold text-fel-white-80" data-testid="adventure-start-chapter">{shown(progress.chapterTitle)}</p>}
@@ -214,6 +232,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
           {ui.mirror && <p className="max-w-md text-center text-[12px] text-fel-white-50">Mirror: real punches, kicks, guards and slips charge your special (estimated engagement, never a measurement). Never required.</p>}
           {rebind ? <RebindPanel onSaved={() => storyUi.command.reloadBindings()} /> : <Controls />}
           <SkillTreeEntry />
+          <SideStoryTracker />
           <div className="flex items-center gap-3">
             {back}
             <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
@@ -226,8 +245,9 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
       {gate === 'ready' && playing && ui.ending && !ui.dialogue && (
         <StoryEndCard ending={ui.ending} exit={exit} onExplore={() => storyUi.command.dismissEnding()} />
       )}
+      {gate === 'ready' && playing && !ui.ending && !ui.dialogue && <SideStoryEnd ending={sideEnd} exit={exit} />}
       {phase === 'error' && <p className="absolute left-3 top-3 z-20 text-red-400">{err}</p>}
-      {touch && busRef.current && playing && !ui.dialogue && !ui.ending && (
+      {touch && busRef.current && playing && !ui.dialogue && !ui.ending && !sideEnd && (
         <>
           <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />
           <AdventureRadial bus={busRef.current} />
@@ -237,13 +257,16 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   );
 }
 
+/** How a story line is finished on each device (lane/touch-words: one device's words at a time, like the list under it). */
+const STORY_BUTTON = { pad: 'A', keys: 'SPACE', touch: 'TAP THE BOX' } as const;
+
 /** The controls screen: every move and the buttons for it on this player's device (lane/open-fire: components/adventure/MoveList). */
 function Controls() {
   return (
     <div className="flex w-full justify-center" data-testid="adventure-controls">
-      <MoveList drive={combatEnergyOn()} first={
-        <p className="mb-3 flex justify-between gap-3 border-b border-fel-wire-5 pb-1"><span>Story: finish a line · hold to skip the scene</span><span className="shrink-0 font-bold">A · SPACE · TAP THE BOX</span></p>
-      } />
+      <MoveList drive={combatEnergyOn()} first={(d) => (
+        <p className="mb-3 flex justify-between gap-3 border-b border-fel-wire-5 pb-1"><span>Story: finish a line · hold to skip the scene</span><span className="shrink-0 font-bold">{STORY_BUTTON[d]}</span></p>
+      )} />
     </div>
   );
 }
@@ -292,6 +315,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
             lockHpMax={typeof hud.lockHpMax === 'number' ? (hud.lockHpMax as number) : null}
             lockKind={s('lockKind')}
             lockPart={s('lockPart')}
+            lockAnchor={hud.lockAnchor === true}
             finisherReady={hud.finisherReady === true}
           />
         ) : combatBars2On('adventure') ? <>

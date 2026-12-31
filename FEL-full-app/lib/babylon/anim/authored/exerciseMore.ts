@@ -110,11 +110,11 @@ export const MORE_UPPER = {
  *  the face). */
 function frontRaiseOverhead(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const arc = (deg: number): Pose => {
-    const r = (deg * Math.PI) / 180, L = 0.52;
-    return { ...UPPER.front.a, hands: undefined, rel: { Left: [0.03, -L * Math.cos(r), L * Math.sin(r)], Right: [-0.03, -L * Math.cos(r), L * Math.sin(r)] }, poles: bothDir(1, -0.2, -0.2) };
+    const r = (deg * Math.PI) / 180, L = 0.535;
+    return { ...UPPER.front.a, hands: undefined, rel: { Left: [-0.01, -L * Math.cos(r), L * Math.sin(r)], Right: [0.01, -L * Math.cos(r), L * Math.sin(r)] }, poles: bothDir(1, -0.2, -0.2) };
   };
   return loop(scene, sk, 'ex_front_raise_overhead', 3.2, [
-    { ...arc(8), t: 0, hold: true }, { ...arc(50), t: 0.4 }, { ...arc(90), t: 0.75 }, { ...arc(130), t: 1.05 }, { ...arc(168), t: 1.35, hold: true }, { ...arc(168), t: 1.6, hold: true },
+    { ...arc(17), t: 0, hold: true }, { ...arc(50), t: 0.4 }, { ...arc(90), t: 0.75 }, { ...arc(130), t: 1.05 }, { ...arc(168), t: 1.35, hold: true }, { ...arc(168), t: 1.6, hold: true },
     { ...arc(130), t: 1.95 }, { ...arc(90), t: 2.25 }, { ...arc(50), t: 2.55 },
   ]);
 }
@@ -128,7 +128,9 @@ const two = (name: string, p: RepPair): [string, Builder] => [name, (scene, sk) 
 export const MORE_BUILDERS: readonly [string, Builder][] = [
   // one arm
   one('ex_curl_one', UPPER.curl), one('ex_press_one', UPPER.press, HANG_LEFT), one('ex_lateral_raise_one', UPPER.lateral), one('ex_front_raise_one', UPPER.front),
-  one('ex_triceps_overhead_one', UPPER.tricepsOverhead, HANG_LEFT), one('ex_pushdown_one', UPPER.pushdown, HANG_LEFT), one('ex_row_one', UPPER.row, undefined, 'Left'), one('ex_upright_row_one', UPPER.upright),
+  // a long bar by its end, beside the leg: it stands on the floor behind, so the hand keeps to a circle round that (lane/workout-moves, 2026-12-29)
+  one('ex_row_long_bar', { ...UPPER.row, a: { ...UPPER.row.a, rel: { Left: [-0.12, -0.53, 0.03], Right: [0.04, -0.535, 0.03] } }, b: { ...UPPER.row.b, rel: { Left: [-0.12, -0.25, -0.08], Right: [0.04, -0.25, -0.15] } } }, undefined, 'Left'),
+  one('ex_triceps_overhead_one', UPPER.tricepsOverhead, HANG_LEFT), one('ex_pushdown_one', UPPER.pushdown, HANG_LEFT), one('ex_row_one', UPPER.row, undefined, 'Left'), one('ex_upright_row_one', { ...UPPER.upright, a: { ...UPPER.upright.a, hands: both(0.21, 0.87, 0.20) }, b: { ...UPPER.upright.b, hands: both(0.23, 1.27, 0.29) } }),   // (out from the body: the dumbbell met the chin)
   one('ex_seated_press_one', UPPER.seatedPress, SEATED_HANG_LEFT), one('ex_seated_curl_one', UPPER.seatedCurl), one('ex_seated_lateral_raise_one', UPPER.seatedLateral),
   one('ex_seated_triceps_one', UPPER.seatedTriceps, SEATED_HANG_LEFT),
   one('ex_skull_crusher_one', UPPER.skull), one('ex_fly_one', UPPER.fly), one('ex_incline_press_one', UPPER.inclinePress), one('ex_incline_fly_one', UPPER.inclineFly),

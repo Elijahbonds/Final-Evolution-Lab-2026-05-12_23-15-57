@@ -22,6 +22,8 @@ export interface AdventureCombatBarsProps {
   lockHpMax: number | null;
   lockKind: string | null;
   lockPart: string | null;
+  /** The lock is on a thing to home onto (a rim, a light): the line says TARGET, with no bar and no number. */
+  lockAnchor?: boolean;
   finisherReady: boolean;
   reducedMotion?: boolean;
 }
@@ -86,13 +88,13 @@ export function AdventureCombatBars(p: AdventureCombatBarsProps) {
           data-finisher-ready={p.finisherReady && p.energyOn ? '1' : '0'}
         >
           <span className="w-[4.7em] shrink-0 truncate text-[12px] font-bold tracking-wider text-fel-info">◎ {lockLabel}</span>
-          <div className="relative h-2 flex-1 overflow-hidden rounded bg-slate-800">
+          {!p.lockAnchor && <><div className="relative h-2 flex-1 overflow-hidden rounded bg-slate-800">
             <div
               className="absolute inset-y-0 left-0 bg-rose-400"
               style={{ width: pct(p.lockHp, p.lockHpMax), transition: reduced ? 'none' : 'width 90ms linear' }}
             />
           </div>
-          <span className="w-[3.6em] shrink-0 text-right text-[12px] font-semibold tabular-nums text-fel-info">{`${p.lockHp}/${p.lockHpMax}`}</span>
+          <span className="w-[3.6em] shrink-0 text-right text-[12px] font-semibold tabular-nums text-fel-info">{`${p.lockHp}/${p.lockHpMax}`}</span></>}
         </div>
       )}
     </div>

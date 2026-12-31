@@ -1,6 +1,7 @@
 // hero-closet: the screens that show a player themself (the profile, the Closet, the Creator, the workouts), each alone on a page, for
 // ./screens.mts. The components are the app's own; the two answers they read are served by the probe.
 //   screens.html?screen=closet|creator|profile|workouts|muscles&art.heroOne=3
+import '../art-on/knobs';
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AvatarPreview from '@/components/closet/avatar-preview';

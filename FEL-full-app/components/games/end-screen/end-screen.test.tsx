@@ -85,7 +85,7 @@ describe('a win, revealed (reduced motion: instant)', () => {
   // run on the shipped tray is 'the action tray: one main action…' below.
   it('What\'s next (the tray as it was, ui.endActionsMore 0): Play again focused, a teaser, All modes, the share buttons, the A / B hints', () => {
     const h = trayAt(0, () => html());
-    expect(h).toMatch(/data-end-focus="primary" data-focused="true"[^>]*>.*Play again/);
+    expect(h).toMatch(/data-end-focus="primary" data-p7-primary-next="1" data-focused="true"[^>]*>.*Play again/);
     expect(h).toContain('data-end-focus="next"');
     expect(h).toContain('data-end-focus="modes"');
     expect(h).toContain('Challenge a friend');
@@ -369,8 +369,8 @@ describe('the action tray: one main action, two others, the rest under More (shi
     expect(t).toContain('data-end-tray="more"');
     const main = buttons(t)[0];
     expect(main).toContain('data-hud-button="primary"');
-    expect(main).toContain('data-end-focus="primary" data-focused="true"');
-    expect(t).toMatch(/data-end-focus="primary" data-focused="true"[^>]*>.*Play again/);
+    expect(main).toContain('data-end-focus="primary" data-p7-primary-next="1" data-focused="true"');
+    expect(t).toMatch(/data-end-focus="primary" data-p7-primary-next="1" data-focused="true"[^>]*>.*Play again/);
     expect((t.match(/data-hud-button="(?:primary|gold)"/g) ?? []).length).toBe(1);   // ONE main action
   });
   it('then the Next teaser, then exactly All modes, Home and More, in that order, and the A / B hints', () => {
@@ -455,7 +455,8 @@ describe('the action tray: one main action, two others, the rest under More (shi
 
 describe('ui.endActionsMore 0: the tray exactly as it was', () => {
   it('no kit button, no More, no sheet: the old pills, class for class', () => {
-    const h = trayAt(0, () => html({ initialMoreOpen: true }));
+    // the clear result card (ui.p7ClearResultsEmpty, on since 2026-12-30) marks the main button: off here, for the pills class for class
+    const h = trayAt(0, () => { setFeelOverride('ui.p7ClearResultsEmpty', 0); return html({ initialMoreOpen: true }); });
     const t = tray(h);
     expect(t).not.toContain('data-hud-button');
     expect(t).not.toContain('data-end-tray');

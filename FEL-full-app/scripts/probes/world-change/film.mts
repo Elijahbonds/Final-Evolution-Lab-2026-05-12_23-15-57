@@ -54,6 +54,8 @@ const SCRIPT: Record<string, { start: [number, number][]; sec: number; at: [numb
   worst: { start: [[90, 24], [96, 30]], sec: 9, at: [[0.1, { press: 'slam' }], [1.2, { press: 1 }], [2.2, { press: 2 }], [3, { drive: [80, 22] }], [3.8, { press: 0 }], [4.4, { drive: [104, 24] }], [5.4, { press: 3 }], [6, { drive: [88, 14] }], [7.4, { drive: [92, 40] }]] },
   // the grey dunes to the south: one touch of light
   grey: { start: [[90, 24], [92, 60], [92, 92], [94, 99]], sec: 10, at: [[0.2, { drive: [97, 108] }], [0.9, { drive: null }], [1.6, { press: 3 }], [5.6, { drive: [102, 118] }], [7, { drive: null }]] },
+  reef: { start: [[90, 24], [94, 10], [82, -34], [70, -36], [-16, -36], [-52, -12], [-108, 54], [-116, 64]], sec: 8, at: [[0.1, { drive: [-122, 72] }], [0.8, { drive: null }], [1.4, { press: 3 }], [5.6, { drive: [-128, 80] }], [6.4, { drive: null }]] },
+  gull: { start: [[90, 24], [94, 10], [82, -34], [70, -36], [-16, -36], [-52, -12], [-108, 54], [-120, 70], [-144, 80], [-240, 136], [-250, 141]], sec: 8, at: [[0.1, { drive: [-256, 145] }], [0.6, { drive: null }], [1.2, { press: 3 }], [5.4, { drive: [-262, 152] }], [6.2, { drive: null }]] },
   // the old ring of stones on Palm Key: slam it open, walk in
   ring: { start: [[90, 24], [94, 10], [82, -34], [70, -36], [-16, -36], [-40, -31], [-47.2, -29.3]], sec: 9, at: [[0.4, { press: 'slam' }], [2.4, { drive: [-54, -28] }], [4.6, { drive: null }], [6.4, { drive: [-60, -18] }]] },
   ice: { start: [[43.5, 24]], sec: 13, at: [[0.2, { drive: [36, 18.2] }], [0.4, { drive: null }], [0.6, { press: 0 }], [1.4, { drive: [-30, -34] }]], auto: 'ice' },
@@ -96,6 +98,7 @@ async function film(name: string): Promise<void> {
     if (S.auto === 'ramp' && jumped < 0) { const r = s.change?.stamps.find((q) => q.k === 'ramp'); if (r && s.z > r.z + r.len / 2 - 1) { jumped = t; await page.keyboard.down('Space'); up = k + 6; } }
     if (k % EVERY === 0) await page.screenshot({ path: path.join(dir, `${String(k / EVERY).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 82, timeout: 60000 });
   }
+  if (process.env.DUMP) console.log('DUMP', await page.evaluate(`window.__FEL_DEV__.scene.meshes.filter((m) => m.name.startsWith('coast_t_') && m.isEnabled() && m.isVisible).map((m) => { const b = m.getBoundingInfo(), s = window.__FEL_DEV__.scene; return [m.name, m.isInFrustum(s.frustumPlanes), s.getActiveMeshes().data.slice(0, s.getActiveMeshes().length).includes(m), b.boundingSphere.centerWorld.x.toFixed(0), b.boundingSphere.centerWorld.z.toFixed(0), b.boundingSphere.radiusWorld.toFixed(0), m.position.x, m.position.z, m.getWorldMatrix().m[12], m.isWorldMatrixFrozen, m.getTotalIndices()].join(' '); }).join('\\n')`));
   fs.writeFileSync(path.join(OUT, `${SIZE}-${name}.json`), JSON.stringify({ errs, log }, null, 0));
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS / EVERY), '-i', path.join(dir, '%03d.jpg'), '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p', path.join(OUT, `${SIZE}-${name}.mp4`)]);
   const last = log[log.length - 1], most = log.reduce((m, q) => Math.max(m, q.change?.draws ?? 0), 0);

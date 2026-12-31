@@ -4,6 +4,7 @@
  */
 import type { Scene, TransformNode } from '@babylonjs/core';
 import { BODY, GLOW } from './batch';
+import { drawAura, type AuraState } from './fightAura';
 import { clamp01, fxKitFor, h01, outCubic, type FxDef, type FxKit, type Painter } from './kit';
 import { lookOf, type Look } from './palette';
 import { SLAM } from './worldMarks';
@@ -14,6 +15,8 @@ const HOW: Readonly<Record<Kind, { def: FxDef; r: number; look: Look }>> = {
   light: { def: HIT_LIGHT, r: 1, look: BLOW }, medium: { def: HIT_LIGHT, r: 1.35, look: BLOW }, heavy: { def: HIT_HEAVY, r: 1, look: BLOW }, special: { def: HIT_FINISH, r: 1, look: BLOW },
   guard: { def: HELD, r: 0.85, look: GUARD }, break: { def: BROKEN, r: 1, look: BLOW }, parry: { def: PARRY, r: 0.72, look: GUARD },
 };
+/** Specials landing within this many seconds of one another are one blow on a crowd. */
+const SAME_MOMENT = 0.2;
 /** How much of the glow is left where it is painted into the body (phones). First value, by eye. */
 const FOLD = 0.6;
 /** Keeps the scene's kit alive for a mode with no view of its own, and draws a hit with it. */
@@ -22,8 +25,14 @@ export class FightHits implements Painter {
   constructor(scene: Scene) { this.kit = fxKitFor(scene); this.off = this.kit.add(this); if (this.kit.phone) this.kit.pen.fold = FOLD; }
   /** `at` the contact, `from` the striker: the blow runs on from him; a guard faces him. */
   hit(at: { x: number; y: number; z: number }, from: { x: number; z: number } | null, kind: Kind, tint?: string): void {
-    const h = HOW[kind]; let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;
+    const h = this.room(kind); let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;
     this.kit.start(h.def, tint ? lookOf(tint) : h.look, at.x - dx * off, at.y, at.z - dz * off, Math.max(0, at.y - 1.2), dx * back, back > 0 ? 0.1 : 0, dz * back, h.r);
+  }
+  private lastAt = -1; private many = 0;
+  /** One special that lands on a whole crowd: the first rival has the full crossing cuts, the second smaller ones, the rest a flash each, or eight of them hide everyone they hit. */
+  private room(kind: Kind): { def: FxDef; r: number; look: Look } {
+    const h = HOW[kind]; if (kind !== 'special') return h; const t = this.kit.now; this.many = this.lastAt >= 0 && t - this.lastAt < SAME_MOMENT ? this.many + 1 : 0; this.lastAt = t;
+    return this.many === 0 ? h : this.many === 1 ? { ...h, r: h.r * 0.6 } : { def: HIT_LIGHT, r: 1.5, look: h.look };
   }
   /** A body thrown on the floor. */
   slam(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(SLAM, tint ? lookOf(tint) : BLOW, at.x, at.y, at.z, at.y, 0, 0, 1, 2.1 * k); }
@@ -33,7 +42,11 @@ export class FightHits implements Painter {
   debris(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(CHUNKS, lookOf(tint ?? '#6b5a48'), at.x, at.y, at.z, 0, 0, 1, 0, k); }
   /** Gone from here, there now: the shape of the body left along the way, faint where it left and full where it lands. */
   blink(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, tint?: string): void { const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), l = lookOf(tint ?? '#cfe8ff'); if (d > 0.2) this.kit.start(FLICKER, l, from.x, from.y, from.z, from.y, dx, 0, dz, d); this.puff({ x: to.x, y: to.y + 0.3, z: to.z }, 0.9, tint); }
-  air(): void { /* its hits are the kit's own */ }
+  private readonly auras = new Map<string, AuraState>();
+  /** The fighter's meter this tick, 0 to 1; 0 takes it away. */
+  aura(key: string, x: number, y: number, z: number, level: number, hex: string): void { const a = this.auras.get(key); if (level <= 0) { this.auras.delete(key); return; } if (a) { a.x = x; a.y = y; a.z = z; a.level = level; a.hex = hex; } else this.auras.set(key, { x, y, z, level, hex }); }
+  /** (its hits are the kit's own) */
+  air(k: FxKit): void { let i = 3; for (const a of this.auras.values()) drawAura(k, a, i += 7); }
   dispose(): void { this.off(); }
 }
 

@@ -1,11 +1,11 @@
-// lane/homes-cities (homes.unlocks, ships 0): a bigger home comes from the story or from training, never from coins
+// lane/homes-cities (homes.unlocks, 1): a bigger home comes from the story or from training, never from coins
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NEEDS, earned, mayHave, type Bigger } from './unlocks';
 import { HOMES_UNLOCKS } from './knobs';
 
 describe('earning a bigger home', () => {
-  it('ships switched off', () => { expect(HOMES_UNLOCKS).toBe(0); });
+  it('ships switched on (the owner\'s yes, 2026-12-29)', () => { expect(HOMES_UNLOCKS).toBe(1); });
   it('a chapter is enough, training weeks are enough, and neither is not', () => {
     for (const w of Object.keys(NEEDS) as Bigger[]) {
       expect(earned(w, { flags: { [`chapter.ch0${NEEDS[w].chapter}.done`]: true }, weeks: null }).open).toBe(true); expect(earned(w, { flags: null, weeks: NEEDS[w].weeks }).open).toBe(true);

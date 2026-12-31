@@ -37,8 +37,10 @@ function deadlift(name: string, x: number, floor: number, z: number, lean: numbe
 const ARMS: Record<string, Pose> = {
   // the bar on the fronts of the shoulders, held there by crossed arms: each hand on the other shoulder, the elbows high and ahead
   front: { rel: { Left: [0.25, 0.02, 0.12], Right: [-0.25, 0.04, 0.15] }, poles: bothDir(0.5, 0.15, 1) },
+  // the clean's rack: the bar on the collarbones, the hands just outside them, the elbows ahead (exerciseOly.ts receivedOf)
+  clean: { rel: { Left: [-0.03, -0.06, 0.15], Right: [0.03, -0.06, 0.15] }, poles: bothDir(0.35, -0.9, 0.7) },
   // a bell in each hand resting at the fronts of the shoulders, the elbows down
-  rack: { rel: { Left: [0.05, -0.03, 0.15], Right: [-0.05, -0.03, 0.15] }, poles: bothDir(0.35, -1, 0.15) },
+  rack: { rel: { Left: [-0.06, -0.09, 0.15], Right: [0.06, -0.09, 0.15] }, poles: bothDir(0.35, -1, 0.15) },
   // one bell held up against the chest in both hands
   goblet: { rel: { Left: [0.12, -0.15, 0.20], Right: [-0.12, -0.15, 0.20] }, poles: bothDir(0.25, -1, 0) },
   // a bell in each hand at the sides
@@ -62,16 +64,30 @@ const CLOSE_BENCH: RepPair = { a: { ...UPPER.bench.a, hands: both(0.16, 1.10, -0
 const pushup = (name: string, x: number, top: number, polesTop: Pair, polesLow: Pair): Builder => (scene, sk) =>
   rep(scene, sk, name, { ...HIGH_PLANK, ...plank(top), hands: both(x, 0.05, 0.44), poles: polesTop }, { ...LOW_PLANK, ...plank(PLANK_LOW), hands: both(x, 0.05, 0.44), poles: polesLow }, 1.0, 0.25, 0.75, 0.4, { pivot: true });
 
+/** The bar across the upper back, both hands on it (the weighted jump squat below uses it too). */
 export const BAR_BACK: Pose = { bones: { LeftHand: [0, 0, -85] as Deg3, RightHand: [0, 0, -85] as Deg3 }, rel: { Left: [-0.17, -0.09, -0.05], Right: [0.17, -0.09, -0.05] }, poles: bothDir(0.3, -1, -0.3) };
+/** ex_jump_bar (the weighted jump squat) — the bar held down on the back: a dip to half depth, straight up off the toes, and a soft landing on both feet. */
+function jumpBar(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const p = (bones: Record<string, Deg3>, up: number, hipsY: number, foot: number, hipsZ = 0): Pose => ({ ...BAR_BACK, bones: { ...STAND, ...bones, ...BAR_BACK.bones, LeftFoot: [foot, 0, 0], RightFoot: [foot, 0, 0] }, feet: both(0.15, ANKLE + up, 0.06), kneePoles: bothDir(0.2, 0, 1), hipsY, hipsZ });
+  const stand = p({}, 0, 0, 0), dip = p({ Hips: [24, 0, 0], Spine: [4, 0, 0], Neck: [-14, 0, 0] }, 0, -0.27, -20, -0.06);
+  const toes = p({ Hips: [12, 0, 0] }, 0.045, -0.07, 8), off = { ...p({ Hips: [2, 0, 0] }, 0.14, 0.10, 34), feet: both(0.15, ANKLE + 0.14, 0.04) }, down = p({ Hips: [6, 0, 0] }, 0.10, 0.07, -6);   // (exerciseBody.ts jump's take-off and landing)
+  const air: Pose = { ...off, bones: { ...off.bones, LeftUpLeg: [-8, 0, 4], RightUpLeg: [-8, 0, -4], LeftLeg: [16, 0, 0], RightLeg: [16, 0, 0], LeftFoot: [22, 0, 0], RightFoot: [22, 0, 0] }, feet: undefined, kneePoles: undefined, hipsY: 0.17 };   // (the legs hang under the body)
+  const land = p({ Hips: [18, 0, 0], Spine: [4, 0, 0], Neck: [-10, 0, 0] }, 0, -0.20, -15, -0.04);
+  return loop(scene, sk, 'ex_jump_bar', 2.4, [{ ...stand, t: 0, hold: true }, { ...dip, t: 0.55, hold: true }, { ...toes, t: 0.685 }, { ...off, t: 0.78 }, { ...air, t: 0.98, hold: true }, { ...down, t: 1.2 }, { ...land, t: 1.4, hold: true }, { ...stand, t: 1.85, hold: true }]);
+}
 
 export const STRENGTH_BUILDERS: readonly [string, Builder][] = [
   ['ex_deadlift', deadlift('ex_deadlift', 0.21, 0.31, 0.165, 62)], ['ex_deadlift_trap', deadlift('ex_deadlift_trap', 0.30, 0.33, 0.10, 50)], ['ex_deadlift_side', deadlift('ex_deadlift_side', 0.30, 0.33, 0.08, 48, true)], ['ex_deadlift_kb', deadlift('ex_deadlift_kb', 0.06, 0.37, 0.12, 54)],
-  ['ex_squat_front', squat('ex_squat_front', 'front')], ['ex_squat_rack', squat('ex_squat_rack', 'rack')], ['ex_squat_goblet', squat('ex_squat_goblet', 'goblet')], ['ex_squat_db', squat('ex_squat_db', 'db')], ['ex_squat_sumo', squat('ex_squat_sumo', 'low', { wide: true })],
+  ['ex_squat_front', squat('ex_squat_front', 'front')], ['ex_squat_clean_grip', squat('ex_squat_clean_grip', 'clean')], ['ex_squat_rack', squat('ex_squat_rack', 'rack')], ['ex_squat_goblet', squat('ex_squat_goblet', 'goblet')], ['ex_squat_db', squat('ex_squat_db', 'db')], ['ex_squat_sumo', squat('ex_squat_sumo', 'low', { wide: true })],
   ['ex_squat_box', squat('ex_squat_box', 'out', { box: true })], ['ex_squat_front_box', squat('ex_squat_front_box', 'front', { box: true })], ['ex_squat_goblet_box', squat('ex_squat_goblet_box', 'goblet', { box: true })], ['ex_squat_db_box', squat('ex_squat_db_box', 'db', { box: true })],
   ['ex_curl_hammer', (scene, sk) => repOf(scene, sk, 'ex_curl_hammer', UPPER.curl as RepPair)], ['ex_curl_reverse', (scene, sk) => repOf(scene, sk, 'ex_curl_reverse', UPPER.curl as RepPair)],
   ['ex_bench_press_close', (scene, sk) => repOf(scene, sk, 'ex_bench_press_close', CLOSE_BENCH)],
   ['ex_pushup_close', pushup('ex_pushup_close', 0.13, 0.530, bothDir(0.25, 0.2, -1), bothDir(0.25, 0.4, -1))], ['ex_pushup_wide', pushup('ex_pushup_wide', 0.40, 0.478, bothDir(1, 0.2, -0.3), bothDir(1, 0.5, -0.35))],
   // the bar held behind the thighs, the shoulders straight up and down (ex_shrug's own shrug)
   ['ex_shrug_behind', (scene, sk) => { const p = (y: number, up: number): Pose => ({ bones: { ...STAND, LeftShoulder: [0, 0, up], RightShoulder: [0, 0, -up] }, feet: STANCE, hands: both(0.24, y, -0.13), poles: bothDir(0.6, 0, -0.8), hipsY: 0, hipsZ: 0.02 }); return rep(scene, sk, 'ex_shrug_behind', p(0.85, 0), p(0.94, 24), 0.5, 0.4, 0.6, 0.3); }],
+  // the bar in front of the thighs; up on the toes, and a jump, with the bar across the upper back (lane/workout-moves, 2026-12-29)
+  ['ex_shrug_bar', (scene, sk) => { const p = (y: number, up: number): Pose => ({ bones: { ...STAND, LeftShoulder: [0, 0, up], RightShoulder: [0, 0, -up] }, feet: STANCE, hands: both(0.25, y, 0.15), poles: bothDir(0.6, 0, -0.8), hipsY: 0 }); return rep(scene, sk, 'ex_shrug_bar', p(0.85, 0), p(0.94, 24), 0.5, 0.4, 0.6, 0.3); }],
+  ['ex_calf_raise_bar', (scene, sk) => { const p = (up: number): Pose => ({ ...BAR_BACK, bones: { ...STAND, ...BAR_BACK.bones, LeftFoot: [34 * up, 0, 0], RightFoot: [34 * up, 0, 0] }, feet: both(0.13, ANKLE + 0.09 * up, 0.045), kneePoles: bothDir(0.1, 0, 1), hipsY: 0.09 * up }); return rep(scene, sk, 'ex_calf_raise_bar', p(0), p(1), 0.6, 0.4, 0.8, 0.3); }],
+  ['ex_jump_bar', jumpBar],
   ['ex_lunge_bar', (scene, sk) => lunge(scene, sk, 'ex_lunge_bar', 0.82, BAR_BACK)], ['ex_reverse_lunge_bar', (scene, sk) => lunge(scene, sk, 'ex_reverse_lunge_bar', -0.82, BAR_BACK)],
 ];

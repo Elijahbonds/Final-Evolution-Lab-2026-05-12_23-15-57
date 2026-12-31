@@ -126,17 +126,40 @@ function stanceAction(scene: Scene, sk: Skeleton, name: string, st: StanceId, ac
 }
 
 // ── carries, swings, rotator cuff, halo, side bend ─────────────────────────────────────────────────────────────────
-/** A loaded walk in place (exercise.ts ex_carry's step), the arms holding `arms`. */
-export function carry(scene: Scene, sk: Skeleton, name: string, arms: Pose): AnimationGroup | null {
-  const step = (s: 1 | -1, t: number): ExKey => ({
-    t, bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], Spine1: [0, 0, 0], Neck: [0, 0, 0], LeftUpLeg: [-22 * s, 0, 0], RightUpLeg: [22 * s, 0, 0], LeftLeg: [s > 0 ? 20 : 6, 0, 0], RightLeg: [s > 0 ? 6 : 20, 0, 0] },
-    ...arms, hipsY: -0.01,
-  });
-  const pass = (t: number, s: 1 | -1): ExKey => ({
-    t, bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], Spine1: [0, 0, 0], Neck: [0, 0, 0], [`${s > 0 ? 'Right' : 'Left'}UpLeg`]: [-28, 0, 0], [`${s > 0 ? 'Right' : 'Left'}Leg`]: [40, 0, 0] } as Record<string, Deg3>,
-    ...arms, hipsY: 0.0,
-  });
-  return loop(scene, sk, name, 1.4, [step(1, 0), pass(0.35, 1), step(-1, 0.7), pass(1.05, -1)]);
+/** A loaded carry: tall, the arms still under the load, four short steps forward, the feet brought together, and four short steps back.
+ *  CLIP-FIX (2026-12-29): this was a walk in place, the leg that carries the body sliding 40 cm back along the floor every step, and the yoke's did not
+ *  walk at all (the bar's hand bones replaced the leg bones). Every foot is now put down once and stays until it is lifted. */
+const CARRY = { from: -0.50, step: 0.34, n: 4, dt: 0.5, rest: 0.4 };
+/** `back`: backward first and then forward again (a sled dragged). `low`: the hips that much lower. */
+export function carry(scene: Scene, sk: Skeleton, name: string, arms: Pose, o: { back?: boolean; low?: number } = {}): AnimationGroup | null {
+  const { step, n, dt, rest } = CARRY, from = o.back ? -CARRY.from : CARRY.from, ways = o.back ? ([-1, 1] as const) : ([1, -1] as const), low = o.low ?? 0, W = 0.10, keys: ExKey[] = [];
+  const pose = (t: number, z: Record<Side, number>, up: Record<Side, number>, pitch: Record<Side, number>, sway: number, y: number, hold = false): ExKey => {
+    const hz = (z.Left + z.Right) / 2 - 0.02, h = arms.hands;
+    const move = (v?: V3): V3 | undefined => v && [v[0] + sway, v[1], v[2] + hz];
+    return {
+      ...arms, t, ...(hold ? { hold: true } : {}),
+      bones: { Hips: [2, 0, 0], Spine: [0, 0, 0], Spine1: [0, 0, 0], Neck: [-2, 0, 0], LeftFoot: [pitch.Left, 0, 0], RightFoot: [pitch.Right, 0, 0], ...arms.bones },
+      feet: { Left: [-W, ANKLE + up.Left, z.Left], Right: [W, ANKLE + up.Right, z.Right] }, kneePoles: bothDir(0.08, 0, 1),
+      ...(h ? { hands: { ...(h.Left ? { Left: move(h.Left) } : {}), ...(h.Right ? { Right: move(h.Right) } : {}) } as Pair } : {}),
+      hipsX: sway, hipsY: y - low, hipsZ: hz,
+    };
+  };
+  const foot: Record<Side, number> = { Left: from, Right: from }, flat = { Left: 0, Right: 0 };
+  let t = 0;
+  keys.push(pose(t, foot, flat, flat, 0, -0.005, true));
+  for (const way of ways) {
+    t += way === ways[0] ? rest / 2 : rest; keys.push(pose(t, foot, flat, flat, 0, -0.005, true));
+    for (let i = 1; i <= n; i++) {
+      const s: Side = i % 2 ? 'Left' : 'Right', o: Side = s === 'Left' ? 'Right' : 'Left', was = foot[s], last = i === n;
+      const to = last ? foot[o] : foot[o] + way * step, lean = s === 'Left' ? 0.02 : -0.02;
+      // the foot comes off over its own spot, passes the other one low, and is set down
+      keys.push(pose(t + dt * 0.24, { ...foot, [s]: was + (way > 0 ? 0.02 : -0.01) } as Record<Side, number>, { ...flat, [s]: 0.045 }, { ...flat, [s]: way > 0 ? 10 : 3 }, lean * 0.6, -0.02));
+      keys.push(pose(t + dt * 0.55, { ...foot, [s]: (was + to) / 2 } as Record<Side, number>, { ...flat, [s]: 0.085 }, { ...flat, [s]: 4 }, lean, -0.008));
+      foot[s] = to; t += dt;
+      keys.push(pose(t, foot, flat, flat, 0, last ? -0.005 : -0.028, last));
+    }
+  }
+  return loop(scene, sk, name, t + rest / 2, keys);
 }
 /** A slow loaded march in place: one knee driven to hip height and set down, then the other, the arms holding `arms`. */
 export function march(scene: Scene, sk: Skeleton, name: string, arms: Pose): AnimationGroup | null {
@@ -187,7 +210,7 @@ function cuff90(scene: Scene, sk: Skeleton, name: string, external: boolean, st:
 /** The halo: a weight held in both hands circled round the head, at the back of the neck half-way, then the other way. */
 function halo(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const at = (deg: number, t: number): ExKey => {
-    const r = (deg * Math.PI) / 180, c: V3 = [0.26 * Math.sin(r), 0.14, 0.24 * Math.cos(r)];
+    const r = (deg * Math.PI) / 180, c: V3 = [0.29 * Math.sin(r), 0.12, 0.28 * Math.cos(r)];
     return { t, bones: { Hips: [0, 0, 0], Spine: [2, 0, 0], Neck: [0, 0, 0] }, feet: STANCE, rel: { Left: [c[0] + 0.14, c[1], c[2]], Right: [c[0] - 0.14, c[1], c[2]] }, poles: bothDir(1, -0.2, 0.2), hipsY: 0 };
   };
   return loop(scene, sk, 'ex_halo', 4.0, [at(0, 0), at(90, 0.5), at(180, 1.0), at(270, 1.5), at(360, 2.0), at(270, 2.5), at(180, 3.0), at(90, 3.5)]);
@@ -199,7 +222,7 @@ function sideBend(scene: Scene, sk: Skeleton): AnimationGroup | null {
   // the weighted hand, so the right shoulder rose over the hips and the hanging wrist was keyed through the hip (4.1 cm from the
   // spine line on 32% of the loop). It now leans TOWARD the weight, as the line above says, and the wrist slides down outside the
   // thigh. The free hand was a wrist riding the shoulder across the belly; it is a hand on the hip (a fixed point on the body).
-  const at = (deg: number, t: number): ExKey => ({ t, hold: true, bones: { Hips: [0, 0, 0], Spine: [2, 0, deg * 0.55], Spine1: [0, 0, deg * 0.45], Neck: [0, 0, -deg * 0.2] }, feet: STANCE, rel: { Right: [0.03, -0.50, 0.04] }, handsAt: { Left: [-0.22, 1.02, 0.03] }, poles: { Right: [0.3, 0, -1], Left: [-0.8, 0, -0.6] }, hipsY: 0 });
+  const at = (deg: number, t: number): ExKey => ({ t, hold: true, bones: { Hips: [0, 0, 0], Spine: [2, 0, deg * 0.55], Spine1: [0, 0, deg * 0.45], Neck: [0, 0, -deg * 0.2] }, feet: STANCE, rel: { Right: [0.09, -0.52, 0.04] }, handsAt: { Left: [-0.22, 1.02, 0.03] }, poles: { Right: [0.3, 0, -1], Left: [-0.8, 0, -0.6] }, hipsY: 0 });
   return loop(scene, sk, 'ex_side_bend', 3.0, [at(0, 0), at(32, 1.0), at(32, 1.3), at(-10, 2.2)]);
 }
 

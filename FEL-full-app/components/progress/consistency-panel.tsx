@@ -130,7 +130,7 @@ export function ConsistencyPanel({ trainedDays, store, now = () => new Date() }:
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); keep(setTarget(state, { date, kind }, today)); }}>
         <label className="grid gap-1 text-[14px] text-fel-white-80">{YEAR_COPY.target}
           <select className={field} value={kind} onChange={(e) => setKind(e.target.value as TargetKind)}>
-            {TARGET_KINDS.map((k) => <option key={k} value={k} className="bg-fel-bg">{TARGET_LABEL[k]}</option>)}
+            {TARGET_KINDS.map((k) => <option key={k} value={k} className="bg-fel-bg">{TARGET_LABEL[k].charAt(0).toUpperCase() + TARGET_LABEL[k].slice(1)}</option>)}
           </select>
         </label>
         <label className="grid gap-1 text-[14px] text-fel-white-80">{YEAR_COPY.targetDate}

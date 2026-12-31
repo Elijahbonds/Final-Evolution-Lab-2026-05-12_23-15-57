@@ -28,7 +28,7 @@ describe('the Parts tab', () => {
     expect(html).toContain('Horn <span class="text-white/50">· Head</span>');
     expect(html).toContain('Plate <span class="text-white/50">· Chest</span>');
     expect(html).toMatch(/<optgroup label="Left arm">.*L forearm/);
-    expect(html).toContain('aria-label="Part colour"');
+    expect(html).toContain('aria-label="Part color"');
     expect(html).toContain('value="#FF3366"');
     for (const f of ['Matte', 'Gloss', 'Metal', 'Glow']) expect(html).toContain(`>${f}</button>`);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Metal</);

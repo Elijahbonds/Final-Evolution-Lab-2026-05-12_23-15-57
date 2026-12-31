@@ -14,18 +14,26 @@ import {
   type PlayerCardData, type PlayerCardInput, type ShareOutcome,
 } from '@/lib/progress/playerCard';
 import { playerCardOn } from '@/lib/progress/switches';
+// quality wave 12 (progress.playerCardFigure, 0): a small drawn figure of the look beside the build label
+import { figureSpec, playerCardFigureOn } from '@/lib/progress/playerCardFigure';
+import { PlayerCardFigure } from './player-card-figure';
 
 /** The card itself: pure markup from the card's data (the tests render this). */
-export function PlayerCardView({ card }: { card: PlayerCardData }) {
+export function PlayerCardView({ card, figure = false }: { card: PlayerCardData; /** progress.playerCardFigure */ figure?: boolean }) {
   const { look } = card;
-  return (
-    <div data-player-card className="rounded-2xl border border-fel-wire-10 bg-white/[0.04] p-4">
+  const head = (
+    <>
       <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-fel-white-60">{PLAYER_CARD_COPY.title}</p>
       <p data-card-build className="mt-1 text-[18px] font-bold text-white">{card.buildLabel ?? PLAYER_CARD_COPY.noBuild}</p>
       {card.playingHeight && <p className="text-[14px] text-fel-white-70">Playing height {card.playingHeight}</p>}
+    </>
+  );
+  return (
+    <div data-player-card className="rounded-2xl border border-fel-wire-10 bg-white/[0.04] p-4">
+      {figure ? <div className="flex items-start gap-4"><PlayerCardFigure spec={figureSpec(card)} /><div className="min-w-0">{head}</div></div> : head}
       <div className="mt-3 flex flex-wrap items-center gap-2" data-card-look>
         {look.skinTone && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.skinTone }} role="img" aria-label="Skin tone" />}
-        {look.hairColor && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.hairColor }} role="img" aria-label="Hair colour" />}
+        {look.hairColor && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.hairColor }} role="img" aria-label="Hair color" />}
         {look.hairStyle && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] text-fel-white-80">{look.hairStyle}</span>}
         {look.jerseyNumber !== null && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] font-bold text-fel-white-80">#{look.jerseyNumber}</span>}
         {look.worn.map((w) => (
@@ -76,7 +84,7 @@ export function PlayerCard({ adult }: { adult: boolean }) {
   };
   return (
     <section className="mx-auto max-w-3xl px-4 py-6 text-white" data-testid="player-card">
-      <PlayerCardView card={card} />
+      <PlayerCardView card={card} figure={playerCardFigureOn()} />
       <p className="mt-2 text-[14px] text-fel-white-70">{PLAYER_CARD_COPY.private}</p>
       {adult ? (
         <div className="mt-2">

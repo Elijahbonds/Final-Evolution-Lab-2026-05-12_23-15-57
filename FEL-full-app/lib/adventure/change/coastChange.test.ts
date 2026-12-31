@@ -138,6 +138,14 @@ describe('the Coast answers to magic', () => {
     expect(surfaceY(30, 15)).toBeCloseTo(ICE_Y, 6);
   });
 
+  it('from a hilltop a spell thrown downhill still meets the ground, and one thrown uphill too', () => {
+    for (const [z, yaw] of [[72, 0], [72, 1.6], [72, 3.1], [72, -1.6], [58, 0]] as const) {
+      const g = coast(-122, z, yaw); g.pad.cast = LIGHT; g.run(1.6);
+      expect(g.events.filter((e) => e.src === 'light'), `z ${z} yaw ${yaw}`).toHaveLength(1);
+      expect(Math.hypot(g.events[0].x + 122, g.events[0].z - z)).toBeLessThan(14); undo!();
+    }
+  });
+
   it('fire melts ice, but never the ice you stand on', () => {
     const isl = ISLANDS[0], x = DECKS[0].minX + 1, yaw = Math.atan2(isl.at[0] - x, isl.at[1] - DOCK_Z);
     const g = coast(x, DOCK_Z, yaw);

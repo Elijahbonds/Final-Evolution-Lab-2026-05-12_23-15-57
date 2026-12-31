@@ -176,8 +176,8 @@ export function PartsTab({ parts, onChange, accent, canUndo, canRedo, onUndo, on
 
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-[12px] text-white/60">
-              <span>Colour</span>
-              <input type="color" value={selected.colour.toLowerCase()} aria-label="Part colour"
+              <span>Color</span>
+              <input type="color" value={selected.colour.toLowerCase()} aria-label="Part color"
                 onChange={(e) => edit({ colour: e.target.value.toUpperCase() }, 'colour')} className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
               <HexField value={selected.colour} onCommit={(hex) => edit({ colour: hex })} />
             </label>
@@ -198,7 +198,7 @@ export function PartsTab({ parts, onChange, accent, canUndo, canRedo, onUndo, on
           </div>
 
           {/* CREATOR-PLAN phase 4c: a second colour (a split or a stripe), bend and sway, sit on the bulk */}
-          <SliderGroup title="Second colour">
+          <SliderGroup title="Second color">
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-[12px] text-white/70">
                 <input type="checkbox" checked={!!selected.colour2} aria-label="Two-tone"
@@ -206,9 +206,9 @@ export function PartsTab({ parts, onChange, accent, canUndo, canRedo, onUndo, on
                 Two-tone
               </label>
               {selected.colour2 && (<>
-                <input type="color" value={selected.colour2.toLowerCase()} aria-label="Second colour"
+                <input type="color" value={selected.colour2.toLowerCase()} aria-label="Second color"
                   onChange={(e) => edit({ colour2: e.target.value.toUpperCase() }, 'colour2')} className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
-                <HexField value={selected.colour2} label="Second colour hex" onCommit={(hex) => edit({ colour2: hex })} />
+                <HexField value={selected.colour2} label="Second color hex" onCommit={(hex) => edit({ colour2: hex })} />
                 <div className="flex gap-1" role="group" aria-label="Two-tone kind">
                   {PART_TONES.map((t) => <Pill key={t} on={(selected.tone ?? 'split') === t} onClick={() => edit({ tone: t })}>{TONE_LABELS[t]}</Pill>)}
                 </div>
@@ -296,7 +296,7 @@ export function NumSlider({ label, value, min, max, step, log = false, onChange 
 }
 
 /** A hex box that commits only a whole #RRGGBB (so typing half a colour does not spray undo steps or bad colours). */
-export function HexField({ value, onCommit, label = 'Part colour hex' }: { value: string; onCommit: (hex: string) => void; label?: string }) {
+export function HexField({ value, onCommit, label = 'Part color hex' }: { value: string; onCommit: (hex: string) => void; label?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? value;
   const commit = () => { if (draft && HEX6.test(draft)) onCommit(draft.toUpperCase()); setDraft(null); };

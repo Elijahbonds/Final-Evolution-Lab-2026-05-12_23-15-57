@@ -71,7 +71,7 @@ export const BLEND_LABELS: Record<PaintBlend, string> = { normal: 'Paint over', 
 /** What each layer's one shape knob (`weight`) does, per type and pattern. */
 export function weightLabel(l: Pick<PaintLayer, 'type' | 'pattern'>): string | null {
   if (l.type === 'fill' || l.type === 'tattoo') return null;
-  if (l.type === 'stamp' || l.type === 'text' || l.type === 'mark') return 'Outline (with a 2nd colour)';
+  if (l.type === 'stamp' || l.type === 'text' || l.type === 'mark') return 'Outline (with a 2nd color)';
   switch (l.pattern) {
     case 'stripes': case 'chevrons': case 'waves': case 'radial': return 'Stripe width';
     case 'dots': return 'Dot size';

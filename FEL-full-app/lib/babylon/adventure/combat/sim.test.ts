@@ -58,9 +58,10 @@ function minute(seed: number) {
       }
     }
   }
+  // a finisher on an OPEN boss drops it one phase (advWin.postureFinish, on since 2026-12-30): the one hit that may pass the cap
   for (const e of ar.log.damage) {
     const t = ar.actors.get(e.targetId)!;
-    if (!(Number.isInteger(e.amount) && e.amount >= 0 && e.amount <= hitCap(t) + 0.5)) bad.push(`damage ${e.via} ${e.amount}`);
+    if (!(Number.isInteger(e.amount) && e.amount >= 0 && (e.amount <= hitCap(t) + 0.5 || (t.kind === 'boss' && e.finisher)))) bad.push(`damage ${e.via} ${e.amount}`);
   }
   return { ar, bad, log: ar.log.damage.map((e) => `${e.tSec.toFixed(3)}|${e.sourceId}>${e.targetId}|${e.via}|${e.outcome}|${e.amount}`).join('\n') };
 }
@@ -73,8 +74,10 @@ describe('adventure A2: a minute of everything', () => {
     expect(a.bad).toEqual([]);
     const outcomes = new Set(a.ar.log.damage.map((e) => e.outcome));
     expect(outcomes.has('hit')).toBe(true);
-    // The defence verbs happen in random play too (which ones depends on the seed's timing).
-    expect(['blocked', 'parried', 'dodged', 'guardBreak'].filter((o) => outcomes.has(o as never)).length, [...outcomes].join()).toBeGreaterThanOrEqual(2);
+    // The defence verbs happen in random play too (which ones depends on the seed's timing). lane/lock-swarm: one seed's minute may hold one or
+    // none (before the lane 1 seed in 16 had none), so they are counted over four; a single seed had to be changed at every new fight rule.
+    const defended = new Set([8, 9, 10, 11].flatMap((q) => (q === 10 ? a : minute(q)).ar.log.damage.map((e) => e.outcome)));
+    expect(['blocked', 'parried', 'dodged', 'guardBreak'].filter((o) => defended.has(o as never)).length, [...defended].join()).toBeGreaterThanOrEqual(3);
     expect(a.ar.log['spell:cast'].length).toBeGreaterThan(5);
     expect(a.ar.log.damage.length).toBeGreaterThan(50);
     expect(a.ar.log.ko.length).toBeGreaterThan(0);   // the party cleared some of the field: the fight moved

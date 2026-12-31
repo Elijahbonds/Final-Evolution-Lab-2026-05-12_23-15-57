@@ -53,13 +53,13 @@ function runMove(w: TraverseWorld, s: ReturnType<typeof newTraverseState>, pos: 
 }
 
 describe('the switches and the numbers', () => {
-  it('every switch ships 0, so the kit is off for everyone', () => {
-    expect([TRAVERSE_CLIMB, TRAVERSE_VAULT, TRAVERSE_SUPER_JUMP, TRAVERSE_HOVER_BOARD]).toEqual([0, 0, 0, 0]);
-    expect(traverseSwitches()).toEqual({ climb: false, vault: false, superJump: false, hoverBoard: false });
-    expect(traverseAnyOn()).toBe(false);
+  it('every switch ships 1 (owner 2026-12-30: "Climb and vault", "Super-jump, hover board")', () => {
+    expect([TRAVERSE_CLIMB, TRAVERSE_VAULT, TRAVERSE_SUPER_JUMP, TRAVERSE_HOVER_BOARD]).toEqual([1, 1, 1, 1]);
+    expect(traverseSwitches()).toEqual({ climb: true, vault: true, superJump: true, hoverBoard: true });
+    expect(traverseAnyOn()).toBe(true);
   });
   it('the knobs read the shipped numbers', () => {
-    expect(traverseTune(SIM)).toEqual(defaultTraverseTune(SIM));
+    expect(traverseTune(SIM)).toEqual({ ...defaultTraverseTune(SIM), climb: true, vault: true, superJump: true, hoverBoard: true });
   });
   it('the vault\'s pace gate is the Free Run mode\'s, copied by value', () => {
     expect(TRAVERSE_VAULT_MIN_SPEED).toBe(VAULT_GATE);

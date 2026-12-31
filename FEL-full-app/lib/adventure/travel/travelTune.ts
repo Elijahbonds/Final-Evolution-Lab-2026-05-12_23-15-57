@@ -7,6 +7,7 @@
  *              racks. On the coast: flying, the sea included. Read once per load. The story and the royale never read it.
  */
 import { feel } from '@/lib/feel-panel/feel';
+import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate
 
 /** On since 2026-12-28: the owner saw the film and approved it (docs/OWNER-DECISIONS.md, "Switch-ons"). 0 = the open world as it was. */
 export const TRAVEL_FLOW = 1;
@@ -14,10 +15,19 @@ export const TRAVEL_FLOW = 1;
  *  2026-12-28 with it. */
 export const TRAVEL_PLANE = 1;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
-/** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
-export const TRAVEL_WHISTLE = 0;
+/** travel.coastStrip  1 = a landing strip on the Coast's high grass with the plane on it; with world.seams the plane flies between it and Skyfield.
+ *  Needs travel.plane. On since 2026-12-29 (the owner). */
+export const TRAVEL_COAST_STRIP = 1;
+/** travel.finds  1 = things to find on the way through the city: sky rings, roof lanterns, ramp rings (./finds). Needs travel.flow. 0 until the
+ *  owner's one review. Remembered on the device only. */
+export const TRAVEL_FINDS = 1;
+export const travelFindsOn = (): boolean => travelFlowOn() && feel('travel.finds', TRAVEL_FINDS) >= 0.5;
+export const travelCoastStripOn = (): boolean => travelPlaneOn() && (feel('travel.coastStrip', TRAVEL_COAST_STRIP) >= 0.5 || oneWorldOn());
+/** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. On since 2026-12-29 (the owner). */
+export const TRAVEL_WHISTLE = 1;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;
-/** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. Waits for its film. */
-export const TRAVEL_POSES = 0;
+/** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. On since
+ *  2026-12-29 (the owner). */
+export const TRAVEL_POSES = 1;
 export const travelPosesOn = (): boolean => feel('travel.poses', TRAVEL_POSES) >= 0.5;
 export const travelFlowOn = (): boolean => feel('travel.flow', TRAVEL_FLOW) >= 0.5;

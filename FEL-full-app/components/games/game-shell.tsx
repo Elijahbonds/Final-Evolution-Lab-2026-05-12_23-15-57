@@ -62,6 +62,7 @@ import { FocusGradeCard } from '@/components/progress/focus-grade-card';
 import { ChallengesCard } from '@/components/progress/challenges-card';
 import { CHALLENGE_MODES } from '@/lib/progress/challenges';
 import { challengesOn, focusGradeOn } from '@/lib/progress/switches';
+import { phase7ModeAllowed } from '@/lib/ui/phase7/guard';
 import { ReputationRunFeed } from '@/components/reputation/when-on';   // quality pass 14: the end card counts an accepted run toward Reputation (rep.reputation, 0 = off)
 import { TournamentRunFeed } from '@/components/tournaments/when-on';   // quality pass 21: the end card counts an accepted run as the next bracket game of a solo tournament (tourney.solo, 0 = off)
 import { tournamentsOn } from '@/lib/tournaments/switches';
@@ -196,6 +197,7 @@ function GameShellInner({
   const signatureFlag = searchParams.get('signature');
   const arenaMatchId = searchParams.get('arena');
   const mpCode = searchParams.get('mp');   // pass 5 phase 5: an async challenge code — accept it with this run's session
+  const keptEnd = !phase7ModeAllowed(mode);   // lane/switch-on-2: the Dunk Contest, Dunk Duel, Karate Endless and Physics Arena keep their end card as it was (runs still count)
   const challengeCode = searchParams.get('c'); // K-factor challenge link: /c/<code> -> /play/<mode>?c=<code>
   const carnivalFlag = searchParams.get('carnival');
   // ECONOMY-SESSIONS-HARDEN: an agent or playtest run is started as one, so the server records it and pays nothing
@@ -932,7 +934,7 @@ function GameShellInner({
               onReplay={replay}
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
-              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{focusGradeOn() && !arenaRefused && <FocusGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{challengesOn() && !arenaRefused && CHALLENGE_MODES.includes(mode) && <ChallengesCard mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} />}{reputationOn() && !arenaRefused && <ReputationRunFeed mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} versusPlayer={Boolean(arenaMatchId)} />}{tournamentsOn() && !arenaRefused && !arenaMatchId && <TournamentRunFeed mode={mode} run={result} recap={recap} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
+              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{focusGradeOn() && !keptEnd && !arenaRefused && <FocusGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{challengesOn() && !arenaRefused && CHALLENGE_MODES.includes(mode) && <ChallengesCard quiet={keptEnd} mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} />}{reputationOn() && !arenaRefused && <ReputationRunFeed quiet={keptEnd} mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} versusPlayer={Boolean(arenaMatchId)} />}{tournamentsOn() && !arenaRefused && !arenaMatchId && <TournamentRunFeed mode={mode} run={result} recap={recap} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
               extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />

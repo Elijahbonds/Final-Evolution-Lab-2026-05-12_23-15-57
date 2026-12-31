@@ -97,7 +97,7 @@ function walkingLunge(name: string, arms: Pose): Builder {
   const go = (front: Side, z0: number): Pose => {
     const back = other(front);
     return {
-      bones: { ...STAND, Spine: [2, 0, 0], [`${front}UpLeg`]: [-40, 0, 0], [`${back}Foot`]: [-20, 0, 0] } as Record<string, Deg3>,
+      bones: { ...STAND, Spine: [2, 0, 0], [`${front}UpLeg`]: [-40, 0, 0], [`${back}Foot`]: [16, 0, 0] } as Record<string, Deg3>,
       feet: { [front]: [sx(front, 0.13), ANKLE + 0.12, z0 + 0.36], [back]: [sx(back, 0.12), ANKLE + 0.04, z0 + 0.04] } as Pair,
       kneePoles: bothDir(0.1, 0, 1), ...arms, hipsY: -0.06, hipsZ: z0 + 0.14,
     };
@@ -110,12 +110,14 @@ function walkingLunge(name: string, arms: Pose): Builder {
     keys.push(at(stand(z), t + 1.75, true));
     t += 1.75;
   }
-  // walk back: four steps
-  for (let i = 1; i <= 4; i++) {
-    const zz = z * (1 - i / 4);
-    keys.push(at(stand(zz), t + i * 0.5, i === 4));
+  // back to the start in steps, one foot after the other (both feet glided back together)
+  const n = 4;
+  for (let i = 1; i <= n; i++) {
+    const was = z * (1 - (i - 1) / n), now = z * (1 - i / n), s: Side = i % 2 ? 'Right' : 'Left', mid = (was + now) / 2, half = stand(mid);
+    keys.push(at({ ...half, bones: { ...STAND, Hips: [2, 0, 0] }, feet: { [s]: [sx(s, 0.12), ANKLE, now + 0.04], [other(s)]: [sx(other(s), 0.12), ANKLE, was + 0.04] } as Pair, hipsY: -0.05 }, t + 0.45), at({ ...stand(now), hipsY: i === n ? 0 : -0.03 }, t + 0.9, i === n));
+    t += 0.9;
   }
-  return (scene, sk) => run(scene, sk, name, t + 2.4, keys);
+  return (scene, sk) => run(scene, sk, name, t + 0.4, keys);
 }
 
 /** ex_side_split_squat_bar (the barbell side split squat) — the bar on the back, the feet wide, the lead foot turned out: the
@@ -249,8 +251,8 @@ const T_HANDS = both(0.72, 0.05, 0.30), T_POLES = bothDir(0.2, 1, 0.2);
 const proneLift = (name: string, hands: Pair, poles: Pair, h: number): Builder => (scene, sk) => run(scene, sk, name, 2.4, [at(proneArms(hands, poles, 0), 0, true), at(proneArms(hands, poles, h), 0.7, true), at(proneArms(hands, poles, h), 1.5, true)], true);
 /** ex_prone_yt (the prone Y-T raise) — face down: the arms lift in a Y, lower; then out in a T, lift, lower: one rep. */
 const proneYT: Builder = (scene, sk) => run(scene, sk, 'ex_prone_yt', 4.8, [
-  at(proneArms(Y_HANDS, Y_POLES, 0), 0, true), at(proneArms(Y_HANDS, Y_POLES, 0.12), 0.7, true), at(proneArms(Y_HANDS, Y_POLES, 0.12), 1.3, true), at(proneArms(Y_HANDS, Y_POLES, 0), 1.9, true),
-  at(proneArms(T_HANDS, T_POLES, 0), 2.5, true), at(proneArms(T_HANDS, T_POLES, 0.12), 3.1, true), at(proneArms(T_HANDS, T_POLES, 0.12), 3.7, true), at(proneArms(T_HANDS, T_POLES, 0), 4.2, true),
+  at(proneArms(Y_HANDS, Y_POLES, 0), 0, true), at(proneArms(Y_HANDS, Y_POLES, 0.12), 0.7, true), at(proneArms(Y_HANDS, Y_POLES, 0.12), 1.3, true), at(proneArms(Y_HANDS, Y_POLES, 0.04), 1.8), at(proneArms(both(0.60, 0.05, 0.64), bothDir(0.25, 1, 0.25), 0.07), 2.15),   // (the hands stay off the floor from one letter to the other: they were dragged along it)
+  at(proneArms(T_HANDS, T_POLES, 0.04), 2.5), at(proneArms(T_HANDS, T_POLES, 0.12), 3.1, true), at(proneArms(T_HANDS, T_POLES, 0.12), 3.7, true), at(proneArms(T_HANDS, T_POLES, 0.05), 4.1), at(proneArms(both(0.60, 0.05, 0.64), bothDir(0.25, 1, 0.25), 0.07), 4.45),
 ], true);
 
 // ── rows and pulls ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -494,7 +496,7 @@ const legPress: Builder = (scene, sk) => {
  *  the handles at the shoulders (demo.ts PROP_SHAPES hackpad): down to the depth the back stays flat on the pad, the knees out
  *  over the laces, and drive back up. */
 const hackSquat: Builder = (scene, sk) => {
-  const feet = both(0.15, ANKLE, 0.30), hands: Pair = { Left: [0.02, 0.02, 0.06], Right: [-0.02, 0.02, 0.06] };
+  const feet = both(0.15, ANKLE, 0.30), hands: Pair = { Left: [-0.03, -0.07, 0.14], Right: [0.03, -0.07, 0.14] };
   const top: Pose = { bones: { Hips: [-14, 0, 0], Spine: [0, 0, 0], Neck: [12, 0, 0] }, feet, kneePoles: bothDir(0.35, 0, 1), rel: hands, poles: bothDir(0.5, -1, 0), hipsY: -0.04, hipsZ: -0.02 };
   const low: Pose = { ...top, bones: { ...top.bones, Hips: [-10, 0, 0], LeftFoot: [-30, 0, 0], RightFoot: [-30, 0, 0] }, hipsY: -0.46, hipsZ: -0.18 };
   return rep(scene, sk, 'ex_hack_squat', top, low, 1.1, 0.2, 0.9, 0.35);
@@ -503,7 +505,7 @@ const hackSquat: Builder = (scene, sk) => {
  *  long overhead, the top hand on the floor in front: the weight eases onto the roller, the body rocking a little up and down
  *  the side of the back. */
 const latSmr: Builder = (scene, sk) => {
-  const p = (dz: number): Pose => turn({ ...SIDE_LYING_BASE, hands: { Right: [0.04, 0.10, -0.94 + dz], Left: [0.34, 0.05, -0.30 + dz] }, poles: { Right: [0, 1, 0], Left: [0.3, 1, 0] }, hipsY: -0.64, hipsZ: dz });
+  const p = (dz: number): Pose => turn({ ...SIDE_LYING_BASE, hands: { Right: [0.04, 0.12, -0.94 + dz], Left: [0.36, 0.05, -0.27] }, poles: { Right: [0, 1, 0], Left: [0.3, 1, 0] }, hipsY: -0.64, hipsZ: dz });
   return run(scene, sk, 'ex_lat_smr', 3.6, [at(p(-0.05), 0, true), at(p(0.05), 1.7, true)], true);
 };
 /** ex_copenhagen_long (the long-lever Copenhagen plank) — on the right forearm, the top foot on a bench (demo.ts PROP_SHAPES
@@ -542,8 +544,8 @@ const hipRotLiftoffSeat: Builder = (scene, sk) => {
  *  pause, and the bar is pulled back to the start with the arms long. */
 const rolloutKnees: Builder = (scene, sk) => {
   const legs = { feet: both(0.12, 0.09, -0.42), kneePoles: bothDir(0, -1, 0.1) };
-  const start: Pose = { bones: { Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-34, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 0.44), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.42, hipsZ: -0.02 };
-  const out: Pose = { bones: { Hips: [100, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 1.06), poles: bothDir(0.3, 1, 0), hipsY: -0.56, hipsZ: 0.10 };
+  const start: Pose = { bones: { Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-34, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.215, 0.44), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.42, hipsZ: -0.02 };
+  const out: Pose = { bones: { Hips: [100, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.215, 1.14), poles: bothDir(0.3, 1, 0), hipsY: -0.56, hipsZ: 0.10 };
   return run(scene, sk, 'ex_rollout_knees', 3.4, [at(start, 0, true), at(start, 0.3, true), at(out, 1.5, true), at(out, 1.9, true), at(start, 3.0, true)], true);
 };
 /** ex_jefferson_curl (the loaded Jefferson curl) — standing on a box (demo.ts PROP_SHAPES stepbox) with a very light bell hanging

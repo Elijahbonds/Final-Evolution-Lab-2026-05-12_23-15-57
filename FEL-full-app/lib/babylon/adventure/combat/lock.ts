@@ -79,6 +79,15 @@ export function lockCandidates(self: AdventureActor, world: AdventureWorld, part
   return out;
 }
 
+/** A press or a flick never takes an anchor (a rim, a light, a skitter) while a living foe is in reach; with none, it still may (the chasm's chain). */
+export function foesFirst(cands: LockCandidate[], anchor: (id: ActorId) => boolean): LockCandidate[] {
+  return cands.some((c) => !anchor(c.actorId)) ? cands.filter((c) => !anchor(c.actorId)) : cands;
+}
+
+/** The HUD's line for a lock: who, which part, and the health left. An anchor has no health to beat, so no number. */
+export const lockLine = (t: Pick<AdventureActor, 'kind' | 'stats'>, part: string | undefined, anchor: boolean): string =>
+  `${t.kind === 'boss' ? 'BOSS' : 'TARGET'}${part ? ` · ${part.toUpperCase()}` : ''}${anchor ? '' : ` ${Math.round(t.stats.hp.cur)}`}`;
+
 /**
  * The best candidate for a fresh lock: the one nearest the screen centre (the camera's forward) and nearest the body,
  * among those on screen. With nothing on screen, the nearest anywhere in range (a lock press never does nothing when
@@ -100,7 +109,7 @@ export function pickLock(self: Pick<AdventureActor, 'pos'>, camYaw: number, cand
 }
 
 /** What the player is asking for (combat.lockAim): where the stick is pushed (null = not), where the view looks, who is about to strike. */
-export interface LockAsk { camYaw: number; pushYaw: number | null; dangerous: (id: ActorId) => boolean; onScreen: (x: number, z: number) => boolean; maxAngle?: number; maxDist?: number; skip?: ActorId | null; /** nobody pressed: the lock goes on by itself */ auto?: boolean }
+export interface LockAsk { camYaw: number; pushYaw: number | null; dangerous: (id: ActorId) => boolean; onScreen: (x: number, z: number) => boolean; maxAngle?: number; maxDist?: number; skip?: ActorId | null; /** nobody pressed: the lock goes on by itself */ auto?: boolean; /** only these */ only?: (id: ActorId) => boolean }
 /**
  * combat.lockAim: the enemy a player means. Pushing the stick at one says so; with the stick at rest it is the one looked at. Then what is
  * near, and what is about to hit. The nearest anywhere when nothing is in front (unless `maxAngle` says a lock may also be nothing). -1 = none.
@@ -110,7 +119,7 @@ export function pickLockAim(self: Pick<AdventureActor, 'pos'>, ask: LockAsk, can
   let best = -1, bestS = Infinity, nearest = -1, nearestD = Infinity;
   for (let i = 0; i < cands.length; i++) {
     const c = cands[i];
-    if (c.part || c.actorId === ask.skip || (ask.maxDist !== undefined && c.dist > ask.maxDist)) continue;
+    if (c.part || c.actorId === ask.skip || (ask.only && !ask.only(c.actorId)) || (ask.maxDist !== undefined && c.dist > ask.maxDist)) continue;
     const ang = c.dist < 0.4 ? 0 : Math.abs(wrap(yawTo(self.pos.x, self.pos.z, c.x, c.z) - yaw));
     if (ask.maxAngle !== undefined && ang > ask.maxAngle) continue;
     const extra = (c.harmless ? LOCK.harmlessM : 0) + (ask.onScreen(c.x, c.z) ? 0 : w.offScreenM) + (ask.auto && c.y - self.pos.y > w.highAboveM ? w.highM : 0) - (c.dist < w.parryM && ask.dangerous(c.actorId) ? w.dangerM : 0);

@@ -17,8 +17,8 @@
 
 import { feel } from '@/lib/feel-panel/feel';
 
-export const ROAM_ENCOUNTERS = 0;
-export const ROAM_CHALLENGES = 0;
+export const ROAM_ENCOUNTERS = 1;
+export const ROAM_CHALLENGES = 1;
 
 /** The most roaming foes in the world at once. */
 export const ROAM_MAX_LIVE = 5;

@@ -30,6 +30,7 @@ import { CH3, CH3_ADD } from './ch3';
 import { withExtraEncounters, type ExtraEncounter } from './extraEncounters';
 import { SIDE_STORIES, sideEncounters } from './sideData';
 import { SideStoryDirector } from './sideDirector';
+import { sideEnding, sideUi } from './sideUi';   // quality pass 30 (wave 8): the tracker and the end card, bound only with side stories on
 import { sideStoriesOn, type SideStory } from './sideStories';
 import { Trainer, trainerOn } from './trainer';   // lane/open-fire
 
@@ -49,7 +50,7 @@ export interface StorySessionOptions {
   onWarp?: () => void;
   index?: StoryIndex;
   map?: StoryMap;
-  /** quality pass 24: side stories on or off for this session (default: the `advStory.sideStories` knob, which ships 0). */
+  /** quality pass 24: side stories on or off for this session (default: the `advStory.sideStories` knob, which ships 1). */
   sideStories?: boolean;
   /** quality pass 24: the side stories to offer (default: the two drafts, story/sideData.ts). */
   sideStoryData?: readonly SideStory[];
@@ -59,8 +60,8 @@ export interface StorySessionOptions {
 
 /**
  * quality pass 24: the encounters the story's add-ons bring, for a map that plays `index`: Chapter 3's while the index lists it
- * (story.ch3), the side stories' while they are on (advStory.sideStories). Both ship off, so this is empty and the map is the one
- * `buildStoryMap()` always built.
+ * (story.ch3), the side stories' while they are on (advStory.sideStories). With both off this is empty and the map is the
+ * one `buildStoryMap()` always built.
  */
 export function storyExtraEncounters(index: StoryIndex, side: boolean, stories: readonly SideStory[] = SIDE_STORIES): ExtraEncounter[] {
   return [
@@ -86,7 +87,7 @@ export class StorySession {
   readonly index: StoryIndex;
   /** lane/story-ch2: Chapter 2's storm, callers, wall, shadow and friend (world/ch2/storm.ts), when the map has World 2. */
   readonly ch2: Ch2Director | null = null;
-  /** quality pass 24 (advStory.sideStories, ships 0): the side stories of this session; null while the switch is off. */
+  /** quality pass 24 (advStory.sideStories, ships 1): the side stories of this session; null while the switch is off. */
   readonly side: SideStoryDirector | null = null;
   /** lane/open-fire (story.trainer): who teaches the spells no chapter does; null = off, as before. */
   readonly trainer: Trainer | null = null;
@@ -170,7 +171,10 @@ export class StorySession {
         playerPos: () => runtime!.playerPos(), playerGrounded: () => runtime!.playerGrounded(), spawnPos: (w, sp) => runtime!.spawnPos(w, sp),
         bond: () => this.host.partnerDefNow()?.bond ?? 0, reputationStep: o.reputationStep ?? (() => 0),
         grantXp: (n) => runtime!.grantXp(n), storyFuse: () => runtime!.storyFuse(),
+        // quality pass 30 (wave 8): the side story's end card (story/sideUi.ts). Not a chapter's: the page stamps no chapter pay for it.
+        onDone: (st, xp) => sideUi.finish(sideEnding(st, xp, this.host.progressSave().player.level)),
       });
+      sideUi.bind(this.side);   // the pause screen's tracker asks this director for its rows
     }
     if (trainerOn()) {   // lane/open-fire
       const host = this.host;
@@ -250,7 +254,7 @@ export class StorySession {
     return k === 0;
   }
 
-  dispose(): void { this.offTrainer?.(); this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
+  dispose(): void { this.offTrainer?.(); sideUi.unbind(this.side); this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
 
   private persist(reason: 'beat' | 'checkpoint' | 'chapter'): void { this.onSave?.(this.host.progressSave(), reason); }
 

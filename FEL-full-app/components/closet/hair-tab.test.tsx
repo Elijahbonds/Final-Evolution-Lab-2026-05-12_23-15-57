@@ -34,14 +34,14 @@ describe('the Hair tab', () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Goatee</);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Beads</);
     expect(html).toMatch(/disabled=""[^>]*>Clips</);   // clips do not fit braids
-    expect(html).toContain('Accessory colour');
-    expect(html).toContain('Second colour');
+    expect(html).toContain('Accessory color');
+    expect(html).toContain('Second color');
     expect(html).toContain('Same as hair');
   });
   it('a covering is cloth: its colours are the wrap and the trim, and it takes no accessories', () => {
     const html = render({ style: 'Hijab', extras: { colour2: '#FFFFFF' } });
-    expect(html).toContain('Wrap colour');
-    expect(html).toContain('Trim colour');
+    expect(html).toContain('Wrap color');
+    expect(html).toContain('Trim color');
     expect(html).not.toContain('Accessories');
     expect(html).not.toContain('Under-layer');
   });

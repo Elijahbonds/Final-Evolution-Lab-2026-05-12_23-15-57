@@ -1,3 +1,4 @@
+import { v2GlassPageProps } from '@/lib/ui/visualV2Glass';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
@@ -27,7 +28,7 @@ export default async function WalletPage() {
   const shardCopy = shardSaleCopy(purchasesEnabledFromEnv() && allowlistPermits('shards'));
   const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} Lab Credits`;
   return (
-    <div className="min-h-screen bg-fel-bg">
+    <div {...v2GlassPageProps('menu')} className="min-h-screen bg-fel-bg">
       <StoreTabs current="/wallet" />
       <main className={L.page}>
         <p className={L.eyebrow}>Wallet</p>

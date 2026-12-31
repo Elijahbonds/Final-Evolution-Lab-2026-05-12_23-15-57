@@ -2,6 +2,7 @@
 // (FootPlanting, on every spawned body) both solved the planted leg on every frame of the lock, each to its own pin, and the foot left the
 // lock's pin for the layer's in one frame when the lock ran out. The lock claims its leg now; the layer stands off and takes the foot over
 // from the lock's pin. A two-legged rig on a NullEngine, its "clip" re-posing the legs every frame while the root skates forward.
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { describe, expect, it } from 'vitest';
 import { Bone, Matrix, MeshBuilder, NullEngine, Quaternion, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
 import { mountFootPlanting, claimLeg, releaseLeg, legClaimed } from './FootPlanting';
@@ -74,6 +75,8 @@ describe('S30: one leg-IK writer during a plant', () => {
     r.dispose();
   });
   it('FootPlant (the dribbler\'s plant-and-cut lock) claims the leg it pins for its window and releases it', () => {
+    // this stick leg stands at 98 % of its length, and anim.polishKnee (on since 2026-12-30) holds a foot only to HOLD_REACH, 97 %: the lock itself is what is tested here
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishKnee', 0);
     const r = rig();
     for (let i = 0; i < 6; i++) r.frame();
     const lock = new FootPlant(r.sk, r.mesh as never);
@@ -85,7 +88,7 @@ describe('S30: one leg-IK writer during a plant', () => {
     expect(Math.hypot(r.ankle(side).x - held.x, r.ankle(side).z - held.z)).toBeLessThan(0.005);   // the lock holds it in the world
     for (let i = 0; i < 12; i++) { r.frame(); lock.update(1 / 60); }   // past PLANT_LOCK_SEC
     expect(lock.active).toBe(false);
-    expect(legClaimed(r.sk, side)).toBe(false);
+    expect(legClaimed(r.sk, side)).toBe(false); resetFeelForTests();
     lock.dispose();
     r.dispose();
   });

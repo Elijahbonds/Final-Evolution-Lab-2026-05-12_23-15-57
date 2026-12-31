@@ -104,7 +104,10 @@ function noiseCanvas(tex: DynamicTexture, size: number, paint: (n: (x: number, y
 
 class SwayPlugin extends MaterialPluginBase {
   t = 0; amp = 0;
-  constructor(material: Material, readonly height: number, readonly base: number) { super(material, 'W1Sway', 210, {}, true, true); }
+  constructor(material: Material, readonly height: number, readonly base: number) { super(material, 'W1Sway', 210, { FEL_W1_SWAY: false }, true, true); }
+  /** Its own mark on the shader: the baked light is added after it, and the engine marks the plugin added last only. Without this a rock was handed a tree's shader, its buffer too small for the
+   *  sway, and was not drawn (a phone, 2026-12-30). */
+  prepareDefines(d: Record<string, unknown>): void { d.FEL_W1_SWAY = true; }
   getClassName(): string { return 'W1SwayPlugin'; }
   isCompatible(): boolean { return true; }
   getUniforms() { return { ubo: [{ name: 'w1SwayT', size: 1, type: 'float' }, { name: 'w1SwayAmp', size: 1, type: 'float' }, { name: 'w1SwayH', size: 1, type: 'float' }] }; }

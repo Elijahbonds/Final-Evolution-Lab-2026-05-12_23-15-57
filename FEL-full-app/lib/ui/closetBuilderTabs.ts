@@ -4,7 +4,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { CreatorDoc, PaintLayer, VoiceChoice } from '@/lib/creator/look/doc';
 
 /** ui.closetBuilderTabs: 1 = the Closet builder's ten tabs; 0 = today's Closet. */
-export const CLOSET_BUILDER_TABS = 0;
+export const CLOSET_BUILDER_TABS = 1;
 
 /** Whether the ten-tab builder is on (the feel panel's value on this device). */
 export function builderTabsOn(): boolean {

@@ -246,18 +246,18 @@ export function createMuscleDeformationDriver(
   const angleOf = (name: string): number => {
     const b = tracked.get(name);
     if (!b) return 0;
-    return relativeAngleRad(b.restQ, readNodeQuat(b.node));
+    return relativeAngleRad(b.restQ, b.node.rotationQuaternion ?? readNodeQuat(b.node));
   };
 
-  const applyScale = (name: string, mult: readonly [number, number, number]): void => {
-    const b = tracked.get(name);
-    if (!b) return;
-    b.node.scaling.set(
-      b.restScale.x * mult[0],
-      b.restScale.y * mult[1],
-      b.restScale.z * mult[2],
-    );
+  // lane/art-on: the same numbers as crossSectionScale and compensatedCrossScale give, written into the bone with no garbage (every body, every frame)
+  const setCross = (b: TrackedBone, axis: AxisIndex, cross: number): void => {
+    b.node.scaling.set(b.restScale.x * (axis === 0 ? 1 : cross), b.restScale.y * (axis === 1 ? 1 : cross), b.restScale.z * (axis === 2 ? 1 : cross));
   };
+  const clamp = (v: number, lo: number): number => Math.max(lo, Math.min(MAX_VOLUME_SCALE, v));
+  const sides = (['Left', 'Right'] as const).map((p) => ({
+    left: p === 'Left', shoulder: tracked.get(`${p}Shoulder`), arm: tracked.get(`${p}Arm`), foreArm: tracked.get(`${p}ForeArm`), hand: tracked.get(`${p}Hand`),
+    upLeg: tracked.get(`${p}UpLeg`), leg: tracked.get(`${p}Leg`), foot: tracked.get(`${p}Foot`),
+  }));
 
   const driver: MuscleDeformationDriver = {
     trackedBones: tracked.size,
@@ -276,42 +276,28 @@ export function createMuscleDeformationDriver(
       driver.lastActivations = activations;
 
       // Arms (Left & Right): shoulder cap + deltoid/bicep upper arm + forearm, compensated at hand so hands stay 1.0x.
-      const sides = [
-        { p: 'Left', deltoid: activations.deltoidL, bicep: activations.bicepL, forearm: activations.forearmL, quad: activations.quadL, calf: activations.calfL },
-        { p: 'Right', deltoid: activations.deltoidR, bicep: activations.bicepR, forearm: activations.forearmR, quad: activations.quadR, calf: activations.calfR },
-      ] as const;
-
       for (const s of sides) {
-        const shoulderCross = 1 + 0.06 * s.deltoid;
-        const armCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.10 * s.deltoid + 0.12 * s.bicep);
-        const forearmCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.10 * s.forearm);
-
-        const shoulderBone = tracked.get(`${s.p}Shoulder`);
-        const armBone = tracked.get(`${s.p}Arm`);
-        const foreArmBone = tracked.get(`${s.p}ForeArm`);
-        const handBone = tracked.get(`${s.p}Hand`);
-
-        if (shoulderBone) applyScale(`${s.p}Shoulder`, crossSectionScale(shoulderBone.longAxis, shoulderCross));
-        const armParentCross = shoulderBone ? shoulderCross : 1;
-        if (armBone) applyScale(`${s.p}Arm`, compensatedCrossScale(armBone.longAxis, armCross, armParentCross));
-        const foreArmParentCross = armBone ? armCross : armParentCross;
-        if (foreArmBone) applyScale(`${s.p}ForeArm`, compensatedCrossScale(foreArmBone.longAxis, forearmCross, foreArmParentCross));
-        const handParentCross = foreArmBone ? forearmCross : foreArmParentCross;
-        if (handBone) applyScale(`${s.p}Hand`, compensatedCrossScale((foreArmBone ?? armBone ?? handBone).longAxis, 1, handParentCross));
+        const L = s.left, a = activations, deltoid = L ? a.deltoidL : a.deltoidR, bicep = L ? a.bicepL : a.bicepR, forearm = L ? a.forearmL : a.forearmR;
+        const quad = L ? a.quadL : a.quadR, calf = L ? a.calfL : a.calfR;
+        const shoulderCross = 1 + 0.06 * deltoid;
+        const armCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.10 * deltoid + 0.12 * bicep);
+        const forearmCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.10 * forearm);
+        if (s.shoulder) setCross(s.shoulder, s.shoulder.longAxis, clamp(shoulderCross, MIN_CHILD_COMP_SCALE));
+        const armParent = s.shoulder ? shoulderCross : 1;
+        if (s.arm) setCross(s.arm, s.arm.longAxis, clamp(clamp(armCross, 1) / armParent, MIN_CHILD_COMP_SCALE));
+        const foreArmParent = s.arm ? armCross : armParent;
+        if (s.foreArm) setCross(s.foreArm, s.foreArm.longAxis, clamp(clamp(forearmCross, 1) / foreArmParent, MIN_CHILD_COMP_SCALE));
+        const handParent = s.foreArm ? forearmCross : foreArmParent;
+        if (s.hand) setCross(s.hand, (s.foreArm ?? s.arm ?? s.hand).longAxis, clamp(1 / handParent, MIN_CHILD_COMP_SCALE));
 
         // Legs (Left & Right): quads/hamstrings + calves/knees, compensated at foot so feet stay 1.0x.
-        const thighCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.11 * s.quad);
-        const shinCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.09 * s.calf);
-
-        const upLegBone = tracked.get(`${s.p}UpLeg`);
-        const legBone = tracked.get(`${s.p}Leg`);
-        const footBone = tracked.get(`${s.p}Foot`);
-
-        if (upLegBone) applyScale(`${s.p}UpLeg`, crossSectionScale(upLegBone.longAxis, thighCross));
-        const legParentCross = upLegBone ? thighCross : 1;
-        if (legBone) applyScale(`${s.p}Leg`, compensatedCrossScale(legBone.longAxis, shinCross, legParentCross));
-        const footParentCross = legBone ? shinCross : legParentCross;
-        if (footBone) applyScale(`${s.p}Foot`, compensatedCrossScale((legBone ?? upLegBone ?? footBone).longAxis, 1, footParentCross));
+        const thighCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.11 * quad);
+        const shinCross = Math.min(MAX_VOLUME_SCALE, 1 + 0.09 * calf);
+        if (s.upLeg) setCross(s.upLeg, s.upLeg.longAxis, clamp(thighCross, MIN_CHILD_COMP_SCALE));
+        const legParent = s.upLeg ? thighCross : 1;
+        if (s.leg) setCross(s.leg, s.leg.longAxis, clamp(clamp(shinCross, 1) / legParent, MIN_CHILD_COMP_SCALE));
+        const footParent = s.leg ? shinCross : legParent;
+        if (s.foot) setCross(s.foot, (s.leg ?? s.upLeg ?? s.foot).longAxis, clamp(1 / footParent, MIN_CHILD_COMP_SCALE));
       }
 
       for (const b of morphBindings) {

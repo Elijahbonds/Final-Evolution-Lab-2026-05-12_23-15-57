@@ -32,7 +32,7 @@ describe('the Clothing tab', () => {
     expect(count(html, /aria-label="Wear further in"/g)).toBe(3);
     expect(html).toMatch(/aria-label="Wear further in" title="Wear further in" disabled=""/);   // the innermost cannot go further in
     // the bottom's editor: leg, rise, waistband, fit, flare, both colours and where the second goes
-    for (const l of ['Leg', 'Rise', 'Waistband', 'Fit', 'Flare', 'Piece colour', 'Second colour', 'Where']) expect(html, l).toContain(`aria-label="${l}"`);
+    for (const l of ['Leg', 'Rise', 'Waistband', 'Fit', 'Flare', 'Piece color', 'Second color', 'Where']) expect(html, l).toContain(`aria-label="${l}"`);
     expect(html).not.toContain('aria-label="Sleeves"');
     expect(html).toMatch(/aria-pressed="true"[^>]*>Ankle</);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Side stripe</);

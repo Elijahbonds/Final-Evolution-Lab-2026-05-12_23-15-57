@@ -12,6 +12,7 @@ import { Mesh, TransformNode, VertexData, type Scene } from '@babylonjs/core';
 import { buildHome, buildLeaf, type BuildLook, type HomeGeometry } from './build';
 import { CELL, cellX, cellZ, edgePoint, floorCells, frontDoor, insideAt, type BuildDoc } from './doc';
 import type { Kit } from './kitFile';
+import type { Gaze } from './sides';
 import { turnXZ, walkBoxes } from './plan';
 import { block, type BlockPiece } from '@/lib/babylon/adventure/world/pieces';
 import { storeys } from './upstairs';
@@ -47,6 +48,8 @@ export function camShare(you: readonly [number, number], cam: readonly [number, 
   return k;
 }
 
+/** Frames a room stays drawn after it could last be seen. */
+const ROOM_REST_FRAMES = 4;
 export interface WalkIn {
   /** On this building's floor now. */
   readonly indoors: boolean;
@@ -56,13 +59,15 @@ export interface WalkIn {
   draw(d: BuildDoc, look: Pick<BuildLook, 'trophies' | 'live' | 'skip' | 'night'>, what?: 'room' | 'all'): void;
   /** `floor`: the floor you are on (upstairs.ts nextStorey; ON_ROOF: over the house, not in it). */
   frame(dt: number, x: number, z: number, camX: number, camZ: number, floor?: number): void;
+  /** The eye is here for this picture (layersView look): after every camera has had its word. */
+  look(x: number, y: number, z: number, gaze?: Gaze | null): void;
   tris(): number;
   dispose(): void;
 }
 export function mountWalkIn(o: { scene: Scene; parent: TransformNode; kit: Kit; phone: boolean; out: HomeSkin; inn(): HomeSkin; stand: Stand; name: string; doc: BuildDoc; look: Pick<BuildLook, 'trophies' | 'live' | 'skip' | 'night'>; /** The house's shell is ours (true) or whoever drew it takes it back (false). */ onReady(v: boolean): void }): WalkIn {
   const root = new TransformNode(`${o.name}_walk`, o.scene); root.parent = o.parent; root.position.set(o.stand.x, o.stand.y ?? 0, o.stand.z); root.rotation.y = (o.stand.t * Math.PI) / 2;
   root.computeWorldMatrix(true);
-  let d = o.doc, look = o.look, cells = floorCells(d), door = frontDoor(d), step = 0, indoors = false, melt = 0, back = 0, swing = 0, aside = 0, tall = storeys(d) > 1, high = 0, open2 = 0;
+  let d = o.doc, look = o.look, cells = floorCells(d), door = frontDoor(d), step = 0, indoors = false, melt = 0, back = 0, swing = 0, aside = 0, rested = 0, resting = false, tall = storeys(d) > 1, high = 0, open2 = 0;
   let shell: LayersView | null = null, room: LayersView | null = null, wall: LayersView | null = null, upper: LayersView | null = null, room2: LayersView | null = null, leaf: TransformNode | null = null, leafMeshes: Mesh[] = [];
   const view = (n: string): LayersView => { const v = layersView(o.scene, n === 'shell' || n === 'upper' ? o.out : o.inn(), o.phone, `${o.name}_${n}`); v.root.parent = root; if (n !== 'shell' && n !== 'upper') v.root.position.y = WALK.lift; v.root.computeWorldMatrix(true); return v; };
   const openIds = (): ReadonlySet<string> => new Set(door ? [door.id] : []);
@@ -90,7 +95,7 @@ export function mountWalkIn(o: { scene: Scene; parent: TransformNode; kit: Kit; 
     get indoors() { return indoors; }, get ready() { return step >= 3; },
     draw(doc, l, what = 'all') {
       const moved = doc !== d; d = doc; look = l; if (moved) { cells = floorCells(d); door = frontDoor(d); tall = storeys(d) > 1; }
-      if (step > 0 && what === 'all') { drawShell(); drawLeaf(); } if (step > 1) drawRoom();
+      if (step > 0 && what === 'all') { drawShell(); drawLeaf(); } if (step > 1) drawRoom(); rested = 0; resting = false; room?.root.setEnabled(true);
     },
     frame(dt, x, z, camX, camZ, floor = 0) {
       indoors = floor < 4 && indoorsAt(d, cells, o.stand, x, z);
@@ -104,8 +109,12 @@ export function mountWalkIn(o: { scene: Scene; parent: TransformNode; kit: Kit; 
       if (m !== melt) { melt = m; if (step >= 3) alpha(shell, 1 - melt); }
       if (b !== back) { back = b; alpha(wall, 1 - back); }
       if (s !== swing) { swing = s; turn(); }
+      // behind its shut door and its walls the room cannot be seen: it is drawn once there (so its first drawing is over with) and rests until the door moves
+      const wants = indoors || cam || melt > 0 || swing > 0; rested = wants ? 0 : rested + 1; const rest = step >= 3 && rested > ROOM_REST_FRAMES;
+      if (rest !== resting) { resting = rest; room?.root.setEnabled(!rest); if (rest) { wall?.root.setEnabled(false); room2?.root.setEnabled(false); } else { alpha(wall, 1 - back); alpha(room2, open2); } }
       if (a !== aside) { aside = a; for (const q of leafMeshes) { q.visibility = 1 - aside; q.setEnabled(aside < 0.99); } }   // you are in and the camera still behind you: the open door does not stand between
     },
+    look(x, y, z, gaze) { shell?.look(x, y, z, gaze); upper?.look(x, y, z, gaze); },
     tris: () => (shell?.tris() ?? 0) + (room?.tris() ?? 0) + (wall?.tris() ?? 0) + (upper?.tris() ?? 0) + (room2?.tris() ?? 0),
     dispose() { if (step >= 3) o.onReady(false); shell?.dispose(); room?.dispose(); wall?.dispose(); upper?.dispose(); room2?.dispose(); for (const m of leafMeshes) m.dispose(); leaf?.dispose(); root.dispose(); },
   };

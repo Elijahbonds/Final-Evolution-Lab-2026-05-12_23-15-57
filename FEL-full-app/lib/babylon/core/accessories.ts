@@ -23,14 +23,16 @@
 // that cannot be read yet (a spawn-in tween at scale 0.001, a rig before its first pose) gets the reference sizes and a
 // refit on the first frame it can be; a tube a shown top covers is trimmed to start past the top's edge, or hidden, by
 // bodyMask.trimTubesUnderTops once the wardrobe is known.
-import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3 } from '@babylonjs/core';
+import { skinFloats } from './skinFloats';
+import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3, VertexData } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
-import { bareBoneName, boneNode } from '../anim/boneLookup';
+import { bareBoneName, boneNode, findBone } from '../anim/boneLookup';
 import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
-import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
+import { bandFitOn, closeSeam, headLoop, LOOP_MID, loopMesh } from './headLoop';   // lane/story-people: the headband round the head that wears it
+import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld, mayMeasureNow, nextAfterRender } from './bodyMask';
 import { rigSafeFitOn, staleHeadJoint } from './rigSanity';   // quality pass 9 (chars.rigSafeFit, 0 = as before)
 
 export { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
@@ -200,8 +202,8 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   const limbPoints = (bone: string): Float32Array | null => {
     const P = skinP(); if (!P || !bodyMesh?.skeleton) return null;
     const hit = limbCache.get(bone); if (hit !== undefined) return hit;
-    const mi = bodyMesh.getVerticesData('matricesIndices'), mw = bodyMesh.getVerticesData('matricesWeights');
-    const mie = bodyMesh.getVerticesData('matricesIndicesExtra'), mwe = bodyMesh.getVerticesData('matricesWeightsExtra');
+    const mi = skinFloats(bodyMesh, 'matricesIndices'), mw = skinFloats(bodyMesh, 'matricesWeights');
+    const mie = skinFloats(bodyMesh, 'matricesIndicesExtra'), mwe = skinFloats(bodyMesh, 'matricesWeightsExtra');
     if (!mi || !mw) { limbCache.set(bone, null); return null; }
     const want = new Set<number>(); bodyMesh.skeleton.bones.forEach((b, i) => { if (bareBoneName(b.name) === bone) want.add(i); });
     if (!want.size) { limbCache.set(bone, null); return null; }
@@ -231,6 +233,7 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     return staleHeadJoint(h('Hips'), h('Neck'), h('Head'));
   })();
   const fitHeadband = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean; wide?: boolean }, P: Float32Array): boolean => {
+    if (!h.wide && bandFitOn(scene) && fitLoopBand(h, P)) return true;   // art.bandFit; a head that cannot be read so falls through to the ellipse
     if (ovalBand || h.wide) return fitOvalBand(h, P);   // the wide band is always the oval (a short tube round the head)
     const ring = headRing(P);
     const node = boneNode(skeleton, 'Head');
@@ -245,6 +248,31 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     const worldRot = Quaternion.RotationAxis(right, -0.12);
     const parentRot = new Quaternion(); Wm.decompose(undefined, parentRot);
     nm.rotationQuaternion = Quaternion.Inverse(parentRot).multiply(worldRot);
+    const i = made.indexOf(h.mesh); if (i >= 0) made.splice(i, 1);
+    h.mesh.dispose(); h.mesh = nm; h.fitted = true; made.push(nm);
+    return true;
+  };
+  /** lane/story-people (headLoop.ts): the band as a tube of cloth on the head's own shape, over the hair this body wears. */
+  const fitLoopBand = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }, P: Float32Array): boolean => {
+    const f = root ? root.getDirection(new Vector3(0, 0, 1)) : fwd.clone(); f.y = 0; if (f.lengthSquared() < 1e-8) f.copyFrom(fwd); f.normalize();
+    const r = Vector3.Cross(up, f).normalize(), node = boneNode(skeleton, 'Head'); if (!node) return false;
+    const hair: number[] = [];
+    for (const m of root?.getChildMeshes(false) ?? []) if (m.skeleton && m.isEnabled() && /hair/i.test(m.material?.name ?? '') && !/brow|lash/i.test(`${m.name} ${m.material?.name}`)) { const q = skinnedWorld(m as Mesh)?.P; if (q) for (let i = 0; i < q.length; i++) hair.push(q[i]); }
+    const l = headLoop(P, hair.length ? hair : null, r, f); if (!l) return false;
+    const d = loopMesh(l, r, f), vd = new VertexData(), n: number[] = []; VertexData.ComputeNormals(d.positions, d.indices, n); closeSeam(n);
+    const v = LOOP_MID * 3; if ((d.positions[v] - l.c.x) * n[v] + (d.positions[v + 2] - l.c.z) * n[v + 2] < 0) for (let i = 0; i < n.length; i++) n[i] = -n[i];   // the front of the middle row: out
+    vd.positions = d.positions; vd.indices = d.indices; vd.uvs = d.uvs; vd.normals = n;
+    const nm = new Mesh(h.mesh.name, scene); vd.applyToMesh(nm); node.computeWorldMatrix(true);
+    // Built in the world, kept in the head's space: by the skinning the points were read with, not by where the head's node stands now. On a body that has just arrived the two are centimetres
+    // apart (the pose moved on after the skin was drawn), and the band sat that much too low.
+    let back = Matrix.Invert(node.getWorldMatrix()), apart = 0; const bone = findBone(skeleton, 'Head');
+    if (bone && bodyMesh?.skeleton && bone.getTransformNode() === node) {
+      const own = findBone(bodyMesh.skeleton, 'Head') ?? bone, skinned = Matrix.FromArray(bodyMesh.skeleton.getTransformMatrices(bodyMesh), own.getIndex() * 16).multiply(bodyMesh.getWorldMatrix());
+      if (Math.abs(skinned.determinant()) > 1e-9) { const b = Matrix.Invert(skinned).multiply(own.getAbsoluteInverseBindMatrix()), p = new Vector3(l.c.x, l.c.y, l.c.z); apart = Vector3.Distance(Vector3.TransformCoordinates(p, b.multiply(node.getWorldMatrix())), p); back = b; }
+    }
+    nm.bakeTransformIntoVertices(back);
+    h.mat.backFaceCulling = false; nm.material = h.mat; nm.isPickable = false; nm.receiveShadows = false; nm.parent = node;
+    console.info(`[FEL-ACC] ${tag}: headband on the head's shape, ${(Math.min(...l.rings[1]) * 100).toFixed(1)} to ${(Math.max(...l.rings[1]) * 100).toFixed(1)} cm from its middle (${hair.length / 3} hair points; skin and node ${(apart * 1000).toFixed(0)} mm apart)`);
     const i = made.indexOf(h.mesh); if (i >= 0) made.splice(i, 1);
     h.mesh.dispose(); h.mesh = nm; h.fitted = true; made.push(nm);
     return true;
@@ -396,6 +424,7 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     const late = (): void => {
       try {
         if (disposed || bodyMesh.isDisposed()) return;
+        if (!mayMeasureNow(scene)) { nextAfterRender(scene, late); return; }   // lane/travel: another body's turn this frame
         skin = undefined; limbCache.clear();
         const P = isShrunk(bodyMesh) ? null : skinP();
         let changed = false, pending = false;

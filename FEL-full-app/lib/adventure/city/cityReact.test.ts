@@ -3,7 +3,8 @@
  * been seen; these pin the rules (which reaction, the caps, the memory, the lines), not how any of it looks.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
   ASIDE_M, BUMP_M, CITY_PEOPLE_GREET_LINES, CITY_PEOPLE_REACT, CITY_PEOPLE_REACT_CAP, CITY_PEOPLE_REACT_CAP_PHONE, CITY_PEOPLE_REACT_COOLDOWN_S,
   CITY_PEOPLE_REACT_RADIUS_M, CityReactor, LINE_GAP_S, PlayerWatch, REACT_KINDS, REACT_SECONDS, REP_MAX, REP_NEUTRAL, RUN_MPS, SPORT_HOLD_S,
@@ -34,9 +35,13 @@ class FakeStore implements MemoryStore {
   removeItem(k: string): void { this.removes++; this.data.delete(k); }
 }
 
+afterEach(() => resetFeelForTests());
+
 describe('quality pass 13: the switches', () => {
-  it('ship off, and the two that build on reacting need it', () => {
-    expect([CITY_PEOPLE_REACT, CITY_PEOPLE_REMEMBER, CITY_PEOPLE_GREET_LINES]).toEqual([0, 0, 0]);
+  it('ship on (owner 2026-12-30), off at 0, and the two that build on reacting need it', () => {
+    expect([CITY_PEOPLE_REACT, CITY_PEOPLE_REMEMBER, CITY_PEOPLE_GREET_LINES]).toEqual([1, 1, 1]);
+    expect([cityPeopleReactOn(), cityPeopleRememberOn(), cityPeopleGreetLinesOn()]).toEqual([true, true, true]);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('city.peopleReact', 0);
     expect([cityPeopleReactOn(), cityPeopleRememberOn(), cityPeopleGreetLinesOn()]).toEqual([false, false, false]);
     expect(cityReactCfg(false)).toEqual({ radius: CITY_PEOPLE_REACT_RADIUS_M, cap: CITY_PEOPLE_REACT_CAP, cooldown: CITY_PEOPLE_REACT_COOLDOWN_S, lines: false });
     expect(cityReactCfg(true).cap).toBe(CITY_PEOPLE_REACT_CAP_PHONE);
@@ -332,6 +337,7 @@ describe('quality pass 13: the view on city-c8\'s people', () => {
   const front = (st: typeof side, d: number): { x: number; z: number } => ({ x: mid(st).x + Math.sin(st.yaw) * d, z: mid(st).z + Math.cos(st.yaw) * d });
 
   it('SWITCHES OFF: nothing mounts, the storage is never touched, the page has no line', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('city.peopleReact', 0);
     const store = new FakeStore(), life = fakeLife();
     const seats = vi.spyOn(life, 'seats');
     expect(mountCityReact(null, { tier: 'desktop', life, player: { pos: { x: 0, z: 0 }, facingYaw: 0 }, store })).toBeNull();

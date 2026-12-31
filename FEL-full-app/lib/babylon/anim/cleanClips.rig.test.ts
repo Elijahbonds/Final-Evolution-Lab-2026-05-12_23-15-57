@@ -16,7 +16,7 @@ import { CLEAN_DIR, readyCleanDemo, CLEAN_CLIPS_ON, cleanClipsOn, cleanSuites, c
 
 const ROOT = join(__dirname, '..', '..', '..', 'public', 'models'), DIR = join(ROOT, 'clips', 'clean'), SUITES = readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 const PACKS = Object.fromEntries(SUITES.map((s) => [s, JSON.parse(readFileSync(join(DIR, `${s}.json`), 'utf8')) as CleanPack]));
-const PACKS_EX = JSON.parse(readFileSync(join(DIR, 'exercise', 'ex_burpee.json'), 'utf8')) as CleanPack;
+const PACKS_EX = JSON.parse(readFileSync(join(DIR, 'exercise', 'ex_quick_feet.json'), 'utf8')) as CleanPack;
 const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('anim.cleanClipsOn', 1); for (const s of ['core', 'hoops', 'dunk', 'soccer', 'football', 'combat', 'freerun', 'board']) setCleanPack(s, PACKS[s] ?? null); };
 afterEach(() => { resetFeelOverride('anim.cleanClipsOn'); setFeelUser(false); });
 const body = async (file: string, modeId = 'onevone') => {
@@ -32,9 +32,13 @@ const play = (sk: Skeleton, g: AnimationGroup, sec: number) => {
   for (const b of sk.bones) b.getTransformNode()?.computeWorldMatrix(true); return at;
 };
 
-describe('off', () => {
-  it('ships off: no suite is asked for, a body gets no swap', async () => {
-    const { scene, sk } = await body('fel-hero.glb'); expect(CLEAN_CLIPS_ON).toBe(0); expect(cleanClipsOn()).toBe(false); expect(cleanSuites(scene)).toEqual([]); expect(await cleanerFor(scene, sk)).toBeNull();
+describe('off, and the locked modes', () => {
+  it('ships on (owner, 2026-12-30); at 0 no suite is asked for and a body gets no swap', async () => {
+    const { scene, sk } = await body('fel-hero.glb'); expect(CLEAN_CLIPS_ON).toBe(1); expect(cleanClipsOn()).toBe(true); expect(cleanSuites(scene)).toContain('hoops');
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.cleanClipsOn', 0); expect(cleanSuites(scene)).toEqual([]);
+    // since the owner's "Yes to the picks" (2026-12-29) 1v1 and 3v3 ask for the four mended shoulder clips by themselves, and since 2026-12-30 for the three mended arm clips; nothing else, and no other mode
+    expect(await cleanerFor(scene, sk)).not.toBeNull(); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.shoulderClipsOn', 0); setFeelOverride('anim.armClipsOn', 0); expect(await cleanerFor(scene, sk)).toBeNull(); resetFeelOverride('anim.shoulderClipsOn'); resetFeelOverride('anim.armClipsOn'); setFeelOverride('anim.cleanClipsOn', 1);
+    for (const m of ['dunk', 'dunkduel', 'karate', 'physics_arena', 'physics_arena_3v3', 'physics_arena_soccer', 'horse']) { const o = await body('fel-hero.glb', m); expect(await cleanerFor(o.scene, o.sk), m).toBeNull(); }
   }, 60000);
   it('the Physics Arena is frozen: never asked, whatever the knob says', async () => { on(); const { scene } = await body('fel-hero.glb', 'physics_arena'); expect(cleanSuites(scene)).toEqual([]); }, 60000);
 });
@@ -72,10 +76,11 @@ describe.each([['fel-hero.glb', 1], ['players/hero-one/hero-one.glb', 1], ['riva
 });
 it('an exercise demo asks for its own small file, and only when it has one', async () => {
   const asked: string[] = []; vi.stubGlobal('fetch', async (u: string) => { asked.push(u); return { ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, '..', u), 'utf8')) as unknown }; });
-  await readyCleanDemo('ex_burpee'); expect(asked).toEqual([]); on();
+  setFeelUser(true); setFeelSession(null); setFeelOverride('anim.cleanClipsOn', 0); await readyCleanDemo('ex_quick_feet'); expect(asked).toEqual([]); on();
   await readyCleanDemo('ex_no_such_move'); expect(asked).toEqual([`${CLEAN_DIR}/exercise/index.json`]);
-  await readyCleanDemo('ex_burpee'); expect(asked[1]).toBe(`${CLEAN_DIR}/exercise/ex_burpee.json`);
+  await readyCleanDemo('ex_burpee'); expect(asked).toHaveLength(1);   // repaired by hand after its cleaned copy was made: that copy is gone (docs/CLEAN-CLIPS.md)
+  await readyCleanDemo('ex_quick_feet'); expect(asked[1]).toBe(`${CLEAN_DIR}/exercise/ex_quick_feet.json`);
   const { scene, sk } = await body('fel-hero.glb', 'library'), an = new CharacterAnimator(scene, []); an.refine = await cleanerFor(scene, sk);
-  expect(buildAuthoredClip(an, scene, sk, 'ex_burpee')).toBe(true); expect(PACKS_EX.clips.ex_burpee.keys.LeftFoot).toBeTruthy(); vi.unstubAllGlobals();
+  expect(buildAuthoredClip(an, scene, sk, 'ex_quick_feet')).toBe(true); expect(PACKS_EX.clips.ex_quick_feet.keys.LeftFoot).toBeTruthy(); vi.unstubAllGlobals();
 }, 60000);
 it('the folder is served', () => { expect(existsSync(DIR)).toBe(true); });

@@ -9,22 +9,12 @@ import {
   Skeleton,
   TransformNode,
 } from '@babylonjs/core';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import {
-  ANATOMICAL_SCULPT,
-  anatomicalSculptCopyOf,
-  anatomicalSculptLoadUrl,
-  anatomicalSculptOn,
-  SCULPT_AVAILABLE_SOURCES,
-  withoutAnatomicalSculpt,
-} from '@/lib/babylon/core/anatomicalSculptSwitch';
-import { CLEAN_RIGGING } from '@/lib/babylon/core/cleanRiggingSwitch';
+import { anatomicalSculptCopyOf, anatomicalSculptLoadUrl, anatomicalSculptOn, SCULPT_AVAILABLE_SOURCES, withoutAnatomicalSculpt } from '@/lib/babylon/core/anatomicalSculptSwitch';
 import { computeFloorDipLift, mountCleanRigging } from '@/lib/babylon/core/cleanRigging';
-import { STYLIZED_SHADING } from '@/lib/babylon/core/stylizedShadingSwitch';
-import { CLOTHING_FABRIC } from '@/lib/babylon/core/clothingFabricSwitch';
-import { HEIGHT_SILHOUETTE, isBuilderBodyUrl, isCoachBodyUrl } from '@/lib/babylon/core/heightSilhouetteSwitch';
-import { CLOSET_FACE_MORPHS } from '@/lib/babylon/core/faceMorphSwitch';
+import { isBuilderBodyUrl, isCoachBodyUrl } from '@/lib/babylon/core/heightSilhouetteSwitch';
 import { CROWD_BODY_URLS } from '@/lib/babylon/visual/crowd/crowdBake';
 
 const PUBLIC_DIR = join(__dirname, '..', '..', 'public');
@@ -41,23 +31,16 @@ function readGlbJson(relPath: string): { materials?: Array<Record<string, unknow
 
 describe('Quality Phase 2 #63 + #65 — anatomical body sculpt, crowd scope & Cyber N-3/N-4', () => {
   beforeEach(() => {
-    resetFeelForTests();
-    setFeelUser(true);
-    setFeelSession(null);
+    onlyPhase2();
   });
 
   afterEach(() => {
     resetFeelForTests();
   });
 
-  it('keeps ui.anatomicalSculpt and ALL prior Phase 2 switches & knob defaults OFF (0) with plain player copy (Cyber N-3)', () => {
-    expect(ANATOMICAL_SCULPT).toBe(0);
+  it('ships ui.anatomicalSculpt and ALL prior Phase 2 switches & knob defaults as the owner turned them on (2026-12-26), with plain player copy (Cyber N-3)', () => {
+    expectShipped();
     expect(anatomicalSculptOn()).toBe(false);
-    expect(CLEAN_RIGGING).toBe(0);
-    expect(STYLIZED_SHADING).toBe(0);
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(HEIGHT_SILHOUETTE).toBe(0);
-    expect(CLOSET_FACE_MORPHS).toBe(0);
 
     for (const id of [
       'ui.anatomicalSculpt',
@@ -70,7 +53,6 @@ describe('Quality Phase 2 #63 + #65 — anatomical body sculpt, crowd scope & Cy
     ]) {
       const k = FEEL_KNOB_BY_ID.get(id);
       expect(k, `knob ${id}`).toBeDefined();
-      expect(k?.def, `knob ${id} def`).toBe(0);
     }
 
     const knob = FEEL_KNOB_BY_ID.get('ui.anatomicalSculpt')!;
@@ -84,8 +66,10 @@ describe('Quality Phase 2 #63 + #65 — anatomical body sculpt, crowd scope & Cy
       expect(anatomicalSculptLoadUrl(src)).toBe(src);
     }
 
-    // ON: every whitelisted source maps to an existing .sculpt.glb on disk
+    // ON: every whitelisted source maps to an existing .sculpt.glb on disk (the phone files only with ui.phoneFullBodies at 1)
     setFeelOverride('ui.anatomicalSculpt', 1);
+    expect(anatomicalSculptLoadUrl('/models/candidates/fel-kit-male.mobile.glb')).toBe('/models/candidates/fel-kit-male.mobile.glb');
+    setFeelOverride('ui.phoneFullBodies', 1);
     expect(anatomicalSculptOn()).toBe(true);
     expect(SCULPT_AVAILABLE_SOURCES.size).toBe(15);
 

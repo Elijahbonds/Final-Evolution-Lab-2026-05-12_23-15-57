@@ -6,7 +6,7 @@
 // Owner decision (2026-10-25): raise coverage only with correct, authored loops — never a near-miss. Each loop here is
 // the movement its entries name; a prop it leans on or sits on is drawn (demo.ts PROP_SHAPES, by exerciseProps.data.ts).
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, HIGH_PLANK, LOW_PLANK, STAND, HANG, HANG_POLES, RACK, OVERHEAD, ELBOWS_BACK, SEAT_Y, both, bothDir, lie, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, HIGH_PLANK, LOW_PLANK, STAND, HANG, HANG_POLES, RACK, ROUND_FACE, OVERHEAD, ELBOWS_BACK, SEAT_Y, both, bothDir, lie, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { MORE_UPPER, alternating, oneArm } from './exerciseMore';
 import { run, at } from './exerciseBody';
 
@@ -63,8 +63,8 @@ const LONG_SIT: Pose = {
   hipsY: -0.80,
 };
 const Z_PRESS = {
-  a: { ...LONG_SIT, rel: RACK, poles: bothDir(0.4, -1, 0.3) },
-  b: { ...LONG_SIT, bones: { ...LONG_SIT.bones, Neck: [6, 0, 0] as Deg3 }, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1) },
+  a: { ...LONG_SIT, bow: ROUND_FACE, rel: RACK, poles: bothDir(0.4, -1, 0.3) },
+  b: { ...LONG_SIT, bones: { ...LONG_SIT.bones, Neck: [6, 0, 0] as Deg3 }, bow: ROUND_FACE, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1) },
   t: [0.8, 0.25, 1.0, 0.35] as [number, number, number, number],
 };
 
@@ -124,7 +124,7 @@ const DECLINED: Pose = {
   bones: { Hips: [-104, 0, 0], Spine: [0, 0, 0], Neck: [10, 0, 0], LeftFoot: [10, 0, 0], RightFoot: [10, 0, 0] },
   feet: both(0.12, 0.26, 0.40), kneePoles: bothDir(0.1, 0.6, 1), hipsY: DECLINE_Y,
 };
-const decl = (rel: Pair, poles: Pair): Pose => ({ ...DECLINED, rel, poles });
+export const decl = (rel: Pair, poles: Pair): Pose => ({ ...DECLINED, rel, poles });
 /** The bench press, the fly and the skull crusher on the decline: the same reps as the flat bench's (exerciseKit UPPER),
  *  the hands set from the shoulders, the bar path straight up over the lower chest. */
 const DECLINE_PRESS = {
@@ -185,7 +185,7 @@ const seatedOver = (p: { a: Pose; b: Pose; t: [number, number, number, number] }
 // the hands hang a little wider than standing, clear of the shins and the outsides of the thighs
 const wide = (r: Pair | undefined, dx: number): Pair => ({ Left: [(r?.Left?.[0] ?? 0) - dx, r?.Left?.[1] ?? 0, r?.Left?.[2] ?? 0], Right: [(r?.Right?.[0] ?? 0) + dx, r?.Right?.[1] ?? 0, r?.Right?.[2] ?? 0] });
 const SEATED_REVERSE_FLY = (() => { const p = seatedOver(MORE_UPPER.reverseFly); return { ...p, a: { ...p.a, rel: wide(p.a.rel, 0.10) } }; })();
-const SEATED_KICKBACK = (() => { const p = seatedOver(MORE_UPPER.kickback); return { ...p, a: { ...p.a, rel: wide(p.a.rel, 0.06) }, b: { ...p.b, rel: wide(p.b.rel, 0.06) } }; })();
+const SEATED_KICKBACK = (() => { const p = seatedOver(MORE_UPPER.kickback); return { ...p, a: { ...p.a, rel: wide(p.a.rel, 0.12) }, b: { ...p.b, rel: wide(p.b.rel, 0.12) } }; })();
 
 // ── the pullover ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** ex_pullover — lying along the bench, the arms long over the chest: they arc back past the head to level with the

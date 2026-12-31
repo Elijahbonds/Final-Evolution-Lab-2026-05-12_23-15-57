@@ -25,7 +25,7 @@ import { gateContainerRig } from './rigNormalize';
 import { EXTRA_PARENT, foldWeights, isExtended } from './rigNames';
 import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
 import { about, ballThing, fingerRoom, len, ringThing, seat, sub, turn, unit, wrap, type Q, type V } from './handGrip';
-import { RigExtras, SNAP, auditExtras, felRigOf, installRigExtras, leanTo, rigFileFor, swingTwist } from './rigExtras';
+import { RigExtras, SNAP, auditExtras, felRigOf, installRigExtras, leanTo, readRigExtras, rigFileFor, swingTwist } from './rigExtras';
 import { handPointsFromMeshes, handFlexAxisFromPoints } from './WristLayer';
 
 const dir = path.resolve(__dirname, '../../../public/models/players');
@@ -169,7 +169,7 @@ describe('the hands', () => {
     rim.isVisible = far.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s); i = seenIron(s, RIM)!; expect([i.R, i.tube]).toEqual([SCAN_IRON.r, SCAN_IRON.tube]); expect(i.at.y).toBeCloseTo(3.05 + SCAN_IRON.y, 5); s.dispose();
   });
   it.each(FILES.flatMap((f) => [[f, 0], [f, 0.09]] as const))('%s: a rim hang in the game\'s own order, the body moved %s m by the physics after the animations: both hands\' skin lies on the iron, the fingers over the top, and nothing is left behind', (f, falls) => {
-    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), day = vi.spyOn(Date, 'now').mockImplementation(() => T), RIM = new Vector3(0, 3.05, -0.6); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60);
+    const s = new Scene(new NullEngine()); s.metadata = { felModeId: 'onevone' }; let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), day = vi.spyOn(Date, 'now').mockImplementation(() => T), RIM = new Vector3(0, 3.05, -0.6); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60);
     new FreeCamera('c', new Vector3(0, 2, -3), s); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
     return load(s, `${f}.rig.glb`).then((c) => {
       const rim = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055 }, s); rim.position.copyFrom(RIM); rim.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s);
@@ -203,7 +203,7 @@ describe('the hands', () => {
     b.root.dispose();
   });
   it.each(FILES)('%s: whole bounces with the polish on: the palm meets the ball at the top, lets it go to the floor, and never jumps', async (f) => {
-    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), day = vi.spyOn(Date, 'now').mockImplementation(() => T); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); new FreeCamera('c', new Vector3(0, 1, -3), s);
+    const s = new Scene(new NullEngine()); s.metadata = { felModeId: 'onevone' }; let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), day = vi.spyOn(Date, 'now').mockImplementation(() => T); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); new FreeCamera('c', new Vector3(0, 1, -3), s);
     setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
     const b = spawn(await load(s, `${f}.rig.glb`), 18), hand = boneNode(b.skeleton, 'LeftHand')!; b.root.scaling.setAll(1); for (const g of b.groups) g.name = g.name.replace(/_c\d+$/, ''); const an = new CharacterAnimator(s, b.groups); registerAuthoredClips(an, s, b.skeleton);
     installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => an.currentGroup?.name ?? '', tier: 'desktop' }); const ball = MeshBuilder.CreateSphere('b', { diameter: 0.24 }, s); ball.metadata = { felPalmMirrorLeft: true }; attachBallToHand(ball, b.skeleton, 'LeftHand');
@@ -213,7 +213,8 @@ describe('the hands', () => {
     const rows: { y: number; gap: number; w: Vector3 }[] = []; let rec = false; s.onAfterCameraRenderObservable.add(() => { if (!rec) return; const at_ = ball.getAbsolutePosition(), v = new Vector3(); let gap = 9; for (const { m, own } of skins) { const P = m.getPositionData(true, true)!, W = m.getWorldMatrix(); for (const i of own) { Vector3.TransformCoordinatesFromFloatsToRef(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], W, v); gap = Math.min(gap, Vector3.Distance(v, at_) - 0.12); } } rows.push({ y: at_.y, gap, w: hand.getAbsolutePosition().clone() }); });
     an.play('bball_dribble_idle', { loop: true }); for (let k = 0; k < 250; k++) { T += 1000 / 60; rec = k > 80; carry.update(1 / 60, 0, true); s.render(); }
     const mid = rows.slice(1, -1), tops = mid.filter((r, k) => r.y > rows[k].y && r.y >= rows[k + 2].y), lows = mid.filter((r, k) => r.y < rows[k].y && r.y <= rows[k + 2].y); expect(tops.length).toBeGreaterThan(3); expect(lows.length).toBeGreaterThan(3);
-    for (const r of tops) expect(Math.abs(r.gap), 'the palm is on the ball at the top').toBeLessThan(0.006); for (const r of lows) expect(r.gap, 'the hand is away from it at the floor').toBeGreaterThan(0.4);
+    for (const r of tops) expect(Math.abs(r.gap), 'the palm is on the ball at the top').toBeLessThan(0.013);   // (0.006 before anim.polishCarryOn went on, 2026-12-30: an arm that jumps is brought there over a tenth of a second, so the palm is 4 to 12 mm off the ball at the top; without it 0 to 3)
+    for (const r of lows) expect(r.gap, 'the hand is away from it at the floor').toBeGreaterThan(0.4);
     expect(rows.filter((r) => r.gap < -0.005).length, 'frames with the hand in the ball').toBeLessThan(10); expect(Math.min(...rows.map((r) => r.gap))).toBeGreaterThan(-0.02); expect(Math.max(...mid.map((r, k) => Vector3.Distance(r.w, rows[k].w))), 'the wrist never jumps').toBeLessThan(0.065);
     setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); day.mockRestore(); s.dispose();
   }, 60_000);
@@ -223,7 +224,7 @@ describe('the hands', () => {
     expect(SNAP.most).toBeLessThan(SNAP.deg); b.root.dispose();
   });
   it.each(FILES)('%s: a hand that has let go of the rim does not turn its palm back to it', async (f) => {
-    const s = new Scene(new NullEngine()); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1); new FreeCamera('c', new Vector3(0, 1, -3), s);
+    const s = new Scene(new NullEngine()); s.metadata = { felModeId: 'onevone' }; setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1); new FreeCamera('c', new Vector3(0, 1, -3), s);
     const b = spawn(await load(s, `${f}.rig.glb`), 21), rim = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055 }, s); rim.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s); b.root.scaling.setAll(1); b.root.computeWorldMatrix(true);
     const x = installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => '', tier: 'desktop' })!, hand = boneNode(b.skeleton, 'LeftHand')!, h = x.extras.hand('Left'); let q: TransformNode | null = hand; const up: TransformNode[] = []; while (q) { up.unshift(q); q = q.parent as TransformNode | null; } for (const n of up) n.computeWorldMatrix(true);
     // the bar passes behind the back of the hand, 5 cm off it, and he falls past it
@@ -238,5 +239,10 @@ describe('the hands', () => {
 describe('small sums', () => {
   it('the twist follows past the half turn instead of flipping', () => { const z: V = [0, 0, 1], q = (a: number): Q => [0, 0, Math.sin(a / 2), Math.cos(a / 2)]; expect(swingTwist(q(3.3), z, 3.0).twist).toBeCloseTo(3.3, 5); expect(swingTwist(q(-3.3), z, -3.0).twist).toBeCloseTo(-3.3, 5); expect(swingTwist(q(0.4), z, 0).twist).toBeCloseTo(0.4, 5); });
   it('the file a body loads: only the finished players, only with the knob on', () => { const u = '/models/players/hero-one/hero-one.mobile.glb'; expect(rigFileFor(u, 0)).toBe(u); expect(rigFileFor(u, 1)).toBe('/models/players/hero-one/hero-one.mobile.rig.glb'); expect(rigFileFor('/models/elijah-hero.glb', 1)).toBe('/models/elijah-hero.glb'); });
+  it('the knob answers in 1v1 and 3v3 only: never in a locked mode, the Closet or a scene with no mode', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
+    try { const at = (m?: string): number => readRigExtras({ metadata: m ? { felModeId: m } : null }); expect([at('onevone'), at('threevthree')]).toEqual([1, 1]); for (const m of ['dunk', 'dunkduel', 'karate', 'karate-vs', 'physics-arena', 'threepoint', undefined]) expect(at(m), String(m)).toBe(0); }
+    finally { setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); }
+  });
   it('folding leaves another body alone', () => { const I = [0, 1, 0, 0], W = [0.5, 0.5, 0, 0], r = foldWeights([{ name: 'LeftHand' }, { name: 'LeftHandThumb1' }], I, W); expect(r.idx).toBe(I); expect(r.w).toBe(W); });
 });

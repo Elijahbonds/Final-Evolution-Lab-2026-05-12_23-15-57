@@ -24,9 +24,9 @@ export type RandomSection = typeof RANDOM_SECTIONS[number];
 export const RANDOM_SECTION_FIELDS: Record<RandomSection, string> = {
   skin: 'skin tone',
   face: 'face shape, brows, eyes, mouth, nose',
-  hair: 'hair style and colour, beard, second colour, accessories',
-  eyes: 'eye colour',
-  colours: 'kit colours',
+  hair: 'hair style and color, beard, second color, accessories',
+  eyes: 'eye color',
+  colours: 'kit colors',
 };
 
 // 2026-10-07 (the hair expansion): the rule lives with the hair catalogue now (hair.NOT_ROLLED_HAIR: the hijab and the

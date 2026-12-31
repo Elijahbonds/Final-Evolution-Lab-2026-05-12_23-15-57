@@ -15,8 +15,8 @@ const REST = { x: 0, y: 0 };
 afterEach(() => forceLockSwarmForTests(null));
 
 describe('combat.lockCam', () => {
-  it('ships off, and off it never touches the camera', () => {
-    expect(LOCK_CAM_ON).toBe(0);
+  it('ships on (owner, 2026-12-29), and off it never touches the camera', () => {
+    expect(LOCK_CAM_ON).toBe(1); forceLockSwarmForTests({ lockCam: false });
     const c = cam(), l = new LockCam(), p = c.position.clone();
     for (let k = 0; k < 60; k++) { l.before(c); l.after(c, body(0, 0), body(3, 6), open, REST, 1.78, DT); }
     expect(c.position.equals(p)).toBe(true); expect(l.active).toBe(false);

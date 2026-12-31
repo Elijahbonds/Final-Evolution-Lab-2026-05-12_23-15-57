@@ -13,17 +13,38 @@ import { GroundLock, lowHips, neverBindPose } from '../anim/importSanitizer';
 import { HERO_CAPTURE, installOpponentMotion } from '../anim/opponentMotion';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { MOVES } from '../core/HordeDynamics';
-import { evadePicture, evadeWay, MODE_DODGES_V1, MODE_STRIKES_V1, FOE_HALF_M, outOfDodge, outOfRoll, REACH_MAX_M, REACH_NEAR_M, reachDist, reachStep } from './modeForms';
+import { evadePicture, evadeWay, MODE_DODGES_V1, MODE_STRIKES_V1, FOE_HALF_M, modeDodgesOn, modeStrikesOn, outOfDodge, outOfRoll, REACH_MAX_M, REACH_NEAR_M, reachDist, reachStep } from './modeForms';
 import { STRIKE_READS } from './strikeReads';
+import { setRunningMode } from '../core/runningMode';
 
 const on = (id: string): void => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, 1); };
 afterEach(() => { for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) resetFeelOverride(id); setFeelUser(false); });
 
-describe('off until the owner has seen the film', () => {
+describe('built, off by default (owner, 2026-12-29)', () => {
   it('both knobs are 0, and at 0 nothing steps and no dodge changes its clip', () => {
     expect([MODE_STRIKES_V1, MODE_DODGES_V1]).toEqual([0, 0]);
     expect(evadeWay(1, 0, 0)).toBeUndefined();
     expect(reachDist({ x: 0, z: 0 }, { x: 0, z: 1.2 }, 2)).toBeUndefined();
+  });
+});
+
+describe('Karate Endless stays exactly as it is (owner, 2026-12-29)', () => {
+  afterEach(() => setRunningMode(null));
+  const answers = (): unknown[] => [modeStrikesOn(), modeDodgesOn(), evadeWay(1, 0, 0), reachDist({ x: 0, z: 0 }, { x: 0, z: 1.2 }, 2)];
+  it('with the knobs at 1 its strikes and dodges answer as they do at 0, and the other four fight modes answer yes', () => {
+    for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) on(id);
+    setRunningMode('karate'); expect(answers()).toEqual([false, false, undefined, undefined]);
+    for (const id of ['karate-vs', 'showdown', 'duel', 'mixedcombat']) { setRunningMode(id); expect(answers(), id).toEqual([true, true, Math.PI / 2, 1.2]); }
+    // off everywhere, as before: the same answers the locked mode gets
+    for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) setFeelOverride(id, 0);
+    expect(answers()).toEqual([false, false, undefined, undefined]);
+  });
+  it('everything it takes from here stands behind those answers, and the look stack says which mode runs', () => {
+    const src = readFileSync('lib/babylon/modes/KarateEndlessMode.ts', 'utf8'), lines = src.split('\n').filter((l) => !l.startsWith('import'));
+    expect(/import \{ ([^}]+) \} from '\.\.\/combat\/modeForms'/.exec(src)?.[1]).toBe('evadeWay, modeStrikesOn, OUT_OF_ROLL_SEC, outOfDodge, reachDist');
+    expect(src).toContain("modeId: 'karate'");
+    for (const l of lines.filter((x) => /OUT_OF_ROLL_SEC|outOfDodge\(|queue\.push\(key, 'n', gameSec\); dyn\.queued\+\+; return; \}   \/\/ lane\/fight-moves/.test(x))) expect(l.indexOf('modeStrikesOn()'), l.slice(0, 120)).toBeGreaterThan(-1);
+    expect(readFileSync('lib/babylon/core/lookStack.ts', 'utf8')).toMatch(/setRunningMode\(o\.modeId\);\n\s*scene\.metadata\.felModeId = o\.modeId;/);
   });
 });
 

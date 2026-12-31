@@ -23,7 +23,7 @@ import { ALL_SPOTS, STREET } from './zoneTown';
 import { reachableFrom } from './zoneWayfinding';
 
 /** coast.seaGlass: 1 = twenty pieces of sea glass to find across the zone (new, unplayed); 0 = none, as shipped. */
-export const COAST_SEA_GLASS = 0;
+export const COAST_SEA_GLASS = 1;
 /** Walk this close to a piece and it is yours (m). [TUNE] */
 export const FIND_PICK_M = 1.3;
 /** No two pieces lie closer than this (m); none lies closer than this to a spot's ring edge (m). [TUNE] */

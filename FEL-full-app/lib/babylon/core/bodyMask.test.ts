@@ -144,6 +144,47 @@ describe('bodyMask', () => {
     }
   });
 
+  it('a tailored garment hides skin further under it (reach), and not the skin of the other leg facing its cloth (lane/cloth-bar)', () => {
+    const leg = tube(0.08, 0, 1, 21, 24), wide = tube(0.14, 0.2, 0.8, 13, 24), run = (reach?: number) => computeBodyMask({ bodyP: leg.P, bodyN: leg.N, bodyInd: leg.ind, slots: [{ slot: 'shorts', surfaces: [wide], ...(reach ? { reach, edge: 0.025, margin: 0.025 } : {}) }] });
+    expect(run().hiddenBySlot.shorts).toBe(0);   // the control: cloth 6 cm off the leg is out of MASK_REACH
+    const far = run(0.08); expect(far.hiddenBySlot.shorts).toBeGreaterThan(200);
+    for (let v = 0; v < far.hidden.length; v++) if (ringOf(leg, v) < 0.2 || ringOf(leg, v) > 0.8) expect(far.hidden[v]).toBe(0);
+    // a second leg outside the garment, 3 cm from its cloth: its near side faces the cloth's outside and stays drawn
+    const other = tube(0.08, 0, 1, 21, 24, false, 0.25), r = computeBodyMask({ bodyP: other.P, bodyN: other.N, bodyInd: other.ind, slots: [{ slot: 'shorts', surfaces: [wide], reach: 0.08, edge: 0.025 }] });
+    expect(r.hiddenBySlot.shorts).toBe(0);
+  });
+  it('a tailored garment with few corners keeps its whole edge band drawn, not only the skin beside the corners (lane/cloth-bar)', () => {
+    const leg = tube(0.08, 0, 1, 101, 48), light = tube(0.1, 0.2, 0.8, 5, 8);   // corners 7.6 cm apart, band 2.5 cm
+    const r = computeBodyMask({ bodyP: leg.P, bodyN: leg.N, bodyInd: leg.ind, slots: [{ slot: 'shorts', surfaces: [light], reach: 0.08, edge: 0.025, margin: 0.025 }] });
+    expect(r.hiddenBySlot.shorts).toBeGreaterThan(200);
+    for (let v = 0; v < r.hidden.length; v++) { const y = ringOf(leg, v); if (y < 0.215 || y > 0.785) expect(r.hidden[v], `y ${y}`).toBe(0); }
+  });
+  it('the short way through a tailored garment hides the same skin as the long one, wherever in the world the body stands (lane/join-16)', () => {
+    const moved = (b: ReturnType<typeof tube>, dx: number): ReturnType<typeof tube> => ({ ...b, P: Float32Array.from(b.P, (q, i) => (i % 3 === 0 ? q + dx : q)) });
+    for (const dx of [0, -412.5]) for (const cloth of [tube(0.1, 0.2, 0.8, 9, 12), tube(0.14, 0.1, 0.9, 13, 24, false, 0.03)]) {
+      const leg = moved(tube(0.08, 0, 1, 61, 36), dx), c = moved(cloth, dx);
+      // art.kitSeamFix asks for every distance, so it goes the long way round
+      const run = (seamFix?: true): Uint8Array => computeBodyMask({ bodyP: leg.P, bodyN: leg.N, bodyInd: leg.ind, ...(seamFix ? { seamFix } : null), slots: [{ slot: 'shorts', surfaces: [c], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hidden;
+      const quick = run(); expect(quick.reduce((n, h) => n + h, 0)).toBeGreaterThan(200); expect([...quick]).toEqual([...run(true)]);
+    }
+  });
+  it('a forearm that hangs beside the tailor\'s shorts, or beside his shirt, keeps its skin; under a sleeve it goes (scripts/probes/clothes-check, a rival in the Dunk Contest)', () => {
+    const cloth = tube(0.1, 0.2, 0.8, 13, 24), armSkin = tube(0.108, 0.35, 0.65, 13, 24), n = cloth.P.length / 3;   // skin 8 mm out from the cloth and facing its way: an arm's outer side
+    const run = (slot: string, bone: string, sleeve: number): number => computeBodyMask({ bodyP: armSkin.P, bodyN: armSkin.N, bodyInd: armSkin.ind, bodyBoneWeight: (_, re) => (re.test(bone) ? 1 : 0),
+      slots: [{ slot, surfaces: [{ ...cloth, sleeve: new Float32Array(n).fill(sleeve) }], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hiddenBySlot[slot];
+    for (const slot of ['shorts', 'tops']) { expect(run(slot, 'LeftForeArm', 0), slot).toBe(0); expect(run(slot, 'LeftHand', 0), slot).toBe(0); }
+    expect(run('shorts', 'LeftArm', 0)).toBe(0); expect(run('tops', 'LeftForeArm', 1)).toBeGreaterThan(200); expect(run('shorts', 'LeftUpLeg', 0)).toBeGreaterThan(200);
+  });
+  it('the ribs beside a cuff are under the shirt still; the arm that comes out of it, and the ribs beside an arm hole, keep their skin', () => {
+    const cloth = tube(0.1, 0.2, 0.8, 25, 24), skin = tube(0.09, 0.21, 0.219, 2, 24), n = cloth.P.length / 3;   // skin 1 to 2 cm above the opening
+    const run = (bone: string, arm: number): number => computeBodyMask({ bodyP: skin.P, bodyN: skin.N, bodyInd: skin.ind, bodyBoneWeight: (_, re) => (re.test(bone) ? 1 : 0), slots: [{ slot: 'tops', surfaces: [{ ...cloth, sleeve: new Float32Array(n).fill(arm) }], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hiddenBySlot.tops;
+    expect(run('Spine1', 1)).toBeGreaterThan(20); expect(run('LeftArm', 1)).toBe(0); expect(run('Spine1', 0.32)).toBe(0);
+  });
+  it('skin of the trunk that stands a little out of the tailor\'s shirt, turned from it, is under it still; of a leg beside it, or further out, it is not', () => {
+    const cloth = tube(0.1, 0.2, 0.8, 13, 24), out = (d: number) => { const b = tube(0.1 + d, 0.35, 0.65, 13, 24); return { ...b, N: b.N.map((q, i) => (i % 3 === 1 ? 0.98 : q * 0.2)) }; };   // 0.2 of its normal the cloth's way
+    const run = (d: number, bone: string, slot = 'tops'): number => { const b = out(d); return computeBodyMask({ bodyP: b.P, bodyN: b.N, bodyInd: b.ind, bodyBoneWeight: (_, re) => (re.test(bone) ? 1 : 0), slots: [{ slot, surfaces: [cloth], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hiddenBySlot[slot]; };
+    expect(run(0.013, 'Spine1')).toBeGreaterThan(200); expect(run(0.03, 'Spine1')).toBe(0); expect(run(0.013, 'LeftUpLeg')).toBe(0); expect(run(0.013, 'Spine1', 'shorts')).toBe(0);
+  });
   it('drops a triangle only when all three of its vertices are hidden', () => {
     const sleeve = tube(0.12, 0, 0.3, 7, 16);
     const P = [0.11, 0.15, 0, 0.11, 0.16, 0.01, 0.11, 0.9, 0];   // two under the sleeve, one far above it

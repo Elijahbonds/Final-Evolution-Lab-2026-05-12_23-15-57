@@ -10,13 +10,15 @@
  * Pure: no DOM, no Babylon.
  */
 import { feel } from '@/lib/feel-panel/feel';
+import { isKeptMode } from '../scene/lookPolicy';
 
 /** T1.1 — 1: an unbound action slot and an unread stick socket are invisible (same footprint); 0: the dashed ring, as before. */
-export const TOUCH_HIDE_HOLLOW_SLOTS = 0;
-export const hideHollowSlotsOn = (): boolean => feel('touch.hideHollowSlots', TOUCH_HIDE_HOLLOW_SLOTS) >= 0.5;
+export const TOUCH_HIDE_HOLLOW_SLOTS = 1;
+/** `modeId`: the deck's mode. A kept mode (Karate Endless, the Physics Arena, the two dunk contests) keeps its deck exactly as it was. */
+export const hideHollowSlotsOn = (modeId?: string): boolean => !isKeptMode(modeId) && feel('touch.hideHollowSlots', TOUCH_HIDE_HOLLOW_SLOTS) >= 0.5;
 
 /** T1.2 — 1: the walk-only hubs draw no d-pad; 0: the d-pad, as before. */
-export const TOUCH_HIDE_WALK_HUB_DPAD = 0;
+export const TOUCH_HIDE_WALK_HUB_DPAD = 1;
 /** The modes that walk and read nothing from the d-pad (each clears partner / fuse / magicSlot in its mode file; the city is built on
  *  the Venice hub's makeHubMode). Adventure is NOT here: its d-pad commands the partner, fuses and picks the spell. */
 export const WALK_HUB_DPAD_MODES: ReadonlySet<string> = new Set(['venice_hub', 'coast_zone', 'city', 'sanctuary']);
@@ -24,8 +26,8 @@ export const hideWalkHubDpad = (modeId: string): boolean =>
   WALK_HUB_DPAD_MODES.has(modeId) && feel('touch.hideWalkHubDpad', TOUCH_HIDE_WALK_HUB_DPAD) >= 0.5;
 
 /** T1.9b — 1: a button's HOLD / TAP ON tag is drawn inside it; 0: above it, as before. */
-export const TOUCH_TAGS_INSIDE = 0;
-export const tagsInsideOn = (): boolean => feel('touch.tagsInside', TOUCH_TAGS_INSIDE) >= 0.5;
+export const TOUCH_TAGS_INSIDE = 1;
+export const tagsInsideOn = (modeId?: string): boolean => !isKeptMode(modeId) && feel('touch.tagsInside', TOUCH_TAGS_INSIDE) >= 0.5;
 
 /** The class strings the deck draws with, named so the 0 path can be pinned letter for letter. */
 export const HOLLOW_SLOT_CLASS = 'pointer-events-none h-[64px] w-[64px] rounded-full border border-dashed border-white opacity-30';

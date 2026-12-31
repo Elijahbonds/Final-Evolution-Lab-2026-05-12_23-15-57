@@ -14,8 +14,8 @@
 import type { Scene } from '@babylonjs/core';
 import type { LightRigHandle } from '@/lib/babylon/scene/LightRig';
 import { mountEnvWeather, type EnvWeather } from '@/lib/envWeather/mount';
-import { isIdentity, type WeatherPick } from '@/lib/envWeather/plan';
-import { blockCourtSky, cityHour, lightAt } from './cityTime';
+import { isIdentity, type Sky, type WeatherPick } from '@/lib/envWeather/plan';
+import { blockCourtSky, cityHour, lightUnder } from './cityTime';
 
 export interface CityTimeOpts {
   lights: LightRigHandle | null | undefined;
@@ -48,7 +48,7 @@ export function mountCityTime(scene: Scene, o: CityTimeOpts): CityTime {
     world: 'venice', lights: o.lights, phone: o.phone,
     place: {
       pick: o.pick,
-      ...(o.clock ? { look: () => { const L = lightAt(read()); return isIdentity(L) ? null : L; } } : {}),
+      ...(o.clock ? { look: (sky: Sky) => { const L = lightUnder(read(), sky); return isIdentity(L) ? null : L; } } : {}),
       ...(o.blockRain ? { localSky: (x: number, z: number) => blockCourtSky(x, z) } : {}),
     },
   }) : null;

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@babylonjs/loaders/glTF';
 import {
@@ -17,22 +17,26 @@ import {
   AssetContainer,
 } from '@babylonjs/core';
 import { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { STYLIZED_SHADING, stylizedShadingOn } from '@/lib/babylon/core/stylizedShadingSwitch';
+import { SKIN_TONES } from '@/lib/closet/wearable-catalog';
+import { stylizedShadingOn } from '@/lib/babylon/core/stylizedShadingSwitch';
 import {
   classifyShadingSurface,
   detectLightingMood,
   FelStylizedShadingPlugin,
   mountStylizedShading,
+  RIM_OWN,
+  rimShare,
   STYLIZED_RIM_COLORS,
+  STYLIZED_SHADING_PLUGIN_NAME,
   STYLIZED_SHADING_PROFILES,
   stylizedRampTone,
   stylizedRimWeight,
 } from '@/lib/babylon/core/stylizedShading';
 import { applySetFabric, type SetGarment } from '@/lib/babylon/core/kitGarmentSet';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
-import { CLOTHING_FABRIC } from '@/lib/babylon/core/clothingFabricSwitch';
-import { HEIGHT_SILHOUETTE } from '@/lib/babylon/core/heightSilhouetteSwitch';
+import { KIT_BODY_URL } from '@/lib/babylon/core/heroBody';
 
 function makeFakeContainer(scene: Scene, tag: string): AssetContainer {
   const container = new AssetContainer(scene);
@@ -56,9 +60,11 @@ function makeFakeContainer(scene: Scene, tag: string): AssetContainer {
   return container;
 }
 
+const WRITES_ALBEDO = /surfaceAlbedo(\.\w+)?\s*[-+*/]?=(?!=)/;
+
 describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-3 polish', () => {
   beforeEach(() => {
-    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    onlyPhase2();
   });
 
   afterEach(() => {
@@ -66,15 +72,12 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     vi.restoreAllMocks();
   });
 
-  it('keeps ui.stylizedShading and all prior Phase 2 switches OFF by default with plain player copy', () => {
-    expect(STYLIZED_SHADING).toBe(0);
+  it('ships ui.stylizedShading and the switches before it as the owner turned them on (2026-12-26), with plain player copy', () => {
+    expectShipped('ui.stylizedShading', 'ui.clothingFabric', 'ui.heightSilhouette');
     expect(stylizedShadingOn()).toBe(false);
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(HEIGHT_SILHOUETTE).toBe(0);
 
     const knob = FEEL_KNOB_BY_ID.get('ui.stylizedShading');
     expect(knob).toBeDefined();
-    expect(knob?.def).toBe(0);
     expect(knob?.min).toBe(0);
     expect(knob?.max).toBe(1);
     const copy = `${knob?.label ?? ''} ${knob?.hint ?? ''}`;
@@ -117,6 +120,32 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
 
     expect(detectLightingMood({ r: 1.0, g: 0.86, b: 0.68 })).toBe('golden');
     expect(detectLightingMood({ r: 0.94, g: 0.96, b: 1.0 })).toBe('gym');
+  });
+
+  it('the rim never weighs more on a deep skin than on a middle one: it goes with the skin it lies on', () => {
+    const lum = (h: string): number => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92)); return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; };
+    const most = rimShare(lum('#C68642')) / lum('#C68642'); expect(rimShare(lum('#C68642'))).toBe(1);
+    for (const t of SKIN_TONES) expect(rimShare(lum(t)) / lum(t), t).toBeLessThanOrEqual(most * 1.04);
+    for (const P of Object.values(STYLIZED_SHADING_PROFILES)) expect(P.rimOwn).toBe(RIM_OWN);
+  });
+
+  it('the light a skin, a hair or a cloth takes from every side adds up to what plain light gives it, so the tone picked stays', () => {
+    // over a half-turned ball in even steps of the light's angle: plain light beside the soft ramp at its level (the pictures behind it: scripts/probes/art-on/tone.py)
+    for (const [k, P] of Object.entries(STYLIZED_SHADING_PROFILES)) {
+      let was = 0, now = 0; for (let a = 0; a <= 100; a++) { const w = Math.cos((a / 100) * (Math.PI / 2)) * 0.5 + 0.5; was += w; now += w * (1 + (P.level * stylizedRampTone(w, P) / Math.max(w, 0.36) - 1) * P.rampStrength); }
+      expect(now / was, k).toBeGreaterThan(0.7); expect(now / was, k).toBeLessThan(1.02);
+    }
+    expect(STYLIZED_SHADING_PROFILES.hair.hairHighlight).toBe(0);
+    const engine = new NullEngine(), scene = new Scene(engine);   // so its power a pixel is left out of the shader
+    for (const k of ['skin', 'hair', 'fabric'] as const) { const p = new FelStylizedShadingPlugin(new PBRMaterial(k, scene), k), d: Record<string, unknown> = {}; p.isEnabled = true; p.prepareDefines(d); expect(d).toEqual({ FEL_STYLIZED_SHADING: true, FEL_STYLE_HIGHLIGHT: false }); }
+    scene.dispose(); engine.dispose();
+  });
+
+  it('stays off on a phone, where it made 3v3 slower, unless its own switch says so', () => {
+    const engine = new NullEngine(), scene = new Scene(engine), m = new Mesh('Body', scene); m.material = new PBRMaterial('skin', scene); setFeelOverride('ui.stylizedShading', 1);
+    const url = '/models/candidates/fel-kit-male.mobile.glb'; scene.metadata = { felModeId: 'threevthree', felTier: 'mobile' }; expect(mountStylizedShading(scene, [m], url)).toBeNull();
+    setFeelOverride('ui.phoneLight', 1); const h = mountStylizedShading(scene, [m], url); expect(h).not.toBeNull(); h!.dispose(); setFeelOverride('ui.phoneLight', 0);
+    scene.metadata = { felModeId: 'threevthree', felTier: 'desktop' }; const d = mountStylizedShading(scene, [m], url); expect(d).not.toBeNull(); d!.dispose(); scene.dispose(); engine.dispose();
   });
 
   it('is a zero-touch no-op when OFF, and mounts + restores skin/hair/fabric shading cleanly when ON', () => {
@@ -176,7 +205,7 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     expect(fabricMat.clearCoat.isEnabled).toBe(false);
     expect(eyeMat.roughness).toBe(0.12); // untouched
 
-    // Verify GLSL + WGSL custom code never mutates surfaceAlbedo and matches expected rim color.
+    // Verify GLSL + WGSL custom code never mutates surfaceAlbedo (lane/art-on: it READS it, so the warm lift and the hair shine take the surface's own colour) and matches expected rim color.
     const skinPlugin = handle!.plugins.find((p) => p.surface === 'skin') as FelStylizedShadingPlugin;
     expect(skinPlugin.isCompatible()).toBe(true);
     expect(skinPlugin.rimColor.toHexString().toLowerCase()).toBe(STYLIZED_RIM_COLORS.golden);
@@ -184,9 +213,11 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     const wgsl = skinPlugin.getCustomCode('fragment', ShaderLanguage.WGSL)?.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION ?? '';
     expect(glsl).toContain('FEL_STYLIZED_SHADING');
     expect(glsl).toContain('felWarmBand');
-    expect(glsl).not.toContain('surfaceAlbedo');
+    expect(glsl).not.toMatch(WRITES_ALBEDO);
+    expect(glsl).toContain('surfaceAlbedo.rgb *');
     expect(wgsl).toContain('FEL_STYLIZED_SHADING');
-    expect(wgsl).not.toContain('surfaceAlbedo');
+    expect(wgsl).not.toMatch(WRITES_ALBEDO);
+    expect(wgsl).toContain('surfaceAlbedo.rgb *');
 
     // Dispose cleanly restores original PBR state and disables plugins.
     handle!.dispose();
@@ -197,15 +228,34 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     expect(fabricMat.metallic).toBe(0.2);
     expect(fabricMat.clearCoat.isEnabled).toBe(true);
 
-    // ON on coach body under gym lighting: switches rim tint to cool gym rim.
+    // under gym lighting: a cool rim
     key.diffuse = new Color3(0.95, 0.97, 1.0);
-    const coachHandle = mountStylizedShading(scene, meshes, '/models/coach/fel-elijah-coach.prep2.glb');
-    expect(coachHandle?.mood).toBe('gym');
-    expect(coachHandle?.plugins[0].rimColor.toHexString().toLowerCase()).toBe(STYLIZED_RIM_COLORS.gym);
-    coachHandle!.dispose();
+    const gym = mountStylizedShading(scene, meshes, '/models/candidates/fel-kit-female.glb');
+    expect(gym?.mood).toBe('gym');
+    expect(gym?.plugins[0].rimColor.toHexString().toLowerCase()).toBe(STYLIZED_RIM_COLORS.gym);
+    gym!.dispose();
+    // never the coach, a scan of a real man (it made his skin 8 to 15 % lighter), nor anybody whose file is his own: the finished two, the rivals, the townsfolk
+    const others = readdirSync('public/models', { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.glb') && !/^candidates\/fel-kit-(male|female)\./.test(f));
+    expect(others.length).toBeGreaterThan(100); for (const f of ['coach/fel-elijah-coach.prep2.glb', 'coach/fel-elijah-coach.prep2.sculpt.glb', 'elijah-meshy.glb']) expect(others).toContain(f);
+    expect(others.filter((f) => mountStylizedShading(scene, meshes, `/models/${f}`) !== null)).toEqual([]);
+    expect(skinMat.roughness).toBe(0.42);
 
     scene.dispose();
     engine.dispose();
+  });
+
+  // lane/art-on (2026-12-26): the player's look goes on COPIES of the body's materials after the spawn (characterPipeline.ts). The shading could not be
+  // copied, the copy threw, and the player stood there in the file's own skin, hair and kit.
+  it('a copied material is shaded as its source is, and follows the same key light', () => {
+    const engine = new NullEngine(), scene = new Scene(engine), mesh = new Mesh('Body', scene), skin = new PBRMaterial('skin', scene);
+    mesh.material = skin;
+    setFeelOverride('ui.stylizedShading', 1);
+    const handle = mountStylizedShading(scene, [mesh], KIT_BODY_URL.male)!, mine = handle.plugins[0];
+    const copy = skin.clone('skin_skin') as PBRMaterial, its = copy.pluginManager!.getPlugin(STYLIZED_SHADING_PLUGIN_NAME) as FelStylizedShadingPlugin;
+    expect(its).toBeTruthy(); expect(its).not.toBe(mine);
+    expect([its.isEnabled, its.surface, its.profile]).toEqual([true, mine.surface, mine.profile]);
+    mine.keyToward.set(0, 0, 1); expect(its.keyToward.z).toBe(1);
+    handle.dispose(); scene.dispose(); engine.dispose();
   });
 
   it('Cyber N-2: revokes every fabric blob URL created by applySetFabric when the scene disposes', () => {

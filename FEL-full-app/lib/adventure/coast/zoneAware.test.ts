@@ -19,7 +19,7 @@ const standNear = (d: CreatureDef, r: number): { x: number; z: number } => {
 };
 
 describe('coast.creatureAware', () => {
-  it('ships OFF: nobody has seen it', () => { expect(COAST_CREATURE_AWARE).toBe(0); });
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => { expect(COAST_CREATURE_AWARE).toBe(1); });
 
   it('every creature has a temper', () => {
     expect(ZONE_CREATURES.map((c) => `${c.id}:${c.temper}`)).toEqual(['shellhopper:curious', 'embergull:shy', 'palmglider:shy', 'reefstone:still']);
@@ -139,8 +139,8 @@ describe('the same every run', () => {
 });
 
 describe('coast.gulls', () => {
-  it('ships at none; the knob\'s count is what flies, capped', () => {
-    expect(COAST_GULLS).toBe(0);
+  it('ships at eight (2026-12-30; assumption: enough to notice, half of the cap); the knob\'s count is what flies, capped', () => {
+    expect(COAST_GULLS).toBe(8);
     expect(gullOrbits(0).length).toBe(0);
     expect(gullOrbits(7).length).toBe(7);
     expect(gullOrbits(99).length).toBe(MAX_GULLS);

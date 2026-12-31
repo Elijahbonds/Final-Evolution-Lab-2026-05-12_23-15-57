@@ -12,7 +12,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 type Row = Record<string, any>;
-const h = vi.hoisted(() => ({ user: 'coach-1' as string | null, store: null as unknown as import('./builderMemoryDb').BuilderStore }));
+const h = vi.hoisted(() => ({ user: 'coach-1' as string | null, store: null as unknown as import('./builderMemoryDb').BuilderStore, consents: [] as Row[] }));
+
+// OWNER'S ANSWERS (2026-12-28 7:57 PM PT; this update approved 9:02 PM PT): a youth client is sent their coach's program
+// only with the COACH-TRAINING parent consent on record (lib/coach/threadConsent.ts, the coach loop's teen gate). That
+// wording is not live in the real module (null: every teen fails closed), so this suite stands AFTER go-live, as
+// lib/coach/offDay-today-route.test.ts does. The builder's stand-in database has no guardian consents, so the rows the
+// gate reads are answered here (`h.consents`), beside it.
+const cc = vi.hoisted(() => ({ since: new Date('2026-01-01') as Date | null }));
+vi.mock('@/lib/coach/coachConsent', async (orig) => (await import('@/tests/helpers/coachConsent')).coachConsentAt(await orig(), () => cc.since));
 
 vi.mock('@/lib/camp/server', () => ({
   currentUserId: async () => h.user,
@@ -20,7 +28,8 @@ vi.mock('@/lib/camp/server', () => ({
 }));
 vi.mock('@/lib/db', async () => {
   const { builderMemoryDb } = await import('./builderMemoryDb');
-  return { prisma: new Proxy({}, { get: (_t, k) => (builderMemoryDb(h.store) as Record<string | symbol, unknown>)[k] }) };
+  const guardianConsent = { findMany: async (a: Row) => h.consents.filter((c) => c.menteeId === a.where.menteeId) };
+  return { prisma: new Proxy({}, { get: (_t, k) => (k === 'guardianConsent' ? guardianConsent : (builderMemoryDb(h.store) as Record<string | symbol, unknown>)[k]) }) };
 });
 
 import { NextRequest } from 'next/server';
@@ -43,13 +52,16 @@ async function build(body: Row, as = 'coach-1') {
 async function load(as = 'coach-1') {
   h.user = as;
   const res = await programGET(req(`/api/coach/programs/${PID}`), ctx(PID));
-  return await res.json() as { program: { tree: ProgramTree; role: string }; warnings: Record<string, unknown[]> };
+  return await res.json() as { program: { tree: ProgramTree; role: string }; warnings: Record<string, unknown[]>; error?: string };
 }
+/** The youth client's guardian said yes under the coach-training wording (asked after the suite's go-live day). */
+const guardianYes = () => { h.consents = [{ id: 'gc-1', menteeId: 'client-1', menteeBirthYear: new Date().getFullYear() - 15, requestedAt: new Date('2026-09-01'), acceptedAt: new Date('2026-09-02'), revokedAt: null }]; };
 const week = (t: ProgramTree, i = 0) => t.blocks[i].sessions;
 
 let PID = '', BLOCK = '', D1 = '', D2 = '', D3 = '', BLOCK2 = '', W2D1 = '';
 beforeEach(() => {
   h.store = newBuilderStore();
+  h.consents = []; cc.since = new Date('2026-01-01');
   h.store.fac = [{ userId: 'coach-1', certificationStatus: 'certified' }, { userId: 'coach-2', certificationStatus: 'certified' }];
   // client-1 has no birth year on file: youth rules (decision #20) — the off day must still go in
   h.store.user = [{ id: 'client-1', dobYear: null }];
@@ -120,6 +132,12 @@ describe('add_off_day', () => {
     await build({ action: 'add_off_day', blockId: BLOCK, afterSessionId: D2 });
     const coach = await load();
     expect(coach.warnings).toEqual({});
+    // a youth client with no guardian consent is not sent the program; nor with a camp-only one, nor today (not live)
+    expect((await load('client-1')).error).toBe('guardian_consent_required');
+    guardianYes();
+    for (const since of [new Date('2026-10-01'), null]) { cc.since = since; expect((await load('client-1')).error, String(since)).toBe('guardian_consent_required'); }
+    cc.since = new Date('2026-01-01');
+    // with the coach-training consent on record, the youth client loads it
     const client = await load('client-1');
     expect(client.program.role).toBe('client');
     expect(week(client.program.tree).map((x) => x.kind)).toEqual(['training', 'training', 'recovery', 'training']);

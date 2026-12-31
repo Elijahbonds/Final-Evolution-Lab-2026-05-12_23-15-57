@@ -8,18 +8,36 @@ const h = vi.hoisted(() => ({
   messages: [] as { id: string; programId: string; authorId: string; body: string; createdAt: Date; readAt?: Date | null }[],
   executed: [] as unknown[][],
   selects: [] as unknown[],
-  dobYear: 1985 as number | null,
-  consents: [] as unknown[],
-  since: null as Date | null,
+  // SAFETY FIX (owner 2026-12-28): the thread asks the client's age and guardian consent (lib/coach/threadConsent.ts).
+  // This file's client has always been called 'teen', so that is what they are here: 15, with an accepted consent,
+  // unless a test says otherwise. `user: 'offline'` is a read that throws.
+  // OWNER'S ANSWERS (2026-12-28 7:57 PM PT; test update approved 9:02 PM PT): the consent that opens a teen's thread is
+  // the COACH-TRAINING one, so each consent carries when it was requested (the only record of which wording was asked:
+  // lib/coach/coachConsent.ts) and the birth year it recorded; the thread's rule reads every row (the teen gate).
+  dobYear: null as number | null | 'offline' | 'no-row',
+  consents: [] as { id: string; menteeId: string; requestedAt: Date; acceptedAt: Date | null; revokedAt: Date | null; menteeBirthYear?: number | null }[],
+  creates: 0,
 }));
-vi.mock('@/lib/coach/coachConsent', async (orig) => (await import('@/tests/helpers/coachConsent')).coachConsentAt(await orig(), () => h.since));
+// The coach-training wording is not live in the real module (null: every teen fails closed). This suite stands AFTER
+// go-live, the wording live from 2026-01-01, as the other coach-loop suites do (tests/helpers/coachConsent.ts);
+// `cc.since = null` in a test is today's state.
+const cc = vi.hoisted(() => ({ since: new Date('2026-01-01') as Date | null }));
+vi.mock('@/lib/coach/coachConsent', async (orig) => (await import('@/tests/helpers/coachConsent')).coachConsentAt(await orig(), () => cc.since));
 vi.mock('next-auth', () => ({ getServerSession: async () => h.session }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/db', () => ({
   prisma: {
-    user: { findUnique: async ({ where }: any) => (where.id === 'teen' ? { dobYear: h.dobYear } : { dobYear: 1985 }) },
-    guardianConsent: { findMany: async () => h.consents },
     coachingProgram: { findUnique: async ({ where }: any) => (where.id === 'p1' ? { id: 'p1', coachId: 'coach', clientId: 'teen' } : null) },
+    user: {
+      findUnique: async ({ where }: any) => {
+        if (h.dobYear === 'offline') throw new Error('user is offline');
+        return where.id === 'teen' && h.dobYear !== 'no-row' ? { dobYear: h.dobYear } : null;
+      },
+    },
+    guardianConsent: {
+      findFirst: async ({ where }: any) => h.consents.find((c) => c.menteeId === where.menteeId && c.acceptedAt !== null && c.revokedAt === null) ?? null,
+      findMany: async ({ where }: any) => h.consents.filter((c) => c.menteeId === where.menteeId),
+    },
     programMessage: {
       findMany: async ({ orderBy, take, select }: any) => {
         h.selects.push(select);
@@ -28,6 +46,7 @@ vi.mock('@/lib/db', () => ({
         return sorted.slice(0, take).map(({ readAt: _r, ...m }) => m);
       },
       create: async ({ data, select }: any) => {
+        h.creates++;
         h.selects.push(select);
         const m = { id: 'new', programId: data.programId, authorId: data.authorId, body: data.body, createdAt: new Date(Date.UTC(2026, 9, 1, 2, 0)), readAt: null };
         h.messages.push(m);
@@ -51,6 +70,12 @@ import { POST as threadPOST } from '@/app/api/coach/messages/route';
 import { POST as readPOST } from '@/app/api/coach/messages/read/route';
 import { GET as unreadGET } from '@/app/api/coach/messages/unread/route';
 import { resetReadMarkerProbe } from './messageReads';
+import { QUEUE_PRESETS } from './queue';
+import { COACH_THREAD_REFUSAL } from './teenGate';
+
+/** A guardian consent asked under the coach-training wording (after the suite's go-live day) and accepted. */
+const coachConsent = (o: Partial<{ id: string; menteeId: string; requestedAt: Date; acceptedAt: Date | null; revokedAt: Date | null }> = {}) =>
+  ({ id: 'gc1', menteeId: 'teen', requestedAt: new Date('2026-09-01'), acceptedAt: new Date('2026-09-02') as Date | null, revokedAt: null as Date | null, menteeBirthYear: new Date().getFullYear() - 15, ...o });
 
 const get = (programId: string) => new NextRequest(`http://x/api/coach/messages?programId=${programId}`);
 const post = (body: unknown) => new NextRequest('http://x/api/coach/messages/read', { method: 'POST', body: JSON.stringify(body) });
@@ -62,9 +87,10 @@ beforeEach(() => {
   h.column = false;
   h.executed = [];
   h.selects = [];
-  h.dobYear = 1985;
-  h.consents = [];
-  h.since = null;
+  h.creates = 0;
+  h.dobYear = new Date().getFullYear() - 15;
+  cc.since = new Date('2026-01-01');
+  h.consents = [coachConsent()];
   h.messages = Array.from({ length: 105 }, (_, i) => ({ id: `m${i}`, programId: 'p1', authorId: i % 2 ? 'teen' : 'coach', body: `msg ${i}`, createdAt: new Date(Date.UTC(2026, 9, 1, 0, i)) }));
 });
 
@@ -156,32 +182,137 @@ describe('GET /api/coach/messages/unread', () => {
   });
 });
 
-describe('POST /api/coach/messages: no typed words to or from a teen before their guardian approves', () => {
-  const year = new Date().getUTCFullYear();
-  const as = (id: string) => { h.session = { user: { id } }; };
-  const say = async () => { const n = h.messages.length; const r = await threadPOST(postThread({ programId: 'p1', body: 'hi' })); return { status: r.status, json: await r.json(), written: h.messages.length - n }; };
+// SAFETY FIX (owner 2026-12-28; docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md): the thread asked only "coach or client of
+// this program". Run against the routes as they were, every 403 below was a 200: a 15-year-old with no guardian consent
+// read and wrote the thread, and so did the adult on the other side.
+describe('the thread before guardian consent (client under 18, or age unknown)', () => {
+  const THIS_YEAR = new Date().getFullYear();
+  const closed = async (as: 'teen' | 'coach') => {
+    h.session = { user: { id: as } };
+    const read = await threadGET(get('p1'));
+    expect(read.status, `${as} read`).toBe(403);
+    const body = await read.json();
+    const expected = as === 'coach' ? COACH_THREAD_REFUSAL : { error: 'guardian_consent_required' };
+    expect(body).toEqual(expected);
+    expect(JSON.stringify(body)).not.toMatch(/msg \d/);
+    const write = await threadPOST(postThread({ programId: 'p1', body: 'Meet me after practice.' }));
+    expect(write.status, `${as} write`).toBe(403);
+    const written = await write.json();
+    expect(written.error).toBe(expected.error);
+    expect(written).toEqual(expected);
+    const mark = await readPOST(post({ programId: 'p1' }));
+    expect(mark.status, `${as} mark read`).toBe(403);
+    const marked = await mark.json();
+    expect(marked).toEqual(expected);
+    if (as === 'coach') {
+      for (const refusal of [body, written, marked]) expect(JSON.stringify(refusal)).not.toMatch(/guardian|parent|\bage\b|year|13/i);
+    }
+    expect(h.creates).toBe(0);
+    expect(h.executed).toEqual([]);
+  };
 
   it('a camp plan drafted a program for a 15-year-old: the coach cannot write, and is not told why', async () => {
+    const year = new Date().getUTCFullYear();
+    const as = (id: string) => { h.session = { user: { id } }; };
+    const say = async () => { const n = h.messages.length; const r = await threadPOST(postThread({ programId: 'p1', body: 'hi' })); return { status: r.status, json: await r.json(), written: h.messages.length - n }; };
+    h.consents = [];
     h.dobYear = year - 15; as('coach');
     const r = await say();
     expect(r).toMatchObject({ status: 403, written: 0, json: { error: 'thread_not_open' } });
     expect(JSON.stringify(r.json)).not.toMatch(/guardian|parent|\bage\b|year|13/i);
   });
-  it('the teen cannot write either, and reads what is needed', async () => {
-    h.dobYear = year - 15; as('teen');
-    expect(await say()).toMatchObject({ status: 403, written: 0, json: { error: 'guardian_consent_required' } });
+
+  it('a 15-year-old client with no consent: neither the teen nor the coach reads, writes or marks read', async () => {
+    h.consents = [];
+    await closed('teen');
+    await closed('coach');
   });
-  it('an unanswered birth year is not an adult', async () => {
-    h.dobYear = null; as('coach');
-    expect(await say()).toMatchObject({ status: 403, written: 0 });
+
+  it('a consent that was asked but never accepted does not open it', async () => {
+    h.consents = [coachConsent({ acceptedAt: null })];
+    await closed('teen');
+    await closed('coach');
   });
-  it('with the guardian approved for coach training, both write; a withdrawn approval closes it again', async () => {
-    h.dobYear = year - 15; h.since = new Date('2026-01-01');
-    const row = { requestedAt: new Date('2026-02-01'), acceptedAt: new Date('2026-02-02'), revokedAt: null as Date | null, menteeBirthYear: year - 15 };
-    h.consents = [row];
-    as('coach'); expect(await say()).toMatchObject({ status: 200, written: 1 });
-    as('teen'); expect(await say()).toMatchObject({ status: 200, written: 1 });
-    h.consents = [{ ...row, revokedAt: new Date('2026-03-01') }];
-    as('coach'); expect(await say()).toMatchObject({ status: 403, written: 0 });
+
+  it('a withdrawn consent closes it again', async () => {
+    h.consents = [coachConsent({ revokedAt: new Date('2026-10-01') })];
+    await closed('teen');
+    await closed('coach');
+  });
+
+  it('no birth year on file reads as a minor: closed without consent', async () => {
+    h.dobYear = null;
+    h.consents = [];
+    await closed('teen');
+    await closed('coach');
+  });
+
+  it('17 by the calendar year is still a minor; a consent for someone else does not count', async () => {
+    h.dobYear = THIS_YEAR - 17;
+    h.consents = [coachConsent({ id: 'gc2', menteeId: 'someone-else' })];
+    await closed('teen');
+  });
+
+  it('a read that fails, or a client row that is gone, closes it (never open by default)', async () => {
+    h.consents = [];
+    h.dobYear = 'offline';
+    await closed('coach');
+    h.dobYear = 'no-row';
+    await closed('coach');
+  });
+
+  it('with the accepted COACH-TRAINING consent both sides read; the teen writes their own words, the coach a preset line', async () => {
+    for (const as of ['teen', 'coach'] as const) {
+      h.session = { user: { id: as } };
+      expect((await threadGET(get('p1'))).status, as).toBe(200);
+      const body = as === 'teen' ? 'See you Thursday.' : QUEUE_PRESETS.message[0].text;
+      expect((await threadPOST(postThread({ programId: 'p1', body }))).status, as).toBe(200);
+    }
+    expect(h.creates).toBe(2);
+  });
+
+  it('the coach\'s TYPED words to that consented teen are refused (presets only, on the server), and nothing is written', async () => {
+    h.session = { user: { id: 'coach' } };
+    const write = await threadPOST(postThread({ programId: 'p1', body: 'See you Thursday.' }));
+    expect(write.status).toBe(403);
+    expect(await write.json()).toEqual({ error: 'presets_only' });
+    expect(h.creates).toBe(0);
+  });
+
+  it('a CAMP-ONLY consent (asked before the coach-training wording went live) does not open it', async () => {
+    h.consents = [coachConsent({ requestedAt: new Date('2025-12-01'), acceptedAt: new Date('2025-12-02') })];
+    await closed('teen');
+    await closed('coach');
+  });
+
+  it('TODAY (the coach-training wording not live): the same accepted consent opens nothing', async () => {
+    cc.since = null;
+    await closed('teen');
+    await closed('coach');
+  });
+
+  it('the newest request decides: an accepted consent followed by a newer unanswered one is closed', async () => {
+    h.consents = [coachConsent(), coachConsent({ id: 'gc3', requestedAt: new Date('2026-11-01'), acceptedAt: null })];
+    await closed('teen');
+  });
+
+  it('an adult client needs no consent: both sides read and write, and no consent row is looked for', async () => {
+    h.dobYear = THIS_YEAR - 30;
+    h.consents = [];
+    for (const as of ['teen', 'coach'] as const) {
+      h.session = { user: { id: as } };
+      const read = await threadGET(get('p1'));
+      expect(read.status, as).toBe(200);
+      expect((await read.json()).messages).toHaveLength(100);
+      expect((await threadPOST(postThread({ programId: 'p1', body: 'See you Thursday.' }))).status, as).toBe(200);
+    }
+  });
+
+  it('someone outside the program is still told forbidden, not the consent state', async () => {
+    h.consents = [];
+    h.session = { user: { id: 'intruder' } };
+    const r = await threadGET(get('p1'));
+    expect(r.status).toBe(403);
+    expect((await r.json()).error).toBe('forbidden');
   });
 });

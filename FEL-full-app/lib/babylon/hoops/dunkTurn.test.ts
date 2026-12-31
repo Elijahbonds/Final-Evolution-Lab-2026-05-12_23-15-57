@@ -35,8 +35,8 @@ describe('a dunker under the ring', () => {
     const now = { x: 0.13, z: -0.2 };
     expect(flightYaw({ x: 1, z: 2 }, now, RIM)).toBe(yawTo(now, RIM));
   });
-  it.each(['OneVOneMode', 'ThreeVThreeMode'])('%s asks it for both sides, and for nothing but the flights', (m) => {
+  it.each([['OneVOneMode', 2], ['ThreeVThreeMode', 3]] as const)('%s asks it for its %i flights (3v3: a teammate\'s too, hoops.mateDunk), and for nothing else', (m, flights) => {
     const src = readFileSync(`lib/babylon/modes/${m}.ts`, 'utf8');
-    expect(src.match(/flightYaw\(from, /g)).toHaveLength(2);
+    expect(src.match(/flightYaw\(from, /g)).toHaveLength(flights);
   });
 });

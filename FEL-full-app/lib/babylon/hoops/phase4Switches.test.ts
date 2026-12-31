@@ -1,4 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import {
   HAND_CHANGE_SMOOTH_ON,
   CONTACT_REACT_VARIED_ON,
@@ -34,22 +35,25 @@ const ENV_KEYS = [
   'HOOPS_SHOT_BODY_FEEL_ENABLED',
 ] as const;
 
+// on since 2026-12-30 (lane/switch-on-2): each case starts with it at 0, so the "at 0" cases still hold what 0 does
+beforeEach(() => { setFeelUser(true); setFeelSession(null); for (const id of ['hoops.handChangeSmoothOn', 'hoops.contactReactVariedOn', 'hoops.swatLiveBoardOn', 'hoops.threePtSkillShotOn', 'hoops.rimNetFeelOn', 'hoops.shotBodyFeelOn']) setFeelOverride(id, 0); });
+afterEach(() => resetFeelForTests());
 afterEach(() => {
   resetHoopsPhase4ServerFlags();
   for (const k of ENV_KEYS) delete process.env[k];
 });
 
 describe('Phase 4 Hoops switch contract (#19-#24)', () => {
-  it('all six shipped constants are 0', () => {
-    expect(HAND_CHANGE_SMOOTH_ON).toBe(0);
-    expect(CONTACT_REACT_VARIED_ON).toBe(0);
-    expect(SWAT_LIVE_BOARD_ON).toBe(0);
-    expect(THREE_PT_SKILL_SHOT_ON).toBe(0);
-    expect(RIM_NET_FEEL_ON).toBe(0);
-    expect(SHOT_BODY_FEEL_ON).toBe(0);
+  it('all six ship 1 (owner, 2026-12-30: turn those switches on)', () => {
+    expect(HAND_CHANGE_SMOOTH_ON).toBe(1);
+    expect(CONTACT_REACT_VARIED_ON).toBe(1);
+    expect(SWAT_LIVE_BOARD_ON).toBe(1);
+    expect(THREE_PT_SKILL_SHOT_ON).toBe(1);
+    expect(RIM_NET_FEEL_ON).toBe(1);
+    expect(SHOT_BODY_FEEL_ON).toBe(1);
   });
 
-  it('all six knob rows exist with def: 0 in group Hoops · quality phase 4', () => {
+  it('all six knob rows exist with def: 1 in group Hoops · quality phase 4', () => {
     const ids = [
       'hoops.handChangeSmoothOn',
       'hoops.contactReactVariedOn',
@@ -61,7 +65,7 @@ describe('Phase 4 Hoops switch contract (#19-#24)', () => {
     for (const id of ids) {
       const k = FEEL_KNOB_BY_ID.get(id);
       expect(k, `knob ${id} missing`).toBeDefined();
-      expect(k!.def).toBe(0);
+      expect(k!.def).toBe(1);
       expect(k!.min).toBe(0);
       expect(k!.max).toBe(1);
       expect(k!.step).toBe(1);

@@ -73,7 +73,7 @@ async function run(tier: 'mobile' | 'desktop', custom: boolean, control: boolean
   // second), and a class registered with one is unknown to the other. The app's bundle has one copy (proved in the browser by
   // scripts/probes/models-q/shadow.mts). What the app registered is registered with the other copy too; a class it forgot still throws.
   const other = await import('@babylonjs/core');
-  if (other.GetClass !== GetClass) for (const n of ['EdgeCoveragePlugin', 'FelCharRampPlugin', 'FelCyanRimPlugin', 'DrainedLookPlugin', 'EyeLifePlugin', 'ClothSwayPlugin', 'FaceRigPlugin']) {
+  if (other.GetClass !== GetClass) for (const n of ['EdgeCoveragePlugin', 'FelCharRampPlugin', 'FelCyanRimPlugin', 'DrainedLookPlugin', 'EyeLifePlugin', 'ClothSwayPlugin', 'FaceRigPlugin', 'FelStylizedShadingPlugin']) {
     const c = GetClass(`BABYLON.${n}`) as Parameters<typeof other.RegisterClass>[1] | null; if (c && !other.GetClass(`BABYLON.${n}`)) other.RegisterClass(`BABYLON.${n}`, c); }
   mountFelCharRamp(scene, sun); mountFelCyanRim(scene, sun, 'golden');
   const obs = { add: () => null, remove: () => true };

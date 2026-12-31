@@ -58,6 +58,8 @@ export interface RideHere {
   inVenicePark: boolean;
   /** The nearest stand with people, in metres (Infinity: none). */
   peopleM: number;
+  /** lane/travel: not the city's ground (the Coast): no streets and no square are looked up. */
+  open?: boolean;
 }
 
 /** Pure: a vehicle's top speed at (x, z), or 'off' (you step off: a room or Venice's park). lane/travel, 2026-12-28:
@@ -65,6 +67,7 @@ export interface RideHere {
 export function rideTop(ride: Ride, x: number, z: number, h: RideHere): number | 'off' | undefined {
   if (ride === 'none') return undefined;
   if (h.inRoom || h.inVenicePark) return 'off';   // Venice's park (its courts and watchers): on foot, and a phone draws Venice's frame exactly
+  if (h.open) return ride === 'board' ? boardTopSpeed() : 'off';
   if (h.peopleM < PEOPLE_CLEAR_M || inSquare(x, z)) return AMONG_PEOPLE_TOP;
   if (ride === 'bike') return onStreet(x, z) ? BIKE_TOP : BIKE_OFF_STREET;
   return boardTopSpeed();

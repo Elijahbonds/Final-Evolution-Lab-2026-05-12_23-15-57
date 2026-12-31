@@ -47,7 +47,9 @@ import { landingMarks } from './boardMarks';
 import { stampMarks } from '../visual/boardStamp';
 import { SpeedLines } from '../racing/speedFx';
 import { ShockRing } from '../visual/ShockRing';
-import { mountFreeRunDressing, type DressHandle } from '../visual/freeRunDressing';
+import { mountFreeRunDressing, mountFreeRunDressingLate, type DressHandle } from '../visual/freeRunDressing';
+import { liftBlackMaterialsOf } from '../scene/LightRig';
+import { lateDressingOn, timeDressing } from '../core/lateDressing';   // quality pass 30 (#55, perf.lateDressing; 0 = the dressing is built here, in the load, as before)
 import { runnerLook, RUNNER_RED, EDGE_KINDS } from '../visual/runnerPalette';
 import { Color4 } from '@babylonjs/core';
 import { lookFeatureOff } from '../scene/graphicsSetting';   // ?lookoff=palette,dress,… : one-build A/B
@@ -303,7 +305,18 @@ export const FreeRunMode: ModeDefinition = (() => {
     for (const m of S.meshes) if (MERGE_KINDS.has((m.metadata as { freerun?: string } | null)?.freerun ?? '')) m.freezeWorldMatrix();
     // vis-board (wave 2): the track's world beyond the slab — AC units and neon, pipes and growth, containers, columns (rebuilt with the track)
     S.vis.dress?.dispose();
-    S.vis.dress = mountFreeRunDressing(ctx.scene, S.track.id, S.pieces, (ctx.scene.metadata as { felTier?: string } | null)?.felTier, S.track.world.colors);
+    // quality pass 30 (#55): with perf.lateDressing on, the same world is made in slices on the frames after READY (the course above,
+    // its colliders and its gates are already whole; nothing play reads is in the dressing). 0 = the one call, as before, now timed.
+    const dressTier = (ctx.scene.metadata as { felTier?: string } | null)?.felTier;
+    // A build inside load() gets the harness's after-load material pass (liftBlackMaterials: the 6 % glow floor); a rebuild on the
+    // pick screen never did. The late build keeps both facts: the pass is given to the load's dressing only, as it lands.
+    const dressInLoad = ctx.phase() === 'loading';
+    S.vis.dress = lateDressingOn('freerun')
+      ? mountFreeRunDressingLate(ctx.scene, S.track.id, S.pieces, dressTier, S.track.world.colors, {
+        gate: () => ctx.phase() !== 'loading', modeId: 'freerun',
+        onWhole: dressInLoad ? (meshes) => { liftBlackMaterialsOf(ctx.scene, meshes); } : undefined,
+      })
+      : timeDressing('freerun', () => mountFreeRunDressing(ctx.scene, S.track.id, S.pieces, dressTier, S.track.world.colors));
   }
 
   /** vis-board (wave 2): the run's best banked line is replayed from the runner's level (skippable; never when the finish is near — the end card's). */

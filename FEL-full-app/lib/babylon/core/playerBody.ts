@@ -34,6 +34,9 @@ const on = (needs = ''): HeroPlace => ({ state: 'on', needs }), wait = (needs: s
 const LOOK = 'the pictures and the phone rows, today and new';
 const OUTFIT = 'its own outfit on this body: a basketball kit is wrong here';
 const FROZEN = 'nothing: the Physics Arena stays as it is';
+/** The modes the owner locked (the dunk contests 2026-12-28, Karate Endless 2026-12-29: "exactly as it is"): no finished body, player or opponent, at any value. */
+export const LOCKED_MODES: readonly string[] = ['dunk', 'dunkduel', 'karate'];
+const LOCKED = 'nothing: the owner locked it as it is';
 
 /** The screens that show a player themself outside a match (a scene says which it is: `metadata.felPlace`). */
 export const HERO_SCREENS = ['profile', 'closet', 'creator', 'workouts', 'lesson'] as const;
@@ -45,11 +48,11 @@ export const HERO_PLACES: Readonly<Record<string, HeroPlace>> = {
   profile: on(), closet: on(), creator: on(), workouts: on(),
   lesson: wait(`${LOOK}; the move's hands and feet checked`),
   onevone: on(),
-  threevthree: on(), threepoint: on(), dunk: on(), dunkduel: on(),
+  threevthree: on(), threepoint: on(), dunk: no(LOCKED), dunkduel: no(LOCKED),
   carnival: wait(LOOK),
   venice_hub: wait(LOOK), city: wait(LOOK), adventure: wait(`${LOOK}; what he carries sits on today's measurements`), adventure_br: wait(`${LOOK}; what he carries sits on today's measurements`),
   coast_zone: wait(LOOK), sanctuary: wait(LOOK),
-  karate: no(OUTFIT), karate_vs: no(OUTFIT), 'karate-vs': no(OUTFIT), showdown: no(OUTFIT), duel: no(OUTFIT), mixedcombat: no(OUTFIT),
+  karate: no(LOCKED), karate_vs: no(OUTFIT), 'karate-vs': no(OUTFIT), showdown: no(OUTFIT), duel: no(OUTFIT), mixedcombat: no(OUTFIT),
   football: no(OUTFIT), soccer: no(OUTFIT), penalty: no(OUTFIT), baseball: no(OUTFIT), derby: no(OUTFIT), tennis: no(OUTFIT), volleyball: no(OUTFIT), golf: no(OUTFIT),
   sprint: no(OUTFIT), freerun: no(OUTFIT), dance: no(OUTFIT), surf: no(OUTFIT), skateboard: no(OUTFIT), snowboard: no(OUTFIT), snowboard_slalom: no(OUTFIT), bigair: no(OUTFIT),
   aeroaces: no('a seat and a harness fitted to this body'), velocitykart: no('a seat and the wheel fitted to this body'),
@@ -64,7 +67,7 @@ export function readHeroOne(): number {
 }
 /** Pure: is the finished body shown in this place at this value? */
 export function heroOneHere(place: string | null | undefined, on: number): boolean {
-  if (!(on >= 0.5) || !place) return false;
+  if (!(on >= 0.5) || !place || LOCKED_MODES.includes(place)) return false;
   if (on < 1.5) return HERO_ONE_MODES.includes(place);
   const s = Object.prototype.hasOwnProperty.call(HERO_PLACES, place) ? HERO_PLACES[place].state : 'no';
   return s === 'on' || (s === 'try' && on >= 2.5);
