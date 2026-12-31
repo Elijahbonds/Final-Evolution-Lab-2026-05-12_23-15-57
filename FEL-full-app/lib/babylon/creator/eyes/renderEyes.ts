@@ -8,7 +8,7 @@
 // HIDE (tool #4): `hide` takes the eyeballs off (mesh visibility, the eyes only — nothing pickable or colliding is
 // touched; the eye mesh is neither), and puts them back when it goes off. Cosmetic only.
 
-import { Color3, RawTexture, Texture } from '@babylonjs/core';
+import { Color3, RawTexture, Texture, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Material, Scene, TransformNode } from '@babylonjs/core';
 import { EYE_TEX_SIZE, drawEyes, eyeSig, type EyeParams } from './eyeTexture';
 
@@ -34,6 +34,26 @@ const states = new WeakMap<TransformNode, EyeState>();
 export function isEyeMesh(m: AbstractMesh): boolean {
   return /^eyes(\b|_|$)/i.test(m.name) || (!!m.material && /^eyes(\b|_|$)/i.test(sourceOf(m.material).name));
 }
+
+/**
+ * lane/brow-fix: is this a brow card and not an eyeball? A forge rival (public/models/rivals) carries TWO nodes named `eyes`, both on a
+ * material named `eyes`: its eyeballs and its brows. Neither the node, the material nor the texture's name ("eyes (Base Color)", the glTF
+ * loader's) tells them apart, so the shape does: each side of a brow is a flat, wide strip, each eyeball about as tall as it is wide.
+ */
+export function isBrowCard(m: AbstractMesh): boolean {
+  const P = m.getVerticesData(VertexBuffer.PositionKind);
+  if (!P) return false;
+  return ([-1, 1] as const).every((side) => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i + 2 < P.length; i += 3) {
+      if (P[i] * side <= 0) continue;
+      x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]);
+    }
+    return x1 > x0 && (y1 - y0) / (x1 - x0) < BROW_CARD_FLAT;
+  });
+}
+/** A side at most this tall for its width is a brow's (measured on all 24 rivals, every LOD that has them: brows at most 0.37, eyeballs at least 0.86). */
+const BROW_CARD_FLAT = 0.6;
 
 const cloneSource = new WeakMap<Material, Material>();
 const sourceOf = (m: Material): Material => cloneSource.get(m) ?? m;
@@ -82,6 +102,7 @@ export function applyEyes(spawn: { root: TransformNode; meshes: readonly Abstrac
     S.sig = sig;
   }
   for (const m of eyes) {
+    if (isBrowCard(m)) continue;   // lane/brow-fix: a rival's brows keep their own picture (the eye picture put a second pair of eyes on them)
     const src = sourceOf(m.material!);
     let mat = S.clones.get(src);
     if (!mat) {
