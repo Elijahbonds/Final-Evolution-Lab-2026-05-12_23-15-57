@@ -1,7 +1,7 @@
 # The rich look: one showpiece court, and the recipe for every other place
 
 Owner, 2026-12-30: "Let's upgrade the graphics too ... the visuals should be rich." The proof is the 1v1 court at Venice, behind one
-switch, **`art.showcaseCourt`, ships 1 since the owner's yes the same day**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`.
+switch, **`art.showcaseCourt`, ships 1 since the owner's yes the same day**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`, and `behind-the-play-camera.jpg` beside it.
 
 ## What made today's court look cheap (from its own pictures, most noticed first)
 
@@ -42,15 +42,15 @@ Built: 1 to 5, and with them 6 to 10, because one set replaces the lot.
 
 ## What it costs
 
-Same moment, same camera, today against new. Files as on disk, whole page.
+Same moment, the behind-the-play camera, today against new; the computer at 1280 x 720 on the level a plain laptop gets. Files as on disk, whole page.
 
 | | Phone today | Phone new | Computer today | Computer new |
 |---|---|---|---|---|
-| Whole frame, software renderer, twelve turns each | 1,253 ms | **693 ms (43 % less)** | not measured | not measured |
-| Files | 24.5 MB | **22.3 MB (2.3 less)** | 40.4 MB | **47.9 MB (7.5 more)** |
-| Texture memory | 133 MB | **84 MB** | 617 MB | 606 MB |
-| Draws, play camera | 89 | **67** | 651 | 822 |
-| Triangles, play camera | 216,000 | 165,000 | 305,000 | 445,000 |
+| Whole frame, software renderer (phone twelve turns, computer seven) | 1,181 ms | **611 ms (45 % less)** | 2,909 ms | **1,784 ms (36 % less)** |
+| Files | 26.8 MB | **24.9 MB (1.8 less)** | 42.6 MB | **50.0 MB (7.4 more)** |
+| Texture memory | 133 MB | **85 MB** | 617 MB | 606 MB |
+| Draws, play camera | 84 | **67** | 588 | 583 |
+| Triangles, play camera | 196,000 | 154,000 | 474,000 | 505,000 |
 
 The phone is lighter because the set replaces the old dressing, and because the outline (each body drawn twice) is off here. Asked for: a phone at most 5 %
 slower and 3 MB more, a computer at most 12 MB more. The phone's row in `mobileBudget.json` was not raised.
@@ -80,6 +80,8 @@ Take these from the court as they are; `S` = `lib/babylon/scene/showcaseCourt.ts
   branch `lane/rich-street`, which sits on the nature branch). Both draw a kind once however many stand there, and share one light. Before they stand beside
   this look: add the fan palm as a kind, put the scanned bark on the striped trunks, round the star-shaped grass edges, and **use the game's light, haze and
   grade instead of their own tone curve**, or they read as another world. On a phone the city is at its draw limit: they replace what stands there.
+- **Baked things must not cast.** The light rig lists a mesh as a shadow caster the moment it is loaded, under the name in the file: here the palms alone were
+  over half a computer's frame that way. `dropCasters()` in `S` takes them out; check the shadow list, not the name.
 - **The high camera** takes any single mesh under 25 m across for a room it stands in and pulls close. Never merge far-apart things at camera height
   into one mesh of that size, or put `ring`, `net` or `paint` between underscores in its name.
 
