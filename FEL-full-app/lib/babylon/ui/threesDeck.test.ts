@@ -110,6 +110,8 @@ describe('the switch at 0: nothing changes', () => {
     // the hold still belongs to the lob: with pass variants on, a held PASS never fakes
     expect(M).toMatch(/meIntent\.passFake && passFakeCooldown <= 0 && !variantsOn\) \|\| \(fakePress && passFakeCooldown <= 0\)/);
     const p = new DriftPress(); p.drifted(); expect(p.mayPlant(true, false)).toBe(true);
+    // CHARGE is a real press on defense: with the switch on it is not answered with a refusal about screens; at 0 the line is as it was
+    expect(M).toMatch(/if \(threesDeckOn\(\)\) SoundKit\.play\([^\n]*\n\s*else refuse\(ctx, 'NOBODY TO SCREEN FOR ON D'\);/);
   });
   it('the lists and the live hints: the words of the deck that is drawn', () => {
     const t = (d: 'pad' | 'keys' | 'touch'): string => controlsSheet('threevthree', d).lines.join('\n');

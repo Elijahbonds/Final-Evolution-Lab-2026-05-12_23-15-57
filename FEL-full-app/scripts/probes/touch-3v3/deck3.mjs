@@ -38,21 +38,22 @@ export default async function deck3({ ev, page, runFrames, say, OUT }) {
   out.lob = await passes(0, -34); await runFrames(120);
   out.tap = await passes(0, 0); for (let i = 0; i < 6 && !/^mate/.test(await S((x) => x.carrier())); i++) { await runFrames(12); if (i === 4) { await passes(0, 0); await runFrames(30); } }
   out.off = [await S((x) => x.carrier()), await labels()]; await pic('off'); save();
+  // the drift: a sprint at the rim, a hard cut across, and a tap of POST UP in it; then the same with L2 held on a controller (that one with the
+  // switch off too: the control)
+  for (const by of TAG.startsWith('new') ? ['finger', 'pad'] : ['pad']) {
+    await runFrames(240); await ball(); await S((s) => s.tank()); await ev(() => window.__hg.emit({ t: 'trigger', side: 'R', value: 1 })); await place(0, 11); await stick(0, -1); await runFrames(40); await sent();
+    const k0 = await S((x) => x.kinetic()), p = await at('Y'), sp = [];
+    await stick(1, 0); if (by === 'finger') await T('touchStart', [p]); else await ev(() => window.__hg.emit({ t: 'trigger', side: 'L', value: 1 }));
+    for (let i = 0; i < 24; i++) { await runFrames(1); if (i % 3 === 0) sp.push(+(await S((x) => x.kinetic())).meSpeed.toFixed(1)); if (i === 7 && by === 'finger') await T('touchEnd', []); }
+    out[`drift_${by}`] = { before: +k0.meSpeed.toFixed(1), drifts: (await S((x) => x.kinetic())).drifts - k0.drifts, speeds: sp, sent: await sent(), labels: await labels() };
+    await ev(() => window.__hg.emit({ t: 'trigger', side: 'L', value: 0 })); await stick(0, 0); await ev(() => window.__hg.emit({ t: 'trigger', side: 'R', value: 0 })); save();
+  }
   if (TAG.startsWith('new')) {
     await ball(); await sent(); await tap('A', 34, 2); out.fake = { sent: await sent(), carrier: await S((x) => x.carrier()), log: (await logs('3V3-FAKE')).slice(-1) };
     await pic('fake');
     await ball(); await sent(); await tap('Y'); await runFrames(10); out.post = { label: await labels(), post: await S((x) => x.post()) }; await tap('Y'); out.postOff = [(await S((x) => x.post())).brace, await sent()];
     // the pass out of the post lets POST UP go with the ball
     await tap('Y'); await sent(); await tap('A'); await runFrames(60); out.passFromPost = { sent: await sent(), labels: await labels(), brace: (await S((x) => x.post())).brace };
-    // the drift: a sprint at the rim, a hard cut across, and a tap of POST UP in it; then the same with L2 held on a controller
-    for (const by of ['finger', 'pad']) {
-      await runFrames(240); await ball(); await S((s) => s.tank()); await ev(() => window.__hg.emit({ t: 'trigger', side: 'R', value: 1 })); await place(0, 11); await stick(0, -1); await runFrames(40); await sent();
-      const k0 = await S((x) => x.kinetic()), p = await at('Y'), sp = [];
-      await stick(1, 0); if (by === 'finger') await T('touchStart', [p]); else await ev(() => window.__hg.emit({ t: 'trigger', side: 'L', value: 1 }));
-      for (let i = 0; i < 24; i++) { await runFrames(1); if (i % 3 === 0) sp.push(+(await S((x) => x.kinetic())).meSpeed.toFixed(1)); if (i === 7 && by === 'finger') await T('touchEnd', []); }
-      out[`drift_${by}`] = { before: +k0.meSpeed.toFixed(1), drifts: (await S((x) => x.kinetic())).drifts - k0.drifts, speeds: sp, sent: await sent(), labels: await labels() };
-      await ev(() => window.__hg.emit({ t: 'trigger', side: 'L', value: 0 })); await stick(0, 0); await ev(() => window.__hg.emit({ t: 'trigger', side: 'R', value: 0 })); save();
-    }
     // the glass: in range of the board GLASS stands where SCREEN was; tapped, it holds to the release of the shot
     for (let i = 0; i < 4 && !(out.glass?.called > 0); i++) {
       await ball(); await place(2.6, 2.2); await runFrames(3); const l0 = await labels(); if (i === 0) await pic('glass'); const n = (await logs('called glass')).length; await tap('B'); const l1 = await labels();

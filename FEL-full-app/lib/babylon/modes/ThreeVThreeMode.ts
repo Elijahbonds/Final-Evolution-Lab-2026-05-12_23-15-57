@@ -1636,7 +1636,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       } else if (e.t === 'button' && e.btn === 'A' && e.pressed) {
         refuse(ctx, 'NO BALL TO PASS');   // only carrierId === 'foeTeam' reaches here now — the mate case calls for it above
       } else if (e.t === 'button' && e.btn === 'B' && e.pressed && carrierId === 'foeTeam') {
-        refuse(ctx, 'NOBODY TO SCREEN FOR ON D');   // Circle is the screen call; on defence it is the charge, held
+        if (threesDeckOn()) SoundKit.play('uiTick', { pitch: 0.9, volume: 0.3 });   // lane/touch-3v3: the button says CHARGE there, so the press is no mistake
+        else refuse(ctx, 'NOBODY TO SCREEN FOR ON D');   // Circle is the screen call; on defence it is the charge, held
       } else if (e.t === 'button' && e.btn === 'B' && e.pressed && carrierId !== 'me') {
         // HOOPS-DEPTH phase 3 (2026-09-23): the screen call only fires while I carry (the update below), so a press while a
         // mate had the ball reached nothing — the mechanics probe's "silent B 5/6" on 3v3. The call is answered every time.
