@@ -37,7 +37,7 @@ describe('the switch', () => {
     const e = new NullEngine(), s = new Scene(e), n = s.meshes.length;
     expect(mountRichCityLater(s, new TransformNode('r', s), {} as never)).toBeNull(); expect(s.meshes.length).toBe(n); s.dispose(); e.dispose();
     set({ 'city.dressAll': 1, 'city.dressCrossroads': 1 }); expect(dressSpecsOn()).toContain(CROSSROADS_DRESS);
-    set({ 'art.richCity': 1 }); expect(dressSpecsOn()).not.toContain(CROSSROADS_DRESS); expect(dressSpecsOn().length).toBeGreaterThan(5);
+    set({ 'art.richCity': 1 }); expect(dressSpecsOn()).toContain(CROSSROADS_DRESS); expect(dressSpecsOn().length).toBeGreaterThan(5);
   });
   it('the mode holds only the door: the drawing code is fetched, never in the page itself', () => {
     const mode = fs.readFileSync('lib/babylon/modes/CityMode.ts', 'utf8');

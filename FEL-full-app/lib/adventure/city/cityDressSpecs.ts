@@ -15,7 +15,6 @@ import { CITY_STOPS, FOUNTAIN, GATE_ARCHES, MAP_STONE, cityDistrictById, type Ci
 import { isSquarePiece, lotOf } from './cityBlocks';
 import { cityDistrictDressedOn } from './cityDress';
 import { cityDressAllOn, cityDressCrossroadsOn, cityDressKitOn } from './cityDressSwitches';
-import { richCityOn } from './richCity';   // lane/rich-city: art.richCity 1 draws Crossroads Court itself
 import { DISTRICT_DRESS_11 } from './cityDressDistricts';   // quality pass 11: the other ten districts
 import type { DistrictDressSpec, DressPiece, DressRule, FootSpec, Pt } from './cityDressKit';
 
@@ -209,7 +208,7 @@ export const ALL_DRESS_SPECS: readonly DistrictDressSpec[] = [FLOODLIGHT_DRESS, 
  *  without city.dressKit), so it is never drawn twice. */
 export function dressSpecsOn(): DistrictDressSpec[] {
   const on = (f: () => boolean): boolean => { try { return f(); } catch { return false; } };
-  const rich = on(richCityOn), mine = DRESS_SPECS.filter((d) => on(d.on) && !(rich && d.spec === CROSSROADS_DRESS)).map((d) => d.spec);
+  const mine = DRESS_SPECS.filter((d) => on(d.on)).map((d) => d.spec);
   if (!on(cityDressAllOn)) return mine;
-  return ALL_DRESS_SPECS.filter((s) => !(rich && s === CROSSROADS_DRESS)).filter((s) => mine.includes(s) || (s === FLOODLIGHT_DRESS ? !on(cityDistrictDressedOn) : true));
+  return ALL_DRESS_SPECS.filter((s) => mine.includes(s) || (s === FLOODLIGHT_DRESS ? !on(cityDistrictDressedOn) : true));
 }
