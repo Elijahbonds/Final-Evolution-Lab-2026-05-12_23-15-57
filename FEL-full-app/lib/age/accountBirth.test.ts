@@ -195,7 +195,12 @@ describe('the doors (scan save, health writes, purchases)', () => {
   const now = at(2026, 6, 20);
 
   it('SWITCH OFF, which is today: a full date changes nothing and is never read', async () => {
-    const db = fakeDb({ dobYear: 2008, dob: '2008-03-01' });
+    const today = new Date();
+    const dobYear = today.getFullYear() - 15;
+    // 29 February never exists 15 years earlier; use 28 February so the player is still 15.
+    const day = today.getMonth() === 1 && today.getDate() === 29 ? 28 : today.getDate();
+    const dob = [dobYear, String(today.getMonth() + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+    const db = fakeDb({ dobYear, dob });
     expect(await canWriteHealthData(db as never, 'u')).toBe(false);
     expect(await canSaveScanNumbers(db as never, 'u')).toBe(false);
     expect(await buyerAgeRefusal(db as never, 'u', now)).toBe('under_18');
