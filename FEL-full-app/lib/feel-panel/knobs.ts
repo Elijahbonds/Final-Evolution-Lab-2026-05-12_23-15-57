@@ -4858,6 +4858,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/homes-cities (docs/HOMES-CITIES-PLAN.md; owner 2026-12-28 "Let's get the cities and homes built too"). Group "City · homes".
   // Every switch ships 0 = the city exactly as before: the owner decides them all in one review (2026-12-29). ──
   {
+    id: 'city.storeDoor', label: 'The Build Store: its door on Soundcheck Row, opening as you come (1) / the plain wall (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/adventure/city/storeDoor.ts CITY_STORE_DOOR',
+    hint: 'The shop is made here from a picture (storeShop.ts); a finished file can take its place (storeDoorModel.ts). The store itself has its own server switch; while that is off the door says Opens soon.',
+  },
+  {
     id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ON',
     hint: 'Opposite the Garden Gate in Stormside. Saved on this device only. The trophy wall shows real chapters, mastery tiers and garden ribbons. Reload the city after changing it. 0 = nothing of it is loaded.',
@@ -5352,6 +5357,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.yardDressed', label: 'Agent yard: the nature and street sets laid over it, paving, grass, palms, lamps and benches (1) / three flat rectangles, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/agents/yardDress.ts ART_YARD_DRESSED',
     hint: 'Phase 1 of the agent hub plan. The owner-only agent yard gets the code-made ground (paving under the ranks and the path, grass and sand round it), palms down both sides, cypresses along the back, flowering trees at the gate, and street furniture: lamps, benches, bins, bollards at the gate, a fence at the back, a bus shelter on the path. Nothing planted stands where a body, a desk or the walk in is. The first place the nature and street sets are used outside their test scene.',
+  },
+  // ── lane/rich-city (2026-12-31; the owner, on the rich court: "Yes, whole game", its sky "Day, then pink"; on: "Yes, turn it on", 2026-12-31). ──
+  {
+    id: 'art.richCity', label: 'City: Crossroads Court and the street to the market in the rich look, with the light by the hour (1) / the city as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/adventure/city/richCity.ts ART_RICH_CITY',
+    hint: 'The first part of the open world in the look of the rich court: stone, blacktop, crossings and grass on the ground, the shade of the buildings and trees on it, the street and nature sets on it, shopfronts and lit windows on the walls, a clear sky that turns gold, pink and night. It replaces what is drawn there today. Nothing solid changes. Read at the next load.',
   },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {

@@ -125,3 +125,21 @@ orchestrator.
 ## Count
 
 28 seeded items (B1–B28) + 15 items appended from the run = 43.
+
+## Small jobs, found while testing (2026-12-31)
+
+For whoever has a free hour, the hub's crew included. Each was seen in a test or a picture and not fixed. Check that it is still so before
+starting; each ends with a test that fails without the change. The locked modes and their files are left alone.
+
+- 3v3 on an upright phone: the defense hint sits partly under the SHORT GAME badge; move the hint so that neither covers the other.
+- Story on an upright phone: the boss health bar lies under the d-pad and the JUMP button; it belongs above the controls.
+- Skill screen: the heading still says DRAFT NAMES to every player; show it only in the feel panel.
+- Older screens outside the Closet still spell "colour"; what players read uses the American spelling "color".
+- 3v3: the second defender starts 68 cm inside something solid at (0, -1.9); start them on free floor.
+- Two comments in `stonerise.ts` and `plugin-marks.test.ts` call a rock "not drawn" although it is drawn; correct the words.
+- `wearsBrows` looks for "brow" in mesh names that never contain it, so rivals wear two pairs of brows on a computer; recognize the flat brow strip the way `isBrowCard` does.
+- 1v1 and 3v3: when several lines stack up at the top of an upright phone, the callout can cover one of them for a moment; let it wait its turn.
+- Bear Crawl card: its cue lines run past the card's edge on a phone; let them wrap.
+- Spin layup: the ball is tucked away for a few frames before the release; keep it in the hand until it leaves.
+- `PLACE=` is ignored by the hero-closet picture script, so every shot is taken at the same place.
+- Stonerise: the sky is missing for the first three frames after loading; hold the curtain until it is drawn.

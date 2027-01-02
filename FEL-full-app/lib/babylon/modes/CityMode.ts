@@ -49,6 +49,7 @@ import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adve
 import { citySportsDoors, sportsDoorById, sportsRoomDoors, type SportsDoor } from '@/lib/adventure/city/citySports';
 import { mountSportsView } from '@/lib/adventure/city/citySportsView';
 import { mountDressKitLater } from '@/lib/adventure/city/cityDressLater';   // quality pass 10
+import { mountRichCityLater } from '@/lib/adventure/city/richCity';   // lane/rich-city
 
 import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c6 (phase 6, wheels and edges): their doors and start grids (city.edges), their near-only mesh and rings, their rooms
@@ -83,6 +84,8 @@ import { homesBuildOn, homesCornerDoorOn, homesDoorsFolkOn, homesDoorsOn } from 
 import { hollowOf, hollowSouthOf } from '@/lib/homes/hollow';
 import { mountHollows, type CityHollows } from '@/lib/homes/hollowView';
 import { mountCityHome, type CityHome } from '@/lib/homes/cityHome';
+import { STORE_DOOR, isStoreSpot } from '@/lib/adventure/city/storeDoor';   // lane/homes-cities (city.storeDoor, ships 0)
+import { cityStoreDoorOn, mountStoreDoorView, type StoreDoorView } from '@/lib/adventure/city/storeDoorView';
 import { homeDoorSpot, withHomeWorld, type HomeWorldHook } from '@/lib/homes/plot';
 import { HOME_ID } from '@/lib/homes/uses';
 import { loadHome } from '@/lib/homes/save';
@@ -239,6 +242,7 @@ export function cityArrival(world: CityWorld, q: string = search()): { pos: { x:
       const er = errandById(a.spot);   // lane/city-c9: and an errand place's (the Laundromat, the Photo Booth, the Mailbox)
       if (er) return { pos: { x: er.back[0], y: 0, z: er.back[1] }, yaw: faceYaw(er.back, er.face), look: er.face };
       if (a.spot === HOME_ID) { const h = homeDoorSpot(loadHome().home); return { pos: { x: h.back[0], y: 0, z: h.back[1] }, yaw: faceYaw(h.back, h.face), look: h.face }; }   // lane/homes-cities: your own path, facing your door
+      if (isStoreSpot(a.spot)) return { pos: { x: STORE_DOOR.back[0], y: 0, z: STORE_DOOR.back[1] }, yaw: faceYaw([...STORE_DOOR.back], [STORE_DOOR.x, STORE_DOOR.z]), look: [STORE_DOOR.x, STORE_DOOR.z] };   // lane/homes-cities: the Build Store's door
       const sb = streetBuilding(a.spot);   // lane/homes-cities: and a street building's door
       if (sb) { const h = streetDoor(sb); return { pos: { x: h.back[0], y: 0, z: h.back[1] }, yaw: faceYaw(h.back, h.face), look: h.face }; }
       const w = CITY_WALKUPS.find((q) => q.id === a.spot);
@@ -349,6 +353,7 @@ export const CITY_EXTENSION: HubExtension = {
     const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, pieces: cityPieces(doors), marks: wallMarks(doors), parent: view.root, tier, world: (hub.world as HubWorld & { street?: StreetWorldHook }).street, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     /** Under a roof of ours: your home, a street building. The city goes on round you: only the ride, the greetings and the saved place ask. */
     const hollows: CityHollows | null = walkable.length ? mountHollows({ scene: ctx.scene, parent: view.root, world: hub.world, doors: walkable, buildings: cityBuildings, south: homesCornerDoorOn(), ...(homesDoorsFolkOn() ? { people: tier } : {}), away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
+    const storeDoor: StoreDoorView | null = cityStoreDoorOn() ? mountStoreDoorView({ scene: ctx.scene, parent: view.root, tier, away: () => !!rooms?.inside(), ground: (hub.world as CityWorld).index }) : null;   // lane/homes-cities
     const indoors = (): boolean => !!home?.indoors() || !!street?.indoors() || !!hollows?.indoors();
     let wasIn = false, rodeIn = false, rideAgain = 0;
     if (street || hollows) streetPeople = () => (street?.people() ?? 0) + (hollows?.people() ?? 0);
@@ -364,6 +369,8 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/city-c9: life II — the clock's light and the weather (env-weather), the racks, the ride and the errand places (near only)
     const two = mountLifeTwo(ctx.scene, view.root, two0, { tier, streamOn, lights: ctx.lights, rider: hub.rider ?? null, inRoom: () => !!rooms?.inside() || indoors(), inVenicePark: inPark, groundY: (x, z) => hub.world.source.groundY(x, z), peopleStands: () => life?.stats().stands ?? [] });
     lifeTwoNow = two;
+    // lane/rich-city (art.richCity, 0 = null: nothing fetched, the city as before): Crossroads Court and its street, and the light by the hour
+    const rich = mountRichCityLater(ctx.scene, view.root, { tier, lights: ctx.lights, view, hour: () => two?.hour() ?? null, sky: () => two?.sky() ?? null, at: () => host.player.pos });
     // quality pass 13 (city.peopleReact 0 = null: nothing built, no storage read): city-c8's people glance, wave, greet and remember
     const react = life ? mountCityReact(ctx.scene, { tier, life, player: host.player, inRoom: () => !!rooms?.inside() || indoors() }) : null;
     // quality pass 15 (every switch 0 = nothing connected, null: nothing built, no storage read): reputation handed to the people, World Events
@@ -507,7 +514,7 @@ export const CITY_EXTENSION: HubExtension = {
     const seam = devOrAgentHooks() && typeof window !== 'undefined' ? {
       stops: () => CITY_STOPS.map((s) => s.id),
       // lane/city-c2: the walk-ups by id (the probes walk to a door's or an arch's ring)
-      spots: () => [...citySpots(doors), ...two0.spots, ...(rooms?.spots() ?? []), ...(home?.spots() ?? []), ...(street?.spots() ?? []), ...(hollows?.spots() ?? [])].map((q) => ({ id: q.id, x: q.at[0], z: q.at[1] })),   // lane/city-c4a: and the open room's two
+      spots: () => [...citySpots(doors), ...two0.spots, ...(rooms?.spots() ?? []), ...(home?.spots() ?? []), ...(street?.spots() ?? []), ...(hollows?.spots() ?? []), ...(storeDoor?.spots() ?? [])].map((q) => ({ id: q.id, x: q.at[0], z: q.at[1] })),   // lane/city-c4a: and the open room's two
       travel,
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
       state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), sports: sports?.stats() ?? null, life: life?.stats() ?? null, edges: edges?.stats() ?? null, venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, cull: cull?.stats() ?? null, restore: rv?.stats() ?? null, two: two?.stats() ?? null, together: together?.stats() ?? null, home: home?.stats() ?? null, street: street?.stats() ?? null, hollow: hollows?.stats() ?? null }),   // lane/homes-cities: home
@@ -566,17 +573,18 @@ export const CITY_EXTENSION: HubExtension = {
         if (M.saveSec >= CITY_SAVE_EVERY_S) { M.saveSec = 0; save(); }
         if (home) { if (quiet) home.setOn(!inPark(p.x, p.z)); home.frame(dt); }   // lane/homes-cities: after the play camera, so the build camera has the last word
         if (street) { if (quiet) street.setOn(!inPark(p.x, p.z)); street.frame(dt, p.x, p.z, p.y); }   // lane/homes-cities
+        if (storeDoor) { if (quiet) storeDoor.setOn(!inPark(p.x, p.z)); storeDoor.frame(dt, p.x, p.y, p.z); }   // lane/homes-cities
         hollows?.frame(dt, p.x, p.y, p.z);   // lane/homes-cities
         rooms?.frame();   // lane/city-c4a: the page's asks to go in or out; a fast travel from inside closes the room
         straitFrame(dt);
         if (strips || !plane?.flown) seamEnd?.frame(dt);   // lane/travel (world.seams): last: after it you may be over the Coast
       },
       // lane/city-c4a: inside a room, its two rings; else the city's walk-ups
-      spot: (x: number, z: number, dt: number) => { if (host.player.state === 'flight') { M.walkups.step(dt, NOWHERE, NOWHERE); return null; } if (!rooms?.inside()) { const h = home?.spot(x, z, dt) ?? street?.spot(x, z, dt) ?? hollows?.spot(x, z, dt) ?? null; if (h || indoors()) return h; } const r = rooms?.spot(x, z, dt); const up = !atStreetDoor(host.player); return r === undefined ? M.walkups.step(dt, up ? NOWHERE : x, up ? NOWHERE : z) : r; },   // lane/homes-cities: the things of your home and a building's keeper first
+      spot: (x: number, z: number, dt: number) => { if (host.player.state === 'flight') { M.walkups.step(dt, NOWHERE, NOWHERE); return null; } if (!rooms?.inside()) { const h = home?.spot(x, z, dt) ?? street?.spot(x, z, dt) ?? hollows?.spot(x, z, dt) ?? storeDoor?.spot(x, z, dt) ?? null; if (h || indoors()) return h; } const r = rooms?.spot(x, z, dt); const up = !atStreetDoor(host.player); return r === undefined ? M.walkups.step(dt, up ? NOWHERE : x, up ? NOWHERE : z) : r; },   // lane/homes-cities: the things of your home and a building's keeper first
       plane, wing,   // lane/travel
       dispose() {
         save();
-        home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
+        home?.dispose(); street?.dispose(); hollows?.dispose(); storeDoor?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
         lean.dispose(); finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; sleep?.dispose(); seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
@@ -595,6 +603,7 @@ export const CITY_EXTENSION: HubExtension = {
         life?.dispose();   // lane/city-c8
         two?.dispose(); lifeTwoNow = null;   // lane/city-c9
         together?.dispose();   // lane/city-c10
+        rich?.dispose();
         view.dispose();
       },
     };

@@ -29,7 +29,7 @@ describe('the switch', () => {
   it('a scene says which build it is; anything but a phone is the computer build', () => {
     expect(natureTierOf(sceneOf('mobile'))).toBe('mobile'); expect(natureTierOf(sceneOf('tv'))).toBe('desktop'); expect(natureTierOf(sceneOf())).toBe('desktop'); expect(natureTierOf(null)).toBe('desktop');
   });
-  it('only the test scene uses the set: no file of the app outside the folder imports it', () => {
+  it('only the test scene, the rich city (lane/rich-city, art.richCity, fetched only when on) and the agent yard use the set: no other file outside the folder imports it', () => {
     const hits: string[] = [], walk = (dir: string): void => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f); if (f === 'node_modules' || f.startsWith('.')) continue;
@@ -39,7 +39,8 @@ describe('the switch', () => {
     };
     for (const d of ['lib', 'app', 'components']) walk(d);
     // lane/hub-yard: the owner-only agent yard is dressed with the sets (art.yardDressed, ships 0). No player route imports these two files.
-    expect(hits.sort()).toEqual([join('lib', 'agents', 'yardDress.test.ts'), join('lib', 'agents', 'yardDress.ts'), join('lib', 'babylon', 'agents', 'yardDressView.ts')]);
+    const RICH = ['richCityPlan.ts', 'richCityStone.ts', 'richCityView.ts'].map((f) => join('lib', 'adventure', 'city', f));   // lane/rich-city (art.richCity)
+    expect(hits.sort()).toEqual([...RICH, join('lib', 'agents', 'yardDress.test.ts'), join('lib', 'agents', 'yardDress.ts'), join('lib', 'babylon', 'agents', 'yardDressView.ts')]);
   });
 });
 

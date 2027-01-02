@@ -17,6 +17,7 @@
 import { ARTS_CARDS } from './cityArtsLinks';
 import { SPORTS_CARDS } from './citySportsLinks';
 import { EDGES_CARDS } from './cityEdgesLinks';
+import { STORE_CARD, STORE_SPOT } from './storeDoor';   // lane/homes-cities: the Build Store's door
 import { serviceCardById, type ServiceCard } from './cityServiceLinks';
 
 interface PlaceCard { id: string; name: string; district: string; line: string; note?: string; colors: ServiceCard['colors']; opens: ReadonlyArray<{ label: string; href: string; mode?: string }> }
@@ -33,4 +34,4 @@ export const PLACE_BACK_CARDS: ReadonlyMap<string, ServiceCard> = new Map(
 );
 
 /** The chip's lookup with the places too: a service's or the house's card first (C3's, unchanged), then an arts, sports or edges card. */
-export const backCardById = (id: string | null | undefined): ServiceCard | undefined => (id ? serviceCardById(id) ?? PLACE_BACK_CARDS.get(id) : undefined);
+export const backCardById = (id: string | null | undefined): ServiceCard | undefined => (id ? serviceCardById(id) ?? PLACE_BACK_CARDS.get(id) ?? (id === STORE_SPOT ? STORE_CARD : undefined) : undefined);

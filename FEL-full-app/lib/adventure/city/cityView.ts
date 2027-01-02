@@ -294,6 +294,10 @@ export interface CityView {
   frame(camX: number, camZ: number): void;
   /** Draw the far city and the landmarks (false: neither, e.g. a phone inside Venice's park, cityUi.CITY_PHONE_PARK_QUIET). */
   setFar(on: boolean): void;
+  /** lane/rich-city: leave the lamp posts of these pieces to whoever draws them (null: draw them all, as before). They stay solid. */
+  dropLamps(which: ((p: PieceContent) => boolean) | null): void;
+  /** lane/rich-city: the walls wear this material over the same window tile (null: the city's own). */
+  skinWalls(m: StandardMaterial | null): void;
   stats(): CityViewStats;
   dispose(): void;
 }
@@ -362,6 +366,8 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
   const byKey = new Map(pieces.map((p) => [cellKey(p.k, p.r), p] as const));
   const rings2 = ringsFor(o.tier);
   let centre: CityCell | null = null;
+  let skin: StandardMaterial | null = null;   // lane/rich-city
+  let lampsOut: ((p: PieceContent) => boolean) | null = null;   // lane/rich-city
   const st: CityViewStats = { centre: '', full: 0, lod: 0, facades: 0, lamps: 0, trunks: 0, signs: 0, rebuilds: 0 };
   const TMP_M = new Matrix(), ONE = new Vector3(1, 1, 1), Q = Quaternion.Identity(), TMP_V = new Vector3(), TMP_P = new Vector3();
 
@@ -384,7 +390,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
     const basePieces = crOn ? near.filter((p) => !isCrossroadsPiece(p)) : near;
     const crPieces = crOn ? near.filter(isCrossroadsPiece) : [];
     const fg = facadeGeometry(basePieces, modeId);
-    if (!fg.empty) { facades = freeze(fg.mesh('city_facades', scene, true)); facades.material = facadeMat; }
+    if (!fg.empty) { facades = freeze(fg.mesh('city_facades', scene, true)); if (skin) skin.diffuseTexture = facadeMat.diffuseTexture; facades.material = skin ?? facadeMat; }
     let crFaceCount = 0;
     if (crPieces.length) {
       if (!p5CrossroadsFacadeMat) {
@@ -401,7 +407,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
     }
     st.facades = fg.idx.length / 6 + crFaceCount;
     const fill = (m: Mesh, kinds: ReadonlyArray<string>, excludeCrossroads = false): number => {
-      const src = excludeCrossroads ? full.filter((p) => !isCrossroadsPiece(p)) : full;
+      const src0 = excludeCrossroads ? full.filter((p) => !isCrossroadsPiece(p)) : full, src = lampsOut && m === lamps ? src0.filter((p) => !lampsOut!(p)) : src0;
       const spots = src.flatMap((p) => p.props.filter((q) => kinds.includes(q.kind)));
       const buf = new Float32Array(spots.length * 16);
       spots.forEach((q, i) => { Matrix.ComposeToRef(ONE.scaleToRef(q.s, TMP_V), Q, TMP_P.set(q.x, 0, q.z), TMP_M); TMP_M.copyToArray(buf, i * 16); });
@@ -438,6 +444,8 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
       if (!sky.length) for (const n of ['bk_dome', 'bk_ring']) { const m = scene.getMeshByName(n); if (m instanceof Mesh) { m.scaling.setAll(CITY_SKY_SCALE); sky.push(m); } }
       for (const m of sky) { m.position.x = camX; m.position.z = camZ; }
     },
+    skinWalls(m) { skin = m; if (facades && !facades.isDisposed()) { if (m) m.diffuseTexture = facadeMat.diffuseTexture; facades.material = m ?? facadeMat; } },
+    dropLamps(which) { if (root.isDisposed()) return; lampsOut = which; if (o.streamOn) centre = null; else if (centre) rebuild(all()); },   // the next step rebuilds the rings
     setFar(on) { if (far.isEnabled() !== on) { far.setEnabled(on); landmarks.setEnabled(on); } },
     stats: () => ({ ...st, far: far.isEnabled() }),
     dispose() {
