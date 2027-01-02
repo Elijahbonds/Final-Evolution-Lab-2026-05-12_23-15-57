@@ -152,7 +152,7 @@ describe('PASSION-7 no-store and the root layout', () => {
   const nextConfig = require('../../next.config.js') as { headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]> };
   it('next.config sends Cache-Control: no-store for /coach/business/fees only', async () => {
     const rules = (await nextConfig.headers()).filter((r) => r.headers.some((x) => x.key === 'Cache-Control'));
-    expect(rules.map((r) => r.source)).toEqual(['/coach/business/fees', '/coach/business/fees/', '/owner/problem-board', '/owner/problem-board/', '/owner/agent-yard/mini-control', '/owner/agent-yard/mini-control/']);
+    expect(rules.map((r) => r.source)).toEqual(['/coach/business/fees', '/coach/business/fees/', '/owner/problem-board', '/owner/problem-board/', '/owner/agent-yard/mini-control', '/owner/agent-yard/mini-control/', '/owner/change-queue', '/owner/change-queue/']);
     for (const r of rules) expect(r.headers).toEqual([{ key: 'Cache-Control', value: 'no-store' }]);
   });
   it('the root layout is dynamic and reads no session, cookie, header or database of its own, so the OFF 404 stays a 404 before any read', () => {
