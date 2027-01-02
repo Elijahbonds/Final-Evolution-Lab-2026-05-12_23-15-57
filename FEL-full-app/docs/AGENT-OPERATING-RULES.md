@@ -6,7 +6,7 @@ choice, 2026-09-03):
 
 | Rule | Repo state | Owner decision |
 |---|---|---|
-| Mixamo 65-bone rig, `mixamorig:` prefix, T-pose | Gate 0 normalizes to the **22-bone unprefixed FEL spec**; every clip, test, planting and hand IK is built on it | **Keep the 22-bone spec.** Mixamo is an import format, normalized at load. |
+| Mixamo 65-bone rig, `mixamorig:` prefix, T-pose | Gate 0 normalizes to the **22-bone unprefixed FEL spec**; every clip, test, planting and hand IK is built on it | **Keep the 22-bone spec.** Mixamo is an import format, normalized at load. *Owner, 2026-12-21:* finger and twist bones may be **added** as optional joints; the 22 stay as they are (`docs/PLAN-CONSOLE-10PHASE.md` phase 2). |
 | Vite · Vercel · KTX2 | Next.js 14 App Router; deploy host not recorded here; procedural textures | **Rules describe the target platform**; keep Next here, record the gap; KTX2 arrives with real skins (pass 3). |
 | Never touch KarateEndlessMode | Rebuilt as the horde brawler at the owner's direction this morning | **Keep today's horde work**; retire/mount decision: mounted. |
 | One mode at a time | Passes 2 and 3 are cross-cutting by the owner's request | **Cross-cutting passes may continue**, gauntlet at each phase boundary; the one-mode rule governs benchmark polish. |
