@@ -35,13 +35,13 @@ The repo has no separate agent-split module. The "at most 5" rule comes from the
 fel-agent-hub (`wakeprompt.ts`: "Split a job: break a big request into at most 5 pieces with no overlap").
 
 A job is rejected when its scope, title or detail touches the dunk (DunkMode.ts, DunkContact.ts, app/play/dunk/**,
-dunkduel, contest modes), KarateEndlessMode, RimPlay.ts, HoopJuice.ts or AI Studio, or another file on the standing
+dunkduel, contest modes), every path containing "karate" (case-insensitive), RimPlay.ts, HoopJuice.ts or AI Studio, or another file on the standing
 locked list. A scope that is absolute, climbs out with `..`, or is not a plain relative path is rejected too.
 
 Dry-run only: the proposal is saved into the request's own queue file. No worktree, branch, command or git action
 happens, and model output is only parsed as JSON, never run.
 
-The model address must be plain http on loopback (127.0.0.1, localhost or [::1]). No key or secret is read or sent,
+The model address is pinned to `http://127.0.0.1:11435`; any other configured address is refused. No key or secret is read or sent,
 and prompts hold only the request text and the proposed jobs.
 
 ## L5 Review
@@ -62,3 +62,26 @@ touches main.
 | `HUB_CHANGE_QUEUE_SUMMARY_MODEL` | `gemma-4` |
 
 The owner pin is `MINI_CONTROL_OWNER_EMAIL`, shared with Mini Control.
+
+## Storage and security
+
+- One lock serializes creating, splitting and keeping requests. Each update rereads the request after taking the lock.
+  Keep sends a hash of the proposal the owner reviewed and checks its file scopes again.
+- Owner text and model output are scrubbed of recognizable secrets before every write and before model calls.
+  Failed splits store only fixed error messages.
+- Upload and model-response bodies are counted while streaming and cancelled as soon as they exceed their limits.
+- Screenshots (up to 25 million pixels) are re-encoded with the installed `sharp` package, applying orientation and
+  removing EXIF, GPS and other metadata. If `sharp` is unavailable, screenshots are refused. At most two uploads run
+  at once.
+- The queue folder must be outside repositories and public folders, owned by the current user, with permissions 0700.
+  Queue files must belong to the same user and have permissions 0600. Other permissions are refused, not changed.
+- Retention is 30 days from creation. Expired requests are hidden and cannot be shown, split or kept. Nothing is
+  deleted automatically: the owner removes expired files manually. The queue holds at most 200 requests, including
+  expired ones that have not been removed. Each request file is at most 64 KiB.
+- Model output must match `{"jobs":[{"title":"...","detail":"...","scope":["..."]}]}` exactly. At most five rejected
+  jobs are stored; any more are only counted.
+- Scopes are normalized. Broad parent folders, folders containing locked or restricted files, symbolic links, tests,
+  repository configuration, database migrations, authentication and access control, and the change queue itself are
+  rejected.
+- Split and Keep require `Content-Type: application/json`. Screenshot responses include `Content-Disposition`.
+- `next.config.js` adds `Cache-Control: no-store` for the page with and without a trailing slash.

@@ -48,7 +48,7 @@ async function load() {
   };
 }
 
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgZGIGAAAOAAeCcsnOAAAAAElFTkSuQmCC', 'base64');
 
 describe('Hub Change Queue switch', () => {
   it("is on only for exactly '1'", async () => {
@@ -135,7 +135,8 @@ describe('Hub Change Queue owner gate', () => {
     expect(p.headers.get('Cache-Control')).toBe('no-store');
     const body = (await p.json()) as { request: { id: string; screenshot: { file: string } | null } };
     expect(body.request.screenshot?.file).toBe(body.request.id + '.png');
-    const names = readdirSync(dir).sort();
+    // The released lock stays as one reusable file.
+    const names = readdirSync(dir).filter((n) => n !== '.split.lock.released').sort();
     expect(names).toEqual([body.request.id + '.json', body.request.id + '.png']);
     const g = await m.api.GET(new Request('http://localhost/api/owner/change-queue', { headers: sameOrigin }));
     expect(g.status).toBe(200);

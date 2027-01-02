@@ -22,7 +22,16 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   try {
     const img = await readScreenshot(id);
     if (!img) return notFound();
-    return new NextResponse(new Uint8Array(img.body), { headers: { ...NO_STORE, 'Content-Type': img.type } });
+    const ext = img.type === 'image/png' ? 'png' : img.type === 'image/jpeg' ? 'jpg' : img.type === 'image/webp' ? 'webp' : null;
+    if (!ext) return notFound();
+    return new NextResponse(new Uint8Array(img.body), {
+      headers: {
+        ...NO_STORE,
+        'Content-Type': img.type,
+        'Content-Disposition': 'inline; filename="' + id + '.' + ext + '"',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+      },
+    });
   } catch {
     return notFound();
   }

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { ChangeRequest } from '@/lib/hub/changeQueue/types';
+import { proposalHash } from '@/lib/hub/changeQueue/proposal';
 import { ChangeQueueForms } from './ChangeQueueForms';
 import { Title } from '@/components/ui/fel/title';
 
@@ -48,7 +49,7 @@ export function ReviewCard({ r }: { r: ChangeRequest }) {
         </p>
       )}
 
-      <ChangeQueueForms id={r.id} status={r.status} hasJobs={!!split && split.jobs.length > 0} />
+      <ChangeQueueForms id={r.id} status={r.status} hasJobs={!!split && split.jobs.length > 0} proposal={split ? proposalHash(split) : undefined} />
       {r.splitError && <p role="status" style={S.reject}>Dry-run split failed: {r.splitError}</p>}
 
       <section aria-label="Proposed jobs" style={{ marginTop: 12 }}>

@@ -33,6 +33,8 @@ export interface SplitProposal {
   rejected: RejectedJob[];
   /** Jobs past the fifth that were dropped. */
   droppedOverLimit: number;
+  /** Rejected jobs not stored because of the cap. */
+  droppedRejected?: number;
   summary: string;
   /** Set when the summary model failed; the jobs are still shown. */
   summaryNote: string | null;

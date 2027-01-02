@@ -13,8 +13,8 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); });
 
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
-const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgZGIGAAAOAAeCcsnOAAAAAElFTkSuQmCC', 'base64');
+const JPG = Buffer.from('/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJXAIf/Z', 'base64');
 
 describe('queue directory', () => {
   it('defaults to ~/Claude/change-queue', () => {
@@ -30,7 +30,7 @@ describe('queue file read/write safety', () => {
   it('writes one JSON per request plus the image, with safe names derived from the id', async () => {
     const r = await createRequest({ text: 'Make the settings text larger', screenshot: PNG }, env, 1_800_000_000_000);
     expect(isSafeId(r.id)).toBe(true);
-    expect(readdirSync(env.HUB_CHANGE_QUEUE_DIR!).sort()).toEqual([r.id + '.json', r.id + '.png']);
+    expect(readdirSync(env.HUB_CHANGE_QUEUE_DIR!).filter((n) => n !== '.split.lock.released').sort()).toEqual([r.id + '.json', r.id + '.png']);
     const back = await readRequest(r.id, env);
     expect(back?.text).toBe('Make the settings text larger');
     expect(back?.status).toBe('queued');

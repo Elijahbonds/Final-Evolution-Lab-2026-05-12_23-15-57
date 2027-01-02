@@ -108,10 +108,10 @@ describe('dry-run runs nothing', () => {
       expect(src, f).not.toMatch(/child_process|\bexecSync\b|\bspawn\b|\beval\(|new Function/);
     }
     const r = await createRequest({ text: 'Make the settings text larger' }, env);
-    const before = readdirSync(qdir).sort();
+    const before = readdirSync(qdir).filter((n) => !n.startsWith('.split.lock')).sort();
     const m = mockModel({
       'qwen3-coder': '```json\n' + JSON.stringify({ jobs: [job('Larger settings text', ['app/settings/page.tsx']), job('Dunk fix', ['lib/babylon/modes/DunkMode.ts'])] }) + '\n```',
-      'gemma-4': 'One job makes the settings text larger. One dunk job was rejected.',
+      'gemma-4': 'One job makes the settings text larger. One job was rejected.',
     });
     const out = await dryRunSplit(r.id, { env, fetchImpl: m.fetchImpl });
     expect(out.status).toBe('split');
@@ -144,7 +144,8 @@ describe('dry-run runs nothing', () => {
 
   it('refuses a model address that is not loopback', () => {
     expect(localModelBaseUrl({})).toBe('http://127.0.0.1:11435');
-    expect(localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: 'http://localhost:11435/' })).toBe('http://localhost:11435');
+    expect(localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: 'http://127.0.0.1:11435' })).toBe('http://127.0.0.1:11435');
+    expect(() => localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: 'http://localhost:11435/' })).toThrow(/loopback/);
     for (const bad of ['https://api.example.com', 'http://192.168.1.5:11435', 'http://user:pw@127.0.0.1:11435', 'file:///etc/passwd']) {
       expect(() => localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: bad }), bad).toThrow(/loopback/);
     }

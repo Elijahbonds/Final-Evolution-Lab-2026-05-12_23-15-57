@@ -1,19 +1,12 @@
 /**
  * HUB CHANGE QUEUE: the local model client. Server-only.
  *
- * Talks only to a local OpenAI-compatible server on the Mac Mini (Qwen3-Coder for code, Gemma 4 for the plain-words
- * summary). The base URL must be loopback (127.0.0.1, localhost or [::1]) over http, with no user name or password
- * in it; anything else is refused before a request is made, so prompts never leave the machine.
- *
- *   HUB_CHANGE_QUEUE_MODEL_BASE_URL   default http://127.0.0.1:11435
- *   HUB_CHANGE_QUEUE_CODE_MODEL       default qwen3-coder
- *   HUB_CHANGE_QUEUE_SUMMARY_MODEL    default gemma-4
- *
- * The two models are never loaded together: calls go one after another through a single in-process chain, and the
- * file lock in store.ts keeps two requests from splitting at once. No API key or other secret is read or sent.
- * The reply is returned as text; nothing here runs it.
+ * Talks only to the local OpenAI-compatible server on the Mac Mini at http://127.0.0.1:11435
+ * (Qwen3-Coder for code, Gemma 4 for the plain-words summary). The address is pinned.
+ * Calls run one after another. No key or other secret is read or sent. The reply is text; nothing here runs it.
  */
 import 'server-only';
+import { BodyTooLarge, readStreamBounded } from './httpBody';
 
 type Env = Record<string, string | undefined>;
 
@@ -21,26 +14,28 @@ export const DEFAULT_MODEL_BASE_URL = 'http://127.0.0.1:11435';
 export const DEFAULT_CODE_MODEL = 'qwen3-coder';
 export const DEFAULT_SUMMARY_MODEL = 'gemma-4';
 const TIMEOUT_MS = 120_000;
-const MAX_REPLY_BYTES = 64 * 1024;
+export const MAX_REPLY_BYTES = 64 * 1024;
 
 export class ModelError extends Error {}
 
 export function localModelBaseUrl(env: Env = process.env): string {
-  const raw = (env.HUB_CHANGE_QUEUE_MODEL_BASE_URL ?? '').trim() || DEFAULT_MODEL_BASE_URL;
-  let u: URL;
-  try { u = new URL(raw); } catch { throw new ModelError('the local model address is not a valid URL'); }
-  const host = u.hostname.toLowerCase();
-  if (u.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(host) || u.username || u.password || u.search || u.hash) {
-    throw new ModelError('the local model address must be a plain http loopback address');
+  const raw = env.HUB_CHANGE_QUEUE_MODEL_BASE_URL ?? '';
+  if (raw !== '' && raw !== DEFAULT_MODEL_BASE_URL) {
+    throw new ModelError('the local model address must be the pinned http loopback address http://127.0.0.1:11435');
   }
-  return u.origin + u.pathname.replace(/\/+$/, '');
+  return DEFAULT_MODEL_BASE_URL;
 }
 
+function modelName(v: string | undefined, fallback: string): string {
+  const name = (v ?? '').trim() || fallback;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(name)) throw new ModelError('the local model name is not valid');
+  return name;
+}
 export function codeModelName(env: Env = process.env): string {
-  return (env.HUB_CHANGE_QUEUE_CODE_MODEL ?? '').trim() || DEFAULT_CODE_MODEL;
+  return modelName(env.HUB_CHANGE_QUEUE_CODE_MODEL, DEFAULT_CODE_MODEL);
 }
 export function summaryModelName(env: Env = process.env): string {
-  return (env.HUB_CHANGE_QUEUE_SUMMARY_MODEL ?? '').trim() || DEFAULT_SUMMARY_MODEL;
+  return modelName(env.HUB_CHANGE_QUEUE_SUMMARY_MODEL, DEFAULT_SUMMARY_MODEL);
 }
 
 export interface ChatMessage { role: 'system' | 'user'; content: string }
@@ -70,11 +65,25 @@ async function chatOnce(model: string, messages: ChatMessage[], opts: { env?: En
       cache: 'no-store',
       redirect: 'error',
     });
-    if (!res.ok) throw new ModelError('the local model answered ' + res.status);
-    const text = await res.text();
-    if (text.length > MAX_REPLY_BYTES) throw new ModelError('the local model reply is too large');
-    const json = JSON.parse(text) as { choices?: Array<{ message?: { content?: unknown } }> };
-    const content = json.choices?.[0]?.message?.content;
+    if (!res.ok) {
+      void res.body?.cancel().catch(() => undefined);
+      throw new ModelError('the local model returned an error');
+    }
+    let body: Buffer;
+    try {
+      body = await readStreamBounded(res, MAX_REPLY_BYTES);
+    } catch (e) {
+      ctrl.abort();
+      if (e instanceof BodyTooLarge) throw new ModelError('the local model reply is too large');
+      throw e;
+    }
+    let json: { choices?: Array<{ message?: { content?: unknown } }> };
+    try {
+      json = JSON.parse(body.toString('utf8')) as typeof json;
+    } catch {
+      throw new ModelError('the local model reply was not valid');
+    }
+    const content = json?.choices?.[0]?.message?.content;
     if (typeof content !== 'string') throw new ModelError('the local model reply had no text');
     return content;
   } catch (e) {

@@ -12,7 +12,7 @@ async function errorOf(res: Response): Promise<string> {
   try { const j = (await res.json()) as { error?: string }; return j.error ?? 'Something went wrong.'; } catch { return 'Something went wrong.'; }
 }
 
-export function ChangeQueueForms(props: { id?: string; status?: ChangeRequestStatus; hasJobs?: boolean }) {
+export function ChangeQueueForms(props: { id?: string; status?: ChangeRequestStatus; hasJobs?: boolean; proposal?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -47,7 +47,11 @@ export function ChangeQueueForms(props: { id?: string; status?: ChangeRequestSta
   const act = async (action: 'split' | 'keep') => {
     setBusy(true); setMsg(null);
     try {
-      const res = await fetch('/api/owner/change-queue/' + id + '/' + action, { method: 'POST', credentials: 'same-origin', cache: 'no-store' });
+      const res = await fetch('/api/owner/change-queue/' + id + '/' + action, {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(action === 'keep' ? { proposal: props.proposal } : {}),
+      });
       if (!res.ok) { setMsg(await errorOf(res)); return; }
       router.refresh();
     } catch { setMsg('Could not update the request.'); } finally { setBusy(false); }
