@@ -8,7 +8,7 @@
 import 'server-only';
 import { proposalHash } from './proposal';
 export { proposalHash };
-import { chatLocal, codeModelName, summaryModelName, ModelError, type FetchLike } from './model';
+import { chatLocal, codeModelName, summaryModelName, ModelError, ModelPreflightError, type FetchLike } from './model';
 import { lockedRuleFor, MAX_JOBS, parseModelJson, SplitSchemaError, storedJobsStillSafe, validateSplit } from './locked';
 import { isExpired, readRequest, saveRequest, withQueueLock, QueueError } from './store';
 import { scrubText, scrubValue } from './scrub';
@@ -103,7 +103,8 @@ export async function dryRunSplit(id: unknown, deps: DryRunDeps = {}): Promise<C
         } else {
           summary = checked;
         }
-      } catch {
+      } catch (e) {
+        if (e instanceof ModelPreflightError) throw e;
         summaryNote = 'The plain-words summary is not available: the summary model did not answer.';
       }
       const proposal: SplitProposal = {
@@ -116,6 +117,8 @@ export async function dryRunSplit(id: unknown, deps: DryRunDeps = {}): Promise<C
       };
       return await saveRequest({ ...req, status: 'split', split: proposal, splitError: null }, env, deps.now);
     } catch (e) {
+      // A blocked preflight leaves the request exactly as it was, so it can be tried again later.
+      if (e instanceof ModelPreflightError) throw new DryRunError(e.code, 503);
       const msg = genericSplitError(e);
       const latest = await readRequest(req.id, env);
       if (latest && latest.status !== 'ready_for_push_go') {

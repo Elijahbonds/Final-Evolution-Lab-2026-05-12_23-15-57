@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,28 @@ import {
   RETENTION_MS, saveRequest,
 } from './store';
 import { dryRunSplit, markReadyForPushGo, proposalHash } from './splitter';
+
+vi.mock('node:net', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:net')>();
+  const { EventEmitter } = await import('node:events');
+  const connect = ((opts: { host?: string; port?: number }) => {
+    expect(opts).toEqual({ host: '127.0.0.1', port: 8082 });
+    const socket = new EventEmitter() as InstanceType<typeof EventEmitter> & { destroy: () => void };
+    socket.destroy = () => undefined;
+    queueMicrotask(() => socket.emit('error', Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })));
+    return socket;
+  }) as unknown as typeof actual.connect;
+  return { ...actual, default: { ...actual, connect }, connect };
+});
+const PINNED = '/Users/elijahbonds/models/qwen3.5-9b-mlx-4bit-938d891';
+function pinnedPreflight(url: string): Response | null {
+  if (url !== 'http://127.0.0.1:11440/v1/models') return null;
+  return new Response(JSON.stringify({ data: [{ id: PINNED }] }), { status: 200 });
+}
+function expectPinned(body: { model: string; chat_template_kwargs?: unknown }): void {
+  expect(body.model).toBe(PINNED);
+  expect(body.chat_template_kwargs).toEqual({ enable_thinking: false });
+}
 
 let root = '';
 let dir = '';
@@ -37,7 +59,10 @@ const values = [github, cloud, jwt, password, 'abcdefghijklmnop1234', 'SYNTHETIC
 function model(...answers: string[]) {
   const prompts: string[] = [];
   let i = 0;
-  const fetchImpl = async (_url: string, init: RequestInit) => {
+  const fetchImpl = async (url: string, init: RequestInit) => {
+    const preflight = pinnedPreflight(url);
+    if (preflight) return preflight;
+    expectPinned(JSON.parse(String(init.body)));
     prompts.push(String(init.body));
     const a = answers[Math.min(i++, answers.length - 1)];
     return new Response(JSON.stringify({ choices: [{ message: { content: a } }] }), { status: 200 });
@@ -87,7 +112,11 @@ describe('secret redaction', () => {
     expect(disk).not.toContain('private fragment');
     expect((await readRequest(r.id, env))?.splitError).toBe('the model reply was not JSON');
 
-    const throwing = async () => { throw new Error('private network detail ' + password); };
+    const throwing = async (url: string): Promise<Response> => {
+      const preflight = pinnedPreflight(url);
+      if (preflight) return preflight;
+      throw new Error('private network detail ' + password);
+    };
     await expect(dryRunSplit(r.id, { env, fetchImpl: throwing })).rejects.toThrow();
     expect(readFileSync(join(dir, r.id + '.json'), 'utf8')).not.toContain('private network detail');
   });

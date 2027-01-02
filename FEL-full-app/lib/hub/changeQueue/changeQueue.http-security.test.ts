@@ -8,6 +8,28 @@ import { chatLocal, localModelBaseUrl, MAX_REPLY_BYTES } from './model';
 import { dryRunSplit, proposalHash } from './splitter';
 import { readStreamBounded, BodyTooLarge } from './httpBody';
 
+vi.mock('node:net', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:net')>();
+  const { EventEmitter } = await import('node:events');
+  const connect = ((opts: { host?: string; port?: number }) => {
+    expect(opts).toEqual({ host: '127.0.0.1', port: 8082 });
+    const socket = new EventEmitter() as InstanceType<typeof EventEmitter> & { destroy: () => void };
+    socket.destroy = () => undefined;
+    queueMicrotask(() => socket.emit('error', Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })));
+    return socket;
+  }) as unknown as typeof actual.connect;
+  return { ...actual, default: { ...actual, connect }, connect };
+});
+const PINNED = '/Users/elijahbonds/models/qwen3.5-9b-mlx-4bit-938d891';
+function pinnedPreflight(url: string): Response | null {
+  if (url !== 'http://127.0.0.1:11440/v1/models') return null;
+  return new Response(JSON.stringify({ data: [{ id: PINNED }] }), { status: 200 });
+}
+function expectPinned(body: { model: string; chat_template_kwargs?: unknown }): void {
+  expect(body.model).toBe(PINNED);
+  expect(body.chat_template_kwargs).toEqual({ enable_thinking: false });
+}
+
 const session = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('next-auth', () => ({ getServerSession: session.get }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
@@ -51,8 +73,12 @@ const splitReply = JSON.stringify({ jobs: [{ title: 'Menu', detail: '', scope: [
 async function makeSplit() {
   const r = await createRequest({ text: 'Menu' }, env);
   let i = 0;
-  const out = await dryRunSplit(r.id, { env, fetchImpl: async () =>
-    new Response(JSON.stringify({ choices: [{ message: { content: i++ === 0 ? splitReply : 'One job.' } }] })) });
+  const out = await dryRunSplit(r.id, { env, fetchImpl: async (u, init) => {
+    const preflight = pinnedPreflight(u);
+    if (preflight) return preflight;
+    expectPinned(JSON.parse(String(init.body)));
+    return new Response(JSON.stringify({ choices: [{ message: { content: i++ === 0 ? splitReply : 'One job.' } }] }));
+  } });
   return out;
 }
 
@@ -84,7 +110,12 @@ describe('streaming limits', () => {
 
   it('cancels an oversized model response while streaming', async () => {
     const { stream, state } = counted(MAX_REPLY_BYTES * 10, 1024);
-    await expect(chatLocal('qwen3-coder', [], { env, fetchImpl: async () => new Response(stream) }))
+    await expect(chatLocal(PINNED, [], { env, fetchImpl: async (u, init) => {
+      const preflight = pinnedPreflight(u);
+      if (preflight) return preflight;
+      expectPinned(JSON.parse(String(init.body)));
+      return new Response(stream);
+    } }))
       .rejects.toThrow('the local model reply is too large');
     expect(state.cancelled).toBe(true);
     expect(state.pulled).toBeLessThanOrEqual(MAX_REPLY_BYTES + 2048);
@@ -92,20 +123,24 @@ describe('streaming limits', () => {
 
   it('pins the model client to the exact local address', async () => {
     const urls: string[] = [];
-    const fetchImpl = async (url: string) => {
+    const fetchImpl = async (url: string, init?: RequestInit) => {
       urls.push(url);
+      const preflight = pinnedPreflight(url);
+      if (preflight) return preflight;
+      expectPinned(JSON.parse(String(init?.body)));
       return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }));
     };
-    await chatLocal('qwen3-coder', [], { env, fetchImpl });
-    expect(urls).toEqual(['http://127.0.0.1:11435/v1/chat/completions']);
+    await chatLocal(PINNED, [], { env, fetchImpl });
+    expect(urls).toEqual(['http://127.0.0.1:11440/v1/models', 'http://127.0.0.1:11440/v1/chat/completions']);
     for (const bad of [
       'http://localhost:11435', 'http://[::1]:11435', 'http://127.0.0.1:11434', 'https://127.0.0.1:11435',
       'http://127.0.0.1:11435/', 'http://127.0.0.1:11435/other', 'https://api.example.com',
+      'http://127.0.0.1:11435',
     ]) {
       expect(() => localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: bad })).toThrow();
-      await expect(chatLocal('qwen3-coder', [], { env: { HUB_CHANGE_QUEUE_MODEL_BASE_URL: bad }, fetchImpl })).rejects.toThrow();
+      await expect(chatLocal(PINNED, [], { env: { HUB_CHANGE_QUEUE_MODEL_BASE_URL: bad }, fetchImpl })).rejects.toThrow();
     }
-    expect(urls).toHaveLength(1);
+    expect(urls).toHaveLength(2);
   });
 });
 
@@ -128,7 +163,12 @@ describe('action content types', () => {
     expect((await readRequest(r.id, env))?.status).toBe('split');
 
     let i = 0;
-    fetched.mockImplementation(async () => new Response(JSON.stringify({ choices: [{ message: { content: i++ === 0 ? splitReply : 'One job.' } }] })));
+    fetched.mockImplementation(async (...args: unknown[]) => {
+      const preflight = pinnedPreflight(String(args[0]));
+      if (preflight) return preflight;
+      expectPinned(JSON.parse(String((args[1] as RequestInit).body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: i++ === 0 ? splitReply : 'One job.' } }] }));
+    });
     const ok = await route.POST(new Request('http://localhost/x', {
       method: 'POST', headers: { ...origin, 'content-type': 'application/json' }, body,
     }), ctx());

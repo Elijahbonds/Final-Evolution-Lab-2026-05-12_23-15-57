@@ -7,6 +7,28 @@ import { dryRunSplit, markReadyForPushGo, splitMessages } from './splitter';
 import { lockedRuleFor, MAX_JOBS, unsafeScopeReason, validateSplit } from './locked';
 import { localModelBaseUrl } from './model';
 
+vi.mock('node:net', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:net')>();
+  const { EventEmitter } = await import('node:events');
+  const connect = ((opts: { host?: string; port?: number }) => {
+    expect(opts).toEqual({ host: '127.0.0.1', port: 8082 });
+    const socket = new EventEmitter() as InstanceType<typeof EventEmitter> & { destroy: () => void };
+    socket.destroy = () => undefined;
+    queueMicrotask(() => socket.emit('error', Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })));
+    return socket;
+  }) as unknown as typeof actual.connect;
+  return { ...actual, default: { ...actual, connect }, connect };
+});
+const PINNED = '/Users/elijahbonds/models/qwen3.5-9b-mlx-4bit-938d891';
+function pinnedPreflight(url: string): Response | null {
+  if (url !== 'http://127.0.0.1:11440/v1/models') return null;
+  return new Response(JSON.stringify({ data: [{ id: PINNED }] }), { status: 200 });
+}
+function expectPinned(body: { model: string; chat_template_kwargs?: unknown }): void {
+  expect(body.model).toBe(PINNED);
+  expect(body.chat_template_kwargs).toEqual({ enable_thinking: false });
+}
+
 let qdir = '';
 let env: Record<string, string | undefined>;
 
@@ -16,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
-type Call = { url: string; body: { model: string; messages: Array<{ role: string; content: string }> } };
+type Call = { url: string; body: { model: string; chat_template_kwargs?: unknown; messages: Array<{ role: string; content: string }> } };
 
 /** A mocked local model: answers by model name. No network. */
 function mockModel(answers: Record<string, string | Error>) {
@@ -24,12 +46,15 @@ function mockModel(answers: Record<string, string | Error>) {
   let active = 0;
   let maxActive = 0;
   const fetchImpl = async (url: string, init: RequestInit) => {
+    const preflight = pinnedPreflight(url);
+    if (preflight) return preflight;
     active += 1; maxActive = Math.max(maxActive, active);
     await new Promise((r) => setTimeout(r, 5));
     const body = JSON.parse(String(init.body));
     calls.push({ url, body });
     active -= 1;
-    const a = answers[body.model];
+    expectPinned(body);
+    const a = answers[calls.length === 1 ? 'qwen3-coder' : 'gemma-4'];
     if (a instanceof Error || a === undefined) return new Response('nope', { status: 503 });
     return new Response(JSON.stringify({ choices: [{ message: { content: a } }] }), { status: 200 });
   };
@@ -119,8 +144,8 @@ describe('dry-run runs nothing', () => {
     expect(out.split?.jobs.map((j) => j.title)).toEqual(['Larger settings text']);
     expect(out.split?.rejected).toHaveLength(1);
     expect(out.split?.summary).toMatch(/settings text larger/);
-    expect(m.calls.map((c) => c.body.model)).toEqual(['qwen3-coder', 'gemma-4']);
-    expect(m.calls.every((c) => c.url === 'http://127.0.0.1:11435/v1/chat/completions')).toBe(true);
+    expect(m.calls.map((c) => c.body.model)).toEqual([PINNED, PINNED]);
+    expect(m.calls.every((c) => c.url === 'http://127.0.0.1:11440/v1/chat/completions')).toBe(true);
     expect(m.maxActive()).toBe(1);
     const after = readdirSync(qdir).filter((n) => !n.startsWith('.split.lock')).sort();
     expect(after).toEqual(before);
@@ -143,8 +168,8 @@ describe('dry-run runs nothing', () => {
   });
 
   it('refuses a model address that is not loopback', () => {
-    expect(localModelBaseUrl({})).toBe('http://127.0.0.1:11435');
-    expect(localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: 'http://127.0.0.1:11435' })).toBe('http://127.0.0.1:11435');
+    expect(localModelBaseUrl({})).toBe('http://127.0.0.1:11440');
+    expect(localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: 'http://127.0.0.1:11440' })).toBe('http://127.0.0.1:11440');
     expect(() => localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: 'http://localhost:11435/' })).toThrow(/loopback/);
     for (const bad of ['https://api.example.com', 'http://192.168.1.5:11435', 'http://user:pw@127.0.0.1:11435', 'file:///etc/passwd']) {
       expect(() => localModelBaseUrl({ HUB_CHANGE_QUEUE_MODEL_BASE_URL: bad }), bad).toThrow(/loopback/);
@@ -155,10 +180,14 @@ describe('dry-run runs nothing', () => {
     const r = await createRequest({ text: 'x' }, env);
     let release!: () => void;
     const gate = new Promise<void>((res) => { release = res; });
-    const slow = async (_u: string, init: RequestInit) => {
+    let slowCalls = 0;
+    const slow = async (u: string, init: RequestInit) => {
+      const preflight = pinnedPreflight(u);
+      if (preflight) return preflight;
       await gate;
-      const model = JSON.parse(String(init.body)).model;
-      return new Response(JSON.stringify({ choices: [{ message: { content: model === 'gemma-4' ? 'ok' : '{"jobs":[]}' } }] }), { status: 200 });
+      const body = JSON.parse(String(init.body));
+      expectPinned(body);
+      return new Response(JSON.stringify({ choices: [{ message: { content: slowCalls++ > 0 ? 'ok' : '{"jobs":[]}' } }] }), { status: 200 });
     };
     const first = dryRunSplit(r.id, { env, fetchImpl: slow });
     await new Promise((res) => setTimeout(res, 20));

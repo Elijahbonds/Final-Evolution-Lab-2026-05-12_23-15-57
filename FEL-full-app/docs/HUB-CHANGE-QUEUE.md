@@ -41,7 +41,11 @@ locked list. A scope that is absolute, climbs out with `..`, or is not a plain r
 Dry-run only: the proposal is saved into the request's own queue file. No worktree, branch, command or git action
 happens, and model output is only parsed as JSON, never run.
 
-The model address is pinned to `http://127.0.0.1:11435`; any other configured address is refused. No key or secret is read or sent,
+The model address is pinned to `http://127.0.0.1:11440`; any other configured address is refused. Both calls use only
+the model snapshot `/Users/elijahbonds/models/qwen3.5-9b-mlx-4bit-938d891`. Before each call, the queue checks that nothing is serving on
+`127.0.0.1:8082` (Flint), without starting or stopping anything, and checks that `/v1/models` lists only the pinned
+snapshot or `mlx-community/Qwen3.5-9B-MLX-4bit`, by exact match. If a check fails, the call returns a fixed error code
+and the request is left unchanged. No key or secret is read or sent,
 and prompts hold only the request text and the proposed jobs.
 
 ## L5 Review
@@ -57,9 +61,9 @@ touches main.
 | --- | --- |
 | `HUB_CHANGE_QUEUE_ENABLED` | off |
 | `HUB_CHANGE_QUEUE_DIR` | `~/Claude/change-queue/` |
-| `HUB_CHANGE_QUEUE_MODEL_BASE_URL` | `http://127.0.0.1:11435` |
-| `HUB_CHANGE_QUEUE_CODE_MODEL` | `qwen3-coder` |
-| `HUB_CHANGE_QUEUE_SUMMARY_MODEL` | `gemma-4` |
+| `HUB_CHANGE_QUEUE_MODEL_BASE_URL` | `http://127.0.0.1:11440` |
+| `HUB_CHANGE_QUEUE_CODE_MODEL` | `/Users/elijahbonds/models/qwen3.5-9b-mlx-4bit-938d891` |
+| `HUB_CHANGE_QUEUE_SUMMARY_MODEL` | `/Users/elijahbonds/models/qwen3.5-9b-mlx-4bit-938d891` |
 
 The owner pin is `MINI_CONTROL_OWNER_EMAIL`, shared with Mini Control.
 
