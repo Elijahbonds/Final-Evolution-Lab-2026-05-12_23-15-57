@@ -102,6 +102,11 @@ const nextConfig = {
       source,
       headers: [{ key: 'Cache-Control', value: 'no-store' }],
     })),
+    // The owner-only Change Queue page, including its 404 responses, must not be cached.
+    ...['/owner/change-queue', '/owner/change-queue/'].map((source) => ({
+      source,
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    })),
     ];
   },
   // HOTFIX (2026-09-24): the Abacus platform's error reporter is gone. With NEXT_OUTPUT_MODE=standalone this hook

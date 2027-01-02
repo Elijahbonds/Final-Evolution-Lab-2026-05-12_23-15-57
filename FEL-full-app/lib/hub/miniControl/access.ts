@@ -13,8 +13,12 @@ import 'server-only';
 import { requireAdmin } from '@/lib/admin/requireAdmin';
 import { miniControlEnabled } from './switch';
 
-export async function requireMiniControlOwner(env: Record<string, string | undefined> = process.env): Promise<boolean> {
-  if (!miniControlEnabled(env)) return false;
+/**
+ * THE PINNED OWNER, shared. True only when the server-verified admin session's email matches the server-only
+ * MINI_CONTROL_OWNER_EMAIL. It reads no switch: each owner page applies its own switch before calling this.
+ * The Hub Change Queue (lib/hub/changeQueue/access.ts) reuses this same pin instead of copying it.
+ */
+export async function requirePinnedMiniControlOwner(): Promise<boolean> {
   try {
     // Only the server process environment configures the owner. No request or caller-supplied environment does.
     const configured: unknown = process.env.MINI_CONTROL_OWNER_EMAIL;
@@ -31,4 +35,9 @@ export async function requireMiniControlOwner(env: Record<string, string | undef
   } catch {
     return false;
   }
+}
+
+export async function requireMiniControlOwner(env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  if (!miniControlEnabled(env)) return false;
+  return requirePinnedMiniControlOwner();
 }
